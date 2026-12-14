@@ -4,7 +4,10 @@
 - 스캔코드 + E0 플래그로 키를 구분 → 넘패드 6과 → 방향키, NumLock 상태와 무관하게 구분됨
 - 시간은 time.perf_counter() (QPC, 화면 캡처와 같은 시계)
 - 키 반복(누르고 있을 때 반복 입력)은 걸러서 '눌림 시작'만 보냄
-메시지: ("key", key_id, is_down, t_ms)
+- focus_only가 켜져 있으면 DJMAX 창(제목에 DJMAX) 또는 분석기 자신의 창이 맨 앞에 있을 때만 보냄
+  (다른 프로그램에서 치는 키는 이 프로세스 밖으로 나가지 않음). 게임 프로세스를 열거나 건드리지 않고
+  맨 앞 창의 제목만 본다.
+메시지: ("key", key_id, is_down, t_ms), ("focus", 게임 창 여부)
 """
 from __future__ import annotations
 
@@ -33,7 +36,10 @@ def key_name(kid: str) -> str:
     return KEY_NAMES.get(kid, kid)
 
 
-def run_key_logger(q, stop_evt=None):
+GAME_TITLE = "DJMAX"
+
+
+def run_key_logger(q, stop_evt=None, focus_only=None, allow_pid=None):
     import ctypes
     from ctypes import wintypes as wt
 
@@ -94,6 +100,46 @@ def run_key_logger(q, stop_evt=None):
     user32.DispatchMessageW.argtypes = [ctypes.POINTER(wt.MSG)]
     kernel32.GetModuleHandleW.argtypes = [wt.LPCWSTR]
     kernel32.GetModuleHandleW.restype = wt.HMODULE
+    user32.GetForegroundWindow.argtypes = []
+    user32.GetForegroundWindow.restype = wt.HWND
+    user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wt.DWORD
+
+    fg_cache = {}                 # 창 → (게임 창인지, 확인한 시각)
+    fg_last = [None]
+    title_buf = ctypes.create_unicode_buffer(256)
+
+    def focus_ok(t):
+        """맨 앞 창이 DJMAX(제목) 또는 분석기 자신이면 True"""
+        if focus_only is None or not focus_only.value:
+            return True
+        h = user32.GetForegroundWindow()
+        if not h:
+            ok = False
+        else:
+            key = int(h)
+            c = fg_cache.get(key)
+            if c is not None and t - c[1] < 2000.0:
+                ok = c[0]
+            else:
+                pid = wt.DWORD(0)
+                user32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+                if allow_pid is not None and pid.value == allow_pid:
+                    ok = True
+                else:
+                    n = user32.GetWindowTextW(h, title_buf, 256)
+                    ok = n > 0 and GAME_TITLE in title_buf.value.upper()
+                if len(fg_cache) > 64:
+                    fg_cache.clear()
+                fg_cache[key] = (ok, t)
+        if ok != fg_last[0]:
+            fg_last[0] = ok
+            q.put(("focus", ok))
+        return ok
+
+    sent_down = set()             # 밖으로 보낸 '누름' (뗌은 짝이 되는 누름을 보냈을 때만 보냄)
 
     down_state = {}
     buf = RAWINPUT_KB()
@@ -113,7 +159,13 @@ def run_key_logger(q, stop_evt=None):
                         is_down = not (kb.Flags & RI_KEY_BREAK)
                         if down_state.get(kid) != is_down:  # 반복 입력 제거
                             down_state[kid] = is_down
-                            q.put(("key", kid, is_down, t))
+                            if is_down:
+                                if focus_ok(t):
+                                    sent_down.add(kid)
+                                    q.put(("key", kid, True, t))
+                            elif kid in sent_down:
+                                sent_down.discard(kid)
+                                q.put(("key", kid, False, t))
         return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
     proc = WNDPROC(wndproc)
@@ -143,14 +195,16 @@ def run_key_logger(q, stop_evt=None):
             user32.DispatchMessageW(ctypes.byref(msg))
 
 
-def key_process_main(q, stop_evt):
+def key_process_main(q, stop_evt, focus_only=None, allow_pid=None):
     try:
         # 이 프로세스의 우선순위를 높여 타임스탬프 지연을 줄임
         import ctypes
         ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x80)
     except Exception:
         pass
+    from .power import no_throttle
+    no_throttle()
     try:
-        run_key_logger(q, stop_evt)
+        run_key_logger(q, stop_evt, focus_only, allow_pid)
     except Exception as e:  # pragma: no cover
         q.put(("error", "키 로거 오류: %r" % (e,)))

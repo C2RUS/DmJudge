@@ -21,14 +21,17 @@ AXIS = (150, 156, 168)
 
 
 class Canvas:
-    """premultiplied RGBA float32, 'over' 합성"""
+    """premultiplied RGBA float32, 'over' 합성.
+    scale: 좌표는 기준 크기(w, h)로 받고 실제 픽셀은 scale배로 그린다 (OBS에서 크게/작게 쓸 때 선명하게)."""
 
-    def __init__(self, w, h):
+    def __init__(self, w, h, scale=1.0):
         self.w, self.h = int(w), int(h)
-        self.px = np.zeros((self.h, self.w, 4), np.float32)
+        self.s = float(scale)
+        self.pw, self.ph = max(1, int(round(self.w * self.s))), max(1, int(round(self.h * self.s)))
+        self.px = np.zeros((self.ph, self.pw, 4), np.float32)
 
-    def _over(self, ys, xs, rgb, a):
-        """a: 스칼라 또는 (h, w) 배열 (0~1)"""
+    def _over_px(self, ys, xs, rgb, a):
+        """a: 스칼라 또는 (h, w) 배열 (0~1), 실제 픽셀 좌표"""
         reg = self.px[ys, xs]
         a = np.asarray(a, np.float32)
         if a.ndim == 2:
@@ -37,12 +40,29 @@ class Canvas:
         reg *= (1.0 - a)
         reg += col * a
 
+    def _over(self, ys, xs, rgb, a):
+        """기준 좌표 slice. 배열 a는 기준 크기 → 실제 크기로 늘리거나 줄여서 합성"""
+        if self.s == 1.0:
+            return self._over_px(ys, xs, rgb, a)
+        S = self.s
+        y0 = max(0, int(round((ys.start or 0) * S))); y1 = min(self.ph, int(round((self.h if ys.stop is None else ys.stop) * S)))
+        x0 = max(0, int(round((xs.start or 0) * S))); x1 = min(self.pw, int(round((self.w if xs.stop is None else xs.stop) * S)))
+        if y1 <= y0 or x1 <= x0:
+            return
+        a = np.asarray(a, np.float32)
+        if a.ndim == 2:
+            import cv2
+            a = cv2.resize(np.ascontiguousarray(a), (x1 - x0, y1 - y0),
+                           interpolation=cv2.INTER_AREA if S < 1 else cv2.INTER_LINEAR)
+        self._over_px(slice(y0, y1), slice(x0, x1), rgb, a)
+
     def rect(self, x0, x1, y0, y1, rgb, a):
         """가로는 소수점 위치 그대로 (가장자리 칸은 덮는 비율만큼) → 1px 미만 차이도 보임"""
         if a <= 0:
             return
-        x0, x1 = max(0.0, float(x0)), min(float(self.w), float(x1))
-        y0, y1 = max(0, int(round(y0))), min(self.h, int(round(y1)))
+        S = self.s
+        x0, x1 = max(0.0, float(x0) * S), min(float(self.pw), float(x1) * S)
+        y0, y1 = max(0, int(round(y0 * S))), min(self.ph, int(round(y1 * S)))
         if x1 <= x0 or y1 <= y0:
             return
         c0, c1 = int(math.floor(x0)), int(math.ceil(x1))
@@ -53,7 +73,7 @@ class Canvas:
             cov[0] = 1.0 - (x0 - c0)
             cov[-1] = 1.0 - (c1 - x1)
         am = np.broadcast_to(cov[None, :] * a, (y1 - y0, c1 - c0))
-        self._over(slice(y0, y1), slice(c0, c1), rgb, am)
+        self._over_px(slice(y0, y1), slice(c0, c1), rgb, am)
 
     def vline(self, x, y0, y1, rgb, a, width=1.0):
         self.rect(x - width / 2.0, x + width / 2.0, y0, y1, rgb, a)
@@ -61,26 +81,36 @@ class Canvas:
     def hline(self, x0, x1, y, rgb, a):
         self.rect(x0, x1, y - 0.5, y + 0.5, rgb, a)
 
-    def mask(self, m, x, y, rgb, a):
-        """m: (h, w) 0~1 마스크를 왼쪽 위 (x, y)에"""
+    def _mask_px(self, m, x, y, rgb, a):
         x, y = int(round(x)), int(round(y))
         mh, mw = m.shape
         sx0, sy0 = max(0, -x), max(0, -y)
         dx0, dy0 = max(0, x), max(0, y)
-        dx1, dy1 = min(self.w, x + mw), min(self.h, y + mh)
+        dx1, dy1 = min(self.pw, x + mw), min(self.ph, y + mh)
         if dx1 <= dx0 or dy1 <= dy0:
             return
         sub = m[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
-        self._over(slice(dy0, dy1), slice(dx0, dx1), rgb, sub * a)
+        self._over_px(slice(dy0, dy1), slice(dx0, dx1), rgb, sub * a)
+
+    def mask(self, m, x, y, rgb, a):
+        """m: (h, w) 0~1 마스크를 왼쪽 위 (x, y)에 (기준 좌표)"""
+        if self.s != 1.0:
+            import cv2
+            mh, mw = m.shape
+            nw, nh = max(1, int(round(mw * self.s))), max(1, int(round(mh * self.s)))
+            m = cv2.resize(np.ascontiguousarray(m, np.float32), (nw, nh),
+                           interpolation=cv2.INTER_AREA if self.s < 1 else cv2.INTER_LINEAR)
+        self._mask_px(m, x * self.s, y * self.s, rgb, a)
 
     def text(self, s, cx, cy, px, rgb, a, anchor="c", bold=True, shadow=0.55):
-        m = text_mask(s, px, bold)
-        mh, mw = m.shape
+        S = self.s
+        m = text_mask(s, max(5, int(round(px * S))), bold)    # 글자는 실제 크기로 새로 그려서 선명하게
+        mh, mw = m.shape[0] / S, m.shape[1] / S
         x = cx - mw / 2.0 if anchor == "c" else (cx if anchor == "w" else cx - mw)
         y = cy - mh / 2.0
         if shadow > 0:                        # 밝은 배경에서도 읽히게 옅은 그림자
-            self.mask(m, x + 1, y + 1, (0, 0, 0), a * shadow)
-        self.mask(m, x, y, rgb, a)
+            self._mask_px(m, (x + 1) * S, (y + 1) * S, (0, 0, 0), a * shadow)
+        self._mask_px(m, x * S, y * S, rgb, a)
 
     def tri(self, cx, ytop, half, height, rgb, a):
         """아래가 넓은 작은 삼각형 (평균 표시)"""
@@ -243,10 +273,10 @@ def text_y(H, bar, px=14):
     return int(round(H * 0.62)) - 13 - 0.55 * px if bar else H / 2.0
 
 
-def render(W, H, vis, R, fs, win, flashes, opts, moving=False, fl_ms=450.0, last=None):
+def render(W, H, vis, R, fs, win, flashes, opts, moving=False, fl_ms=450.0, last=None, scale=1.0):
     """vis: [(오차 ms, 경과 ms)] 오래된 것부터, flashes: [(kind, 경과 ms[, 영점 기준 오차 ms[, 'L'/'R']])]
     last: (오차 ms, 경과 ms, 'fast'/'slow'/None) 가장 최근 노트와 유지 중인 FAST/SLOW (모든 노트 ms 표시용) 또는 None"""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, scale)
     bar = bool(opts.get("bar", True))
     span = float(opts.get("seconds", 3.0)) * 1000.0
     k = float(opts.get("strength", 1.0))           # 전체 진하기 배율
