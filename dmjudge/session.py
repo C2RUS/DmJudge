@@ -8,19 +8,14 @@ from collections import defaultdict, deque
 import numpy as np
 
 from .result_ocr import summary as _rsum
-from .analysis import Matcher, summarize, histogram, suggest_zero, fit_zero, judge_score
+from .analysis import Matcher, summarize, histogram, fit_zero, judge_score
 from .config import MODES, mode_channels
 
 LANES_OF = {"4B": 4, "5B": 5, "6B": 6, "8B": 6}
 
 
-
 GAME_MODES = ["프리스타일", "래더", "버서스 매치", "미션"]
 
-
-def group_key(mode, gmode):
-    """영점 그룹 이름: '6B · 프리스타일'"""
-    return "%s · %s" % (mode or "?", gmode or "프리스타일")
 
 def split_songs(hits, gap=6000.0):
     """짝지어진 기록(t, mode, ch, e, conf)을 시간순으로 놓고 gap ms 넘게 끊긴 곳에서 곡을 나눔 (신뢰도 무관)"""
@@ -117,8 +112,6 @@ class Session:
         self.long_ch = {}          # 채널 → 지금 누르고 있는 게 롱노트인지
         self.long_ups = []         # 롱노트를 뗀 시각 (뗄 때 뜨는 LATE는 판단에서 제외)
         self.suggest = None        # (추천 보정값, 어긋난 FAST 수, 어긋난 SLOW 수)
-        self._suggest_t = 0.0
-        self._dismissed = 0
         self.lat = []              # 키 입력 → 인디케이터 표시까지 (ms)
         self.instant = {}          # nid → 키를 누른 순간 예상 도달 기준으로 계산한 기록 (인디케이터용)
         self._flashed = set()
@@ -243,33 +236,6 @@ class Session:
                 self.text_links[(best[2], round(best[0] + best[3], 1))] = kind
         self.fs_events = keep
 
-    def _check_mismatch(self, now):
-        """게임은 SLOW(FAST)인데 분석기 기록은 범위 안인 노트가 있으면 보정을 추천"""
-        if now - self._suggest_t < 1000:
-            return
-        self._suggest_t = now
-        if not self.text_links:
-            self.suggest = None
-            return
-        js = float(self.cfg.get("judge_setting_ms", 0))
-        cb = float(self.cfg.get("calib_ms", 0.0))
-        W = float(self.cfg.get("window_ms", 41.6))
-        hs = [h for h in self.all_hits() if h[4] >= 1.0]
-        lab = np.array([{"fast": -1, "slow": 1}.get(self.text_links.get((h[2], round(h[0] + h[3], 1))), 0)
-                        for h in hs])
-        j_raw = np.array([h[3] + js for h in hs])
-        jn = j_raw + cb
-        mf = int(((lab < 0) & (jn >= -W)).sum())       # 게임 FAST인데 분석기는 범위 안
-        ms = int(((lab > 0) & (jn <= W)).sum())        # 게임 SLOW인데 분석기는 범위 안
-        # 양쪽으로 비슷하게 어긋나면 영점 문제가 아니라 짝짓기 오차(롱노트 뗄 때 글자 등)이므로 추천 안 함
-        if mf + ms < 2 or mf + ms <= self._dismissed or (min(mf, ms) > 0 and max(mf, ms) < 2 * min(mf, ms)):
-            self.suggest = None
-            return
-        b = suggest_zero(j_raw, lab, W)
-        if b is None or abs(b - cb) < 0.5:
-            self.suggest = None
-            return
-        self.suggest = (b, mf, ms)
 
     def apply_suggestion(self):
         if self.suggest is not None:
@@ -1719,17 +1685,6 @@ class Session:
             return hits
         return [(h[0], h[1], h[2], h[3] - dd, h[4]) if dd else h for h, dd in zip(hits, d)]
 
-    def song_e(self):
-        """게임 결과 보정용 '방금 친 곡': 진행 중인 곡 기록이 충분하면 그것, 아니면 마지막으로 끝난 곡"""
-        m = self.active_mode()
-        if m is not None:
-            e = np.array([h[3] for h in self._seg_hits(m) if h[4] >= 1.0], dtype=float)
-            if len(e) >= 100:
-                return e
-        return self.last_song
-
-    def raw_e(self):
-        return np.array([h[3] for h in self.all_hits() if h[4] >= 1.0], dtype=float)
 
     def export_raw(self, path):
         """진단용: 키 입력 / 노트 도달 / 게임 글자 원본 + 설정 요약"""

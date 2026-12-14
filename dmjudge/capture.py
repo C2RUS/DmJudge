@@ -331,7 +331,6 @@ def _run(q, stop_evt, cfg, cmd_q=None):
 
     n, t_rep = 0, time.perf_counter()
     proc = []
-    last_arr = None
     import sys
     sys.setswitchinterval(0.0005)            # 분석 중에도 캡처 스레드가 바로 깨어나게
     grabber = Grabber(lambda: cam.grab(region=region))
@@ -610,8 +609,6 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             drain_cmds()
         elif gate:
             drain_cmds()             # '곡 끝' 상태에서는 되살림 명령을 바로 받는다
-        if got:
-            last_arr = t
         n += 1
         now = time.perf_counter()
         proc.append((now - t0) * 1000.0)

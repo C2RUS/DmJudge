@@ -129,7 +129,7 @@ class Matcher:
                     done = i + 1
                     continue
                 tc = ta + c                      # 이 노트의 판정 중심 시각
-                best, bd = None, W + 1
+                best = None
                 for p in prs:
                     if p[1] or p[0] > now or p[0] - tc > W or tc - p[0] > WE:
                         continue
@@ -139,7 +139,7 @@ class Matcher:
                         continue
                     # 게임처럼 '창 안에서 먼저 누른 입력'이 이 노트의 판정 (더 가까운 나중 입력이 아니라)
                     if best is None or p[0] < best[0]:
-                        best, bd = p, d
+                        best = p
                 if best is not None:
                     dd = best[0] - tc
                     # 사이드 롱노트 몸통 아래 노트가 범위 밖으로 짝지어지면: 몸통 그림을 노트로 잘못 잡아 다른 입력을
@@ -304,77 +304,6 @@ def histogram(values, lo=-100, hi=100, step=4, win=None):
     return edges, h
 
 
-def calibrate_from_game(e: np.ndarray, judge_setting: float, win: float, n_fast: int, n_slow: int):
-    """게임 결과(100% 밖 FAST 개수, SLOW 개수)와 가장 잘 맞는 보정값(ms)을 찾는다.
-    반환: (보정값, 그때의 FAST 밖 개수, SLOW 밖 개수)"""
-    if len(e) == 0:
-        return None
-    bs = np.arange(-80, 80.01, 0.5)
-    j = e[None, :] + judge_setting + bs[:, None]
-    ce = (j < -win).sum(1)
-    cl = (j > win).sum(1)
-    cost = np.abs(ce - n_fast) + np.abs(cl - n_slow)
-    best = bs[cost == cost.min()]
-    groups = np.split(best, np.where(np.diff(best) > 0.51)[0] + 1)
-    g = max(groups, key=len)
-    b = float((g[0] + g[-1]) / 2)
-    k = int(np.argmin(np.abs(bs - b)))
-    return b, int(ce[k]), int(cl[k])
-
-
-def calibrate_from_total(e: np.ndarray, judge_setting: float, win: float, n_out: int, lo=-40.0, hi=40.0):
-    """게임 결과 화면의 'MAX 100%가 아닌 노트 수'(MAX 90% 이하 합계, BREAK 제외)와 맞는 보정값.
-    디맥 결과 화면은 FAST/SLOW를 나눠 보여주지 않으므로 합계만으로 찾는다.
-    개수가 맞는 구간이 여러 개면 0에 가장 가까운 구간의 가운데. 반환: (보정값, FAST 밖, SLOW 밖, 구간 폭)"""
-    if len(e) == 0:
-        return None
-    bs = np.arange(lo, hi + 0.01, 0.5)
-    j = e[None, :] + judge_setting + bs[:, None]
-    ce = (j < -win).sum(1)
-    cl = (j > win).sum(1)
-    cost = np.abs(ce + cl - n_out)
-    best = bs[cost == cost.min()]
-    groups = np.split(best, np.where(np.diff(best) > 0.51)[0] + 1)
-    g = min(groups, key=lambda g: (abs((g[0] + g[-1]) / 2), -len(g)))
-    b = float((g[0] + g[-1]) / 2)
-    k = int(np.argmin(np.abs(bs - b)))
-    return b, int(ce[k]), int(cl[k]), float(g[-1] - g[0])
-
-
-def calibrate_joint(songs, win: float, lo=-40.0, hi=40.0):
-    """여러 곡의 (화면 기준 오차 배열, 판정 타이밍, 게임의 100% 아닌 개수)로 한 번에 보정값 찾기.
-    곡마다 '분석기 기준 범위 밖 개수'와 게임 숫자의 차이 합이 가장 작은 값.
-    반환: (보정값, 맞는 구간 시작, 끝, 차이 합) 또는 None"""
-    songs = [s for s in songs if len(s[0])]
-    if not songs:
-        return None
-    bs = np.arange(lo, hi + 0.01, 0.5)
-    cost = np.zeros(len(bs))
-    for e, js, n in songs:
-        j = np.asarray(e)[None, :] + float(js) + bs[:, None]
-        cost += np.abs(((j < -win) | (j > win)).sum(1) - int(n))
-    best = bs[cost == cost.min()]
-    groups = np.split(best, np.where(np.diff(best) > 0.51)[0] + 1)
-    g = min(groups, key=lambda g: (abs((g[0] + g[-1]) / 2), -len(g)))
-    return float((g[0] + g[-1]) / 2), float(g[0]), float(g[-1]), int(cost.min())
-
-
-def suggest_zero(j_raw: np.ndarray, labels: np.ndarray, win: float, w_label: float = 3.0, lo=-40.0, hi=40.0):
-    """게임 FAST/SLOW 글자와 가장 잘 맞는 영점 보정값 (추천용, 자동 적용하지 않음).
-    j_raw: 보정 전 판정 기준 오차, labels: -1(게임 FAST) / +1(게임 SLOW) / 0(글자 없음)"""
-    if len(j_raw) == 0 or not (labels != 0).any():
-        return None
-    bs = np.arange(lo, hi + 0.01, 0.5)
-    J = j_raw[None, :] + bs[:, None]
-    L = labels[None, :]
-    agree = np.where(L > 0, (J > win) * w_label, np.where(L < 0, (J < -win) * w_label, (np.abs(J) <= win) * 1.0))
-    sc = agree.sum(1)
-    best = bs[sc >= sc.max() - 1e-9]
-    groups = np.split(best, np.where(np.diff(best) > 0.51)[0] + 1)
-    g = max(groups, key=len)
-    return float((g[0] + g[-1]) / 2)
-
-
 # 영점 거울 해를 게임 FAST/SLOW 글자로 가를 때: 실시간 글자 짝짓기는 틀린 노트에 붙는 일이 많아서(실측 절반 가까이) 보수적으로
 LAB_SIGMA = 5.0
 LAB_NOISE = 0.3
@@ -467,7 +396,7 @@ def fit_zero(songs, win: float = 125.0 / 3.0, sigma: float = 1.5, lo=-30.0, hi=4
     '보정값 K일 때 범위 밖 개수'의 기댓값·분산을 구한 뒤, 모든 곡의 개수가 동시에 나올 확률이 가장 높은 K를 찾는다.
     (brk: 이보다 큰 오차는 BREAK로 볼 때 쓰는 값. 판정 등급이 1/60초씩 넓어져 MAX 1%가 분석기 짝짓기 범위(-190~+150)보다 넓으므로 기본은 끔)  
     반환: dict(best, lo, hi(95%), per=[(게임 개수, K=best일 때 예상 개수)]) 또는 None"""
-    from math import erf, sqrt
+    from math import sqrt
     # songs 항목: (e0, 게임 개수[, 노트별 게임 글자 -1 FAST / +1 SLOW / 0 못 봄[, 그 곡의 100% 범위]])
     # 영점(기기 지연)은 판정 종류와 상관없으므로, 하드·맥스 곡도 그 곡의 100% 범위로 계산해 같이 쓸 수 있다.
     # 5번째 값 = 래더처럼 점수만 아는 곡: {"score": 게임 점수, "N": 노트 수, "lam": BREAK·1% 비율} (게임 개수는 None)

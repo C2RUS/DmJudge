@@ -512,7 +512,7 @@ class Indicator:
             # 정중앙 (두꺼운 흰 선)
             cv.create_line(X(0), mid - 11, X(0), mid + 11, fill="#ffffff", width=3)
         # EARLY / LATE 글자: 범위 밖으로 쳤을 때만, 막대 위 투명 배경으로 잠깐
-        from .ind_render import flash_text, ms_text, text_px, text_y
+        from .ind_render import ms_text, text_px, text_y
         P = text_px(o)
         FP = max(7, int(round(11 * P / 14.0)))     # tk 글꼴 크기(pt)
         ty = text_y(H, bar, P)

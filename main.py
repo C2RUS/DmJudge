@@ -1,7 +1,6 @@
 """디맥 판정 분석기 - 실행 진입점 (Windows)."""
 import multiprocessing as mp
 import queue
-import sys
 import time
 
 
