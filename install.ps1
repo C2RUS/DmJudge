@@ -11,7 +11,7 @@ function Fail([string]$m) {
     Say "설치 실패: $m" 'Red'
     Say ''
     Say '이 창을 사진으로 찍어서 GitHub의 Issues에 올려 주시면 도와드릴게요.' 'Yellow'
-    Say '   https://github.com/rne123/DmJudge/issues' 'Yellow'
+    Say '   https://github.com/rne123/DmJudge-OBS/issues' 'Yellow'
     Read-Host '엔터를 누르면 창이 닫혀요'
     exit 1
 }
@@ -41,7 +41,7 @@ function Find-Py {
 }
 
 Say '=============================================' 'Cyan'
-Say '   디맥 판정 분석기 (DmJudge) 설치' 'Cyan'
+Say '   디맥 판정 분석기 (DmJudge) OBS판 설치' 'Cyan'
 Say '=============================================' 'Cyan'
 Say '처음 한 번은 5~10분쯤 걸려요. 창을 끄지 말고 기다려 주세요.'
 Say ''
@@ -92,13 +92,13 @@ Say '[4/4] 바탕화면에 바로가기 만드는 중...' 'Cyan'
 try {
     $desk = [Environment]::GetFolderPath('Desktop')
     $ws = New-Object -ComObject WScript.Shell
-    $lnk = $ws.CreateShortcut((Join-Path $desk 'DmJudge.lnk'))
+    $lnk = $ws.CreateShortcut((Join-Path $desk 'DmJudge OBS.lnk'))
     $lnk.TargetPath = $venvPyw
     $lnk.Arguments = '"' + (Join-Path $root 'main.py') + '"'
     $lnk.WorkingDirectory = $root
-    $lnk.Description = '디맥 판정 분석기'
+    $lnk.Description = '디맥 판정 분석기 (OBS판)'
     $lnk.Save()
-    Say '      바탕화면에 "DmJudge" 바로가기를 만들었어요' 'Green'
+    Say '      바탕화면에 "DmJudge OBS" 바로가기를 만들었어요' 'Green'
 } catch {
     Say '      바로가기는 못 만들었어요. 이 폴더의 START.bat 으로 실행하면 돼요.' 'Yellow'
 }
@@ -106,7 +106,7 @@ try {
 Say ''
 Say '=============================================' 'Green'
 Say '   설치 끝!' 'Green'
-Say '   다음부터는 바탕화면의 "DmJudge" 를 더블클릭하세요.' 'Green'
+Say '   다음부터는 바탕화면의 "DmJudge OBS" 를 더블클릭하세요.' 'Green'
 Say '   (설정과 기록은 이 폴더에 저장돼요. 폴더를 지우지 마세요)' 'Green'
 Say '=============================================' 'Green'
 Say ''

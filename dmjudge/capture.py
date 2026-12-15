@@ -105,6 +105,7 @@ class Grabber:
         self.full_req_t = None
         self.hb = time.perf_counter()     # 캡처 스레드가 살아 있는지 (멈추면 본체가 캡처를 다시 시작)
         self.stage = ""
+        self.on_stage = None       # 결과 화면용 전체 캡처에 들어갈 때 본체에 알림 (캡처 프로세스가 죽으면 어디서 죽었는지 남기려고)
         self.th = threading.Thread(target=self._loop, daemon=True)
 
     def start(self):
@@ -125,6 +126,8 @@ class Grabber:
                     self.full_req_t = now_
                 try:
                     self.stage = "full"
+                    if self.on_stage is not None:
+                        self.on_stage("full")
                     ff = self.full_fn()
                 except Exception:
                     ff = None
@@ -132,6 +135,8 @@ class Grabber:
                     # 0.25초 동안 화면이 안 바뀜(멈춘 결과 화면) → GDI로 한 장
                     try:
                         self.stage = "gdi"
+                        if self.on_stage is not None:
+                            self.on_stage("gdi")
                         ff = self.full_fb()
                     except Exception:
                         ff = None
@@ -337,6 +342,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     grabber.full_fn = lambda: cam.grab()
     if int(cfg.get("monitor", 0) or 0) == 0 and sys.platform == "win32":
         grabber.full_fb = gdi_grab_screen
+    grabber.on_stage = lambda st: q.put(("cstage", st, time.perf_counter() * 1000.0))
     grabber.start()
     seq, skipped = 0, 0
     last_fs_t = -1e9
@@ -406,6 +412,10 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                         dumper.left = max(dumper.left, int(cmd[1]))
                 elif cmd[0] == "dumpoff":
                     dumper = None
+                elif cmd[0] == "resultwatch":
+                    # 캡처가 결과 화면을 읽다가 죽어서 다시 켜짐 → 새 캡처도 바로 결과 화면을 찾게 (곡 끝 상태를 이어받음)
+                    rs["n"] = max(rs["n"], 100)
+                    rs["last"] = time.perf_counter() * 1000.0 - 1500.0
                 elif cmd[0] == "recsave":
                     rec["on"] = bool(cmd[1])
                 elif cmd[0] == "rcover":

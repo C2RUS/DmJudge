@@ -273,6 +273,9 @@ def fix_side_swap(arrs, keys, hits, cfg, mode):
         if alt is None or (ch, round(t, 2)) in hits:
             out.append((t, ch, lg))
             continue
+        if (alt, round(t, 2)) in hits:       # 플레이 중에 이미 바로잡은 노트 (Matcher._swap_press): 채널 이름만 맞춤
+            out.append((t, alt, lg))
+            continue
         own = [d for d in downs.get(ch, []) if abs(d - t) <= RESCUE_KEY_MS and round(d, 1) not in used[ch]]
         cand = [d for d in downs.get(alt, []) if abs(d - t) <= RESCUE_KEY_MS and round(d, 1) not in used[alt]]
         if own or not cand:

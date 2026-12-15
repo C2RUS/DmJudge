@@ -38,6 +38,7 @@ class Matcher:
         self._held = {}                     # ch -> 지금 누르고 있는 키를 누른 시각
         self._holds = defaultdict(lambda: deque(maxlen=16))   # ch -> 최근 (누름, 뗌)
         self.body_drop = 0                  # 누르고 있는 롱노트 몸통을 새 노트로 잘못 잡은 것 (버림)
+        self.swapped = 0                    # 8B 사이드↔트리거가 바뀌어 잡힌 노트를 누른 키로 바로잡은 수
 
     def on_key(self, key_id, is_down, t, ch):
         if is_down:
@@ -161,6 +162,23 @@ class Matcher:
                     # 늦게 친 입력: 통계 확정은 창 끝까지 기다리지만, 인디케이터에는 지금 바로 찍는다
                     self.provisional[id(a)] = (ta, ch, best[0] - ta, conf, a[4])
                 if now >= tc + W:
+                    sw = self._swap_press(ch, tc, now)
+                    if sw == "wait":
+                        break
+                    if sw is not None:
+                        ach, p = sw
+                        p[1] = True
+                        self.provisional.pop(id(a), None)
+                        self.swapped += 1
+                        dd = p[0] - tc
+                        self.hits.append((ta, ach, p[0] - ta, conf, a[4]))
+                        if conf >= 1.0:
+                            if dd < -fs:
+                                self.events.append(("fast", ach, now, dd, a[4]))
+                            elif dd > fs:
+                                self.events.append(("slow", ach, now, dd, a[4]))
+                        done = i + 1
+                        continue
                     self.provisional.pop(id(a), None)
                     # 앞뒤로 키를 하나도 안 누르던 구간(곡 시작 전 화면, 데모 재생 등)은 놓침으로 안 셈
                     if conf >= 1.0 and not (len(a) > 5 and a[5]) and any(abs(p - ta) < 1500.0 for p in self._any_press):
@@ -180,6 +198,29 @@ class Matcher:
                 keep.append(p)
             if ch in self.presses:
                 self.presses[ch] = keep
+
+    # 8B: 사이드(SL/SR)와 트리거(TL/TR)는 색이 비슷해 화면에서 서로 바뀌어 잡힐 때가 있다.
+    # 짝 없이 끝나는 노트인데 같은 쪽 다른 키(사이드↔트리거)를 SWAP_MS 안에 '아직 안 쓴' 채로 눌렀으면 그 누름이 이 노트.
+    # 곡 끝 정리 coach.fix_side_swap과 같은 규칙·같은 값 (RESCUE_KEY_MS). 4B·5B·6B는 TL/TR 키가 없어 아무 일도 안 함.
+    SIDE_SWAP = {"SL": "TL", "SR": "TR", "TL": "SL", "TR": "SR"}
+    SWAP_MS = 80.0
+
+    def _swap_press(self, ch, tc, now):
+        """짝 없이 끝나는 ch 노트(판정 중심 tc)에 쓸 수 있는 반대쪽 키 누름 → (채널, 누름) / None / 'wait'"""
+        alt = self.SIDE_SWAP.get(ch)
+        if alt is None:
+            return None
+        cand = [p for p in self.presses.get(alt, ()) if not p[1] and not p[2] and abs(p[0] - tc) <= self.SWAP_MS]
+        if not cand:
+            return None
+        p = min(cand, key=lambda q: abs(q[0] - tc))
+        # 그 누름 근처(창 안)에 올 반대쪽 채널 진짜 노트가 아직 화면에 안 닿았을 수 있으면 조금 기다림
+        if now < p[0] + self.W:
+            return "wait"
+        d = abs(p[0] - tc)
+        if any(b[1] >= 0 and abs(p[0] - (b[0] + self.center)) <= d for b in self.arrivals.get(alt, ())):
+            return None
+        return alt, p
 
     def reset(self):
         c, fw, fs = self.center, self.fast_win, self.fs
