@@ -1,7 +1,7 @@
 """기어 위에 겹쳐 띄우는 EARLY/LATE 인디케이터 (투명, 클릭 통과).
 
 투온 방식: 최근 몇 초 동안 친 노트만 가는 세로선으로 찍히고, 시간이 지나면 흐려지다 사라진다.
-가장 최근 노트는 노란색, 정중앙은 두꺼운 흰 선, 아래 작은 삼각형 = 지금 보이는 점들의 평균 위치.
+친 노트는 모두 노란색(가장 최근 노트는 더 굵고 길게), 정중앙은 두꺼운 흰 선, 아래 작은 삼각형 = 지금 보이는 점들의 평균 위치.
 범위 밖으로 친 순간에만 막대 위에 EARLY / LATE 글자가 잠깐 뜬다 (안 친 노트에는 안 뜸).
 
 v0.3.6: Windows 레이어드 창(UpdateLayeredWindow)으로 픽셀마다 반투명하게 그린다 (ind_render.py).
@@ -9,13 +9,10 @@ v0.3.6: Windows 레이어드 창(UpdateLayeredWindow)으로 픽셀마다 반투�
 """
 from __future__ import annotations
 
-import time
 import tkinter as tk
 
 KEY = "#010203"            # 투명 처리할 배경색
-MARK = (63, 214, 200)      # 기본 점 색 (청록)
-OUT = (255, 120, 90)       # 범위 밖
-NEW = (255, 226, 110)      # 방금 친 노트 (정중앙 흰 선과 헷갈리지 않게 노란색)
+from .ind_render import MARK, OUT, NEW      # 친 노트 선 색 (모두 노랑)
 FONT = "Malgun Gothic"
 
 
@@ -107,45 +104,8 @@ def _mix(c, f):
     return "#%02x%02x%02x" % tuple(int(v * (1 - f) + 6 * f) for v in c)
 
 
-# zone_frac: 가운데 띠(FAST/SLOW 범위)가 막대 반쪽에서 차지하는 비율 (고정 → 모양이 항상 같음)
-# render: "alpha"(반투명, 기본) / "classic"(예전 방식), strength: 전체 진하기, density: 분포 곡선
-DEFAULTS = {"enabled": True, "y_frac": 0.45, "zone_frac": 0.416, "seconds": 3.0,
-            "width_frac": 0.45, "height": 58, "x": None, "y": None,
-            "render": "alpha", "strength": 1.0, "density": True, "bg_alpha": 0.0,
-            "flash_sec": 1.5, "text_scale": 1.0, "swap_colors": False,
-            "bar": True}   # 막대 / FAST·SLOW 글자 / 모든 노트 ms
-
-
-def bar_range(cfg, fs):
-    """막대 양끝 ±ms = FAST/SLOW 범위 ÷ 띠 비율 (범위를 바꾸면 양끝이 자동으로 따라감)"""
-    return float(fs) / max(0.1, min(0.9, float(opts_of(cfg)["zone_frac"])))
-
-
-def _nice_step(R):
-    for st in (2, 5, 10, 20, 25, 50, 100):
-        if R / st <= 12:
-            return st
-    return 200
-
-
-def opts_of(cfg):
-    d = dict(DEFAULTS)
-    d.update(cfg.get("indicator", {}))
-    return d
-
-
-FS_MODES = ("off", "fs", "win")            # FAST/SLOW 글자: 표기 안 함 / 패슬 범위 밖 / 100% 범위 밖
-MS_MODES = ("off", "all", "fs", "win")     # ms 숫자: 표기 안 함 / 모든 노트 / 패슬 범위 밖만 / 100% 범위 밖만
-
-
-def modes_of(o):
-    """(FAST/SLOW 글자 방식, ms 방식). 예전 설정(fs_text, ms_all, fs_label_win)도 그대로 읽어 옮김."""
-    fm, mm = o.get("fs_mode"), o.get("ms_mode")
-    if fm not in FS_MODES:
-        fm = "off" if not o.get("fs_text", True) else ("win" if o.get("fs_label_win") else "fs")
-    if mm not in MS_MODES:
-        mm = "all" if o.get("ms_all") else ("fs" if o.get("fs_text", True) else "off")
-    return fm, mm
+from .ind_state import IndModel, opts_of, side_w
+from .ind_render import nice_step as _nice_step
 
 
 class Indicator:
@@ -153,15 +113,12 @@ class Indicator:
         self.root, self.cfg, self.ses = root, cfg, session
         self.top = None
         self._last_key = None
-        self._last_sig = None
-        self._last_draw = 0.0
-        self._flash_on = False
-        self._ms_lab = None
-        self._seen_t = None
+        self.model = IndModel(track_latency=True, slide_ms=15.0)   # 무엇을 그릴지 (OBS 브라우저 소스와 같은 계산)
         self.moving = False
         self.on_moved = None          # 이동이 끝났을 때 호출 (캡처 재시작 등)
         self.on_save = None           # 설정 저장
         self.layer = None             # _Layered (반투명 모드일 때)
+        self._pic = None              # 마지막으로 그린 (그림, 픽셀): 화살표만 움직일 때 다시 씀
         self._alpha_failed = False
 
     # ------------------------------------------------------------ 창
@@ -192,7 +149,7 @@ class Indicator:
         self.cv.pack()
         self.top, self.w, self.h = t, w, h
         self._last_key = rect
-        self._last_sig = None
+        self.model.invalidate()
         t.update_idletasks()
         self._set_click_through(not self.moving)
         if use_alpha:
@@ -229,7 +186,7 @@ class Indicator:
         except Exception:
             pass
         self._last_key = None
-        self._last_sig = None
+        self.model.invalidate()
 
     def _set_click_through(self, on):
         try:
@@ -359,114 +316,42 @@ class Indicator:
             except Exception:
                 pass
         self.top = None
+        self._pic = None
         self._last_key = None
 
     # ------------------------------------------------------------ 그리기
     def update(self, force=False):
+        # 새로 찍을 것이 없으면 창 위치 계산도 하지 않고 바로 끝낸다 (매 ms 불림)
+        if not force and not self.moving and self.top is not None and self.model.idle(self.ses):
+            return
         if not self.ensure():
             return
-        o = opts_of(self.cfg)
-        now = time.perf_counter() * 1000.0
-        js = float(self.cfg.get("judge_setting_ms", 0)) + float(self.cfg.get("calib_ms", 0.0))
-        win = float(self.cfg.get("window_ms", 42))
-        span = float(o["seconds"]) * 1000.0
-        # 최근 몇 초 안에 친 노트만 (판정 중심 시각 기준)
-        vis = []
-        newest_t = None
-        FL = max(0.2, float(o.get("flash_sec", 1.5))) * 1000.0   # 글자 표시 시간 (사용자 설정)
-        look = max(span, FL)
-        last = None                                             # 가장 최근 노트 (모든 노트 ms 표시)
-        fs = self.ses.fs_range()
-        lab_new = None                                          # 가장 최근의 범위 밖 노트 (FAST/SLOW)
-        fm, mm = modes_of(o)
-        lab_lim = None if fm == "off" else (max(fs, win) if fm == "win" else fs)   # FAST/SLOW 글자가 뜨는 기준
-        ms_lim = None if mm in ("off", "all") else (max(fs, win) if mm == "win" else fs)  # ms 숫자가 뜨는 기준
-        hits = self.ses.recent_hits(now + js - look - 100.0) if hasattr(self.ses, "recent_hits") \
-            else self.ses.display_hits()
-        for h in reversed(hits):
-            if h[4] < 1.0:
-                continue
-            age = now - (h[0] - js)
-            if age > look:
-                break
-            if last is None:
-                last = (h[3] + js, max(0.0, age))
-            if lab_new is None and lab_lim is not None and abs(h[3] + js) > lab_lim:
-                lab_new = ("fast" if h[3] + js < 0 else "slow", h[0])
-            if age > span:
-                continue
-            if newest_t is None:
-                newest_t = h[0]
-            vis.append((h[3] + js, max(0.0, age)))
-        vis.reverse()
-        if mm != "all" or (last is not None and last[1] >= FL):
-            last = None
-        # 모든 노트 ms: FAST/SLOW는 다음 FAST/SLOW가 나올 때까지 유지 (노트가 멈추면 숫자와 같이 사라짐)
-        if last is None:
-            self._ms_lab = None
-        else:
-            if lab_new is not None and (self._ms_lab is None or lab_new[1] >= self._ms_lab[1]):
-                self._ms_lab = lab_new
-            # FAST/SLOW 글자는 다음 노트가 와도 남아 있되, 자기가 뜬 뒤 "ms 글자 초"가 지나면 사라짐
-            lab, lab_age = None, None
-            if self._ms_lab is not None:
-                lab_age = now - (self._ms_lab[1] - js)
-                if lab_age < FL:
-                    lab = self._ms_lab[0]
-                else:
-                    lab_age = None
-            last = (last[0], last[1], lab, lab_age)
-        fl = [(f[0], now - f[1], f[2] if len(f) > 2 else None,
-               f[3] if len(f) > 3 else ("L" if f[0] == "fast" else "R"))
-              for f in self.ses.flashes if 0 <= now - f[1] < FL]
-        # 모든 노트 ms가 아니면: 범위 밖으로 친 노트마다 손 쪽에 잠깐 (글자·숫자는 각자 기준을 넘을 때만)
-        from .ind_render import flash_parts
-        fl2 = []
-        for x in fl:
-            jv = x[2]
-            show_lab = lab_lim is not None and (jv is None or abs(jv) > lab_lim)
-            show_ms = ms_lim is not None and jv is not None and abs(jv) > ms_lim
-            if show_lab or show_ms:
-                fl2.append(x[:4] + (flash_parts(x[0], jv, show_lab, show_ms),))
-        fl = fl2
-        # 왼손에서 난 것은 왼쪽, 오른손은 오른쪽에. 같은 쪽에서는 가장 최근 것만 (겹치지 않게)
-        side_last = {}
-        for x in fl:
-            if x[3] not in side_last or x[1] < side_last[x[3]][1]:
-                side_last[x[3]] = x
-        fl = list(side_last.values())
-        if mm == "all":
-            fl = []                     # 모든 노트 ms 모드에서는 FAST/SLOW를 가운데 숫자 옆에 붙여 보여줌
-        # 새 노트가 찍혔는지만 비교 (경과 시간은 넣지 않음 → 흐려지는 효과는 33ms마다만 다시 그림)
-        sig = (len(vis), newest_t, vis[-1][0] if vis else None, len(fl), js, win, fs, o["zone_frac"], o["seconds"],
-               last[0] if last else None, last[2] if last else None, o.get("bar", True), fm, mm, o.get("fade", "weak"), o.get("text_fade", "end"),
-               o.get("text_scale", 1.0), o.get("swap_colors", False))
-        # 점이 있으면 흐려지는 효과 때문에 계속 다시 그린다 (없을 때는 한 번만)
-        busy = bool(vis) or bool(fl) or self._flash_on or last is not None
-        if not force and not self.moving and sig == self._last_sig and (not busy or now - self._last_draw < 33):
+        fr = self.model.frame(self.cfg, self.ses, force=force, moving=self.moving)
+        if fr is None:
             return
-        self._flash_on = bool(fl) or last is not None
-        if self.moving and not force and now - self._last_draw < 100:
+        if "arrow" in fr:
+            if self.layer is not None and self._pic is not None:
+                from .ind_render import move_arrow
+                try:
+                    move_arrow(self._pic[0], self._pic[1], fr["avg"])
+                    self.layer.show(self._pic[1])
+                except Exception:
+                    self._alpha_fail()
             return
-        self._last_sig = sig
-        self._last_draw = now
-        lt = self.ses.last_instant_t
-        if lt is not None and lt != self._seen_t:
-            self._seen_t = lt
-            self.ses.lat.append(now - lt)
-            if len(self.ses.lat) > 200:
-                del self.ses.lat[:100]
+        o, vis, fl, last = fr["o"], fr["vis"], fr["fl"], fr["last"]
+        fs, win, FL, span, nm = fr["fs"], fr["win"], fr["FL"], fr["span"], max(1, fr["n_main"])
         if self.layer is not None:
             try:
                 from .ind_render import render
-                img = render(self.w, self.h, vis, bar_range(self.cfg, fs), fs, win, fl, o,
-                             moving=self.moving, fl_ms=FL, last=last)
+                img = render(self.w, self.h, vis, fr["R"], fs, win, fl, o,
+                             moving=self.moving, fl_ms=FL, last=last, n_main=nm, avg=fr["avg"])
                 px = img.bgra_premul()
                 if not px[..., 3].any():
                     # 완전히 빈 그림은 창에 반영이 안 되고 마지막 글자가 남아 있는 경우가 있음
                     # (막대를 끄면 글자가 사라진 뒤 그림이 완전히 비게 됨) → 안 보이는 점 하나를 남겨 확실히 지움
                     px[0, 0, 3] = 1
                 self.layer.show(px)
+                self._pic = (img, px) if hasattr(img, "arrow") else None
                 return
             except Exception:
                 self._alpha_fail()
@@ -476,8 +361,9 @@ class Indicator:
         if self.moving:
             cv.create_rectangle(1, 1, W - 2, H - 2, outline="#ffd166", dash=(4, 3), width=2, fill="#20232b")
             cv.create_text(W / 2, H - 5, text="드래그 = 이동 · 휠 = 폭", fill="#ffd166", font=(FONT, 8, "bold"))
-        R = bar_range(self.cfg, fs)
-        pad = 6
+        R = fr["R"]
+        side_px = side_w(o)                 # 양옆 FAST/SLOW 글자 자리
+        pad = side_px + 6
         x0, x1 = pad, W - pad
 
         def X(v):
@@ -504,11 +390,11 @@ class Indicator:
             for k, (j, age) in enumerate(vis):
                 # (예전 방식) 색을 검게 섞으면 불투명한 검은 선이 되므로 색은 그대로, 오래될수록 짧게
                 f = min(1.0, age / span)
-                newest = k == n - 1
-                c = NEW if newest else (OUT if abs(j) > fs else MARK)
+                newest = k >= n - nm
+                c = OUT if abs(j) > min(fs, win) else (NEW if newest else MARK)
                 from .ind_render import line_alpha
-                hh = 13 if newest else max(2, int(round(8 * line_alpha(age, span, o.get("fade", "weak")) / 0.85)))
-                cv.create_line(X(j), mid - hh, X(j), mid + hh, fill=_mix(c, 0), width=3 if newest else 1)
+                hh = 13 if newest else max(3, int(round(11 * line_alpha(age, span, o.get("fade", "weak")) / 0.85)))
+                cv.create_line(X(j), mid - hh, X(j), mid + hh, fill=_mix(c, 0), width=3 if newest else 2)
             # 정중앙 (두꺼운 흰 선)
             cv.create_line(X(0), mid - 11, X(0), mid + 11, fill="#ffffff", width=3)
         # EARLY / LATE 글자: 범위 밖으로 쳤을 때만, 막대 위 투명 배경으로 잠깐
@@ -517,12 +403,19 @@ class Indicator:
         FP = max(7, int(round(11 * P / 14.0)))     # tk 글꼴 크기(pt)
         ty = text_y(H, bar, P)
         xc = X(0) if bar else W / 2
-        for kind, age, jv, side, txt in fl:
+        for kind, age, jv, side, txt, lab_t, ms_t in fl:
             f = age / FL
             from .ind_render import fs_color
             col = fs_color(kind, o)
             from .ind_render import text_alpha
             fade = 1.0 - text_alpha(f, o.get("text_fade", "end"))
+            if side_px:         # FAST/SLOW는 막대 양옆, ms만 막대 위에
+                if lab_t:
+                    cv.create_text(side_px if side == "L" else W - side_px, mid, text=lab_t, fill=_mix(col, fade),
+                                   font=(FONT, FP, "bold"), anchor="e" if side == "L" else "w")
+                txt = ms_t
+                if not txt:
+                    continue
             if side == "L":     # 중앙선을 넘지 않게: 왼쪽 글자는 오른쪽 끝을 중앙선 왼쪽에
                 cv.create_text(min(X(-R * 0.55), xc - 6), ty, text=txt, fill=_mix(col, fade),
                                font=(FONT, FP, "bold"), anchor="e")
@@ -541,7 +434,7 @@ class Indicator:
                 lc = fs_color(lab, o)
                 cv.create_text(xc - 6, ty, text=lab.upper(), fill=_mix(lc, fade),
                                font=(FONT, FP, "bold"), anchor="e")
-        if n and bar:
-            avg = sum(j for j, _ in vis) / n
-            xa = X(avg)
-            cv.create_polygon(xa, mid + 12, xa - 4, mid + 18, xa + 4, mid + 18, fill="#9aa0aa", outline="")
+        if bar:
+            xa = X(fr["avg"])
+            ya = min(mid + 16, H - 6)
+            cv.create_polygon(xa, ya, xa - 5, ya + 6, xa + 5, ya + 6, fill="#9aa0aa", outline="")
