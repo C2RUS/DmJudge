@@ -137,19 +137,32 @@ def _read_box(im, box):
     return val
 
 
-def read_mission(frame, need_1080=True):
-    """미션 모드 결과 화면이면 [MAX 100%, MAX 1~90%, BREAK] 3개 숫자, 아니면 None
-    (90%·80% … 단계별 개수는 화면에 없음 — 영점 보정에는 'MAX 100% 아닌 개수'만 있으면 됨)"""
+# 오픈매치 결과 화면: 미션과 같은 원 둘레 세 숫자인데 왼쪽에 있음 (2026-12-24 실제 화면으로 잰 자리)
+OPEN_BOX = [(5, 432, 124, 469, -21),              # MAX 100%  (왼쪽 맞춤)
+            (609, 432, 734, 469, 718),            # MAX 1~90% (오른쪽 맞춤)
+            (469, 250, 584, 287, 572)]            # BREAK
+
+
+def _read_boxes(frame, boxes, need_1080):
     im = to_1080(frame) if need_1080 else frame
     out = []
-    for box in MISSION_BOX:
+    for box in boxes:
         v = _read_box(im, box)
         if v is None:
             return None
         out.append(v)
-    if out[0] == 0:
-        return None
-    return out
+    return out if out[0] else None
+
+
+def read_open(frame, need_1080=True):
+    """오픈매치 결과 화면이면 [MAX 100%, MAX 1~90%, BREAK] 3개 숫자, 아니면 None"""
+    return _read_boxes(frame, OPEN_BOX, need_1080)
+
+
+def read_mission(frame, need_1080=True):
+    """미션 모드 결과 화면이면 [MAX 100%, MAX 1~90%, BREAK] 3개 숫자, 아니면 None
+    (90%·80% … 단계별 개수는 화면에 없음 — 영점 보정에는 'MAX 100% 아닌 개수'만 있으면 됨)"""
+    return _read_boxes(frame, MISSION_BOX, need_1080)
 
 
 # ------------------------------------------------------------ 래더 결과 (라운드 점수만 나옴)
@@ -304,7 +317,7 @@ def read_judge_badge(frame, need_1080=True):
 
 def summary(vals):
     """(전체 노트, MAX 100% 아닌 개수(BREAK 제외), BREAK)
-    vals = 일반 결과 화면 12개 [100%, 90% … 1%, BREAK] 또는 미션 결과 화면 3개 [100%, 1~90%, BREAK]"""
+    vals = 일반 결과 화면 12개 [100%, 90% … 1%, BREAK] 또는 미션·오픈매치 결과 화면 3개 [100%, 1~90%, BREAK]"""
     if len(vals) == 3:
         return sum(vals), vals[1], vals[2]
     return sum(vals), sum(vals[1:11]), vals[11]

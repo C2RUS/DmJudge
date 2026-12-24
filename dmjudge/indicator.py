@@ -113,7 +113,7 @@ class Indicator:
         self.root, self.cfg, self.ses = root, cfg, session
         self.top = None
         self._last_key = None
-        self.model = IndModel(track_latency=True, slide_ms=15.0)   # 무엇을 그릴지 (OBS 브라우저 소스와 같은 계산)
+        self.model = IndModel(track_latency=True, slide_ms=0.0)    # 무엇을 그릴지 (OBS 브라우저 소스와 같은 계산)
         self.moving = False
         self.on_moved = None          # 이동이 끝났을 때 호출 (캡처 재시작 등)
         self.on_save = None           # 설정 저장
@@ -384,8 +384,8 @@ class Indicator:
                 for v in (-win, win):
                     cv.create_line(X(v), mid - 5, X(v), mid + 5, fill="#8a8f99")
             # 양끝 값 (작게)
-            cv.create_text(x0 + 1, mid + 13, text="-%d" % round(R), fill="#555b66", font=(FONT, 7), anchor="w")
-            cv.create_text(x1 - 1, mid + 13, text="+%d" % round(R), fill="#555b66", font=(FONT, 7), anchor="e")
+            cv.create_text(x0 + 1, mid + 13, text="+%d" % round(R), fill="#555b66", font=(FONT, 7), anchor="w")
+            cv.create_text(x1 - 1, mid + 13, text="-%d" % round(R), fill="#555b66", font=(FONT, 7), anchor="e")
             # 점 (오래된 것부터 그려서 최신이 위에 오게)
             for k, (j, age) in enumerate(vis):
                 # (예전 방식) 색을 검게 섞으면 불투명한 검은 선이 되므로 색은 그대로, 오래될수록 짧게

@@ -62,6 +62,7 @@ DEFAULTS = {
     "window_ms": 41.67,          # MAX 100% 범위 (±) = 2.5/60초 (사용자 결과 화면으로 확인)
     "fs_ms": 41.67,              # FAST/SLOW 범위 (±ms). 이 밖이면 FAST/SLOW로 세고 인디케이터가 반짝임
     "dark_notes": False,         # 어두운/반투명 노트 스킨이면 켜기 (밝기 기준을 낮춤)
+    "precise": True,             # 정교한 캡처: 노트를 한 번 더 추적해 놓침과 가짜 노트를 줄임 (분석이 조금 무거워짐, precise.py)
     "calib_ms": 0.0,             # 영점 보정값 ([게임 결과로 보정]에서 설정)
     "calib_split": {},           # 버튼별 영점 따로 쓰기 {"4B": True, ...}: 켠 버튼은 calib_btn 값, 나머지는 calib_common
     "calib_btn": {},             # 버튼별 영점 값 {"4B": 6.5, ...}
@@ -217,6 +218,11 @@ def save_json(p, d, indent=None):
 
 def config_path():
     return os.path.join(app_dir(), "config.json")
+
+
+# 노트 인식 세대: 기록(_raw.csv) 첫 줄에 적는다. 2부터는 겹친 트리거 색을 레인 노트로 읽지 않으므로(R23)
+# 곡 끝 정리(coach.prune_side_fakes)가 '키를 안 눌렀으니 가짜'라는 추측을 쓰지 않는다
+TRACK_VER = 2
 
 
 def _merge(base, over):
