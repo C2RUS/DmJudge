@@ -42,14 +42,15 @@ class Second:
             near = [x for x in ds if abs(x - best) < 0.06 * best]
             self.v = float(np.median(near))
 
-    def step(self, blobs, t, head_h, long_thr, band, v0):
+    def step(self, blobs, t, head, long_thr, band, v0):
+        """head: 채널 → 롱노트 머리 두께"""
         g = self.g
         obs = []                                          # (채널, 기준 y, 두께, 롱?, 윗면 기준점?)
         for ch, tp, bt, ct, cb in blobs:
             hgt = bt - tp + 1
             lg = hgt > long_thr
             if not cb:
-                obs.append((ch, float(bt), head_h if lg else hgt, lg, False, ct))
+                obs.append((ch, float(bt), head(ch) if lg else hgt, lg, False, ct))
             if not ct and lg:
                 obs.append((ch + "^", float(tp), 0.0, True, True, False))
         if self.t is None:
@@ -118,7 +119,7 @@ class Second:
             k.n += 1
             k.last_t = t
             if lg and not k.long:
-                k.long, k.h = True, head_h
+                k.long, k.h = True, head(ch)
             elif not k.long and not ct:
                 k.h += (h - k.h) / min(k.n, 12)
         self.lost = 0 if pairs or not [o for o in obs if not o[4]] else self.lost + 1
@@ -196,7 +197,7 @@ class PreciseTracker(NoteTracker):
 
     def update(self, frame, t):
         super().update(frame, t)
-        ev = self.second.step(self.last_blobs, t, self.head_h, self.long_thr(), self.band, self.v)
+        ev = self.second.step(self.last_blobs, t, self.head_of, self.long_thr(), self.band, self.v)
         self.last_ids = [e[3].nid for e in ev]
         return [(ch, float(ta), 1.0, lg) for ch, ta, lg, _ in ev]
 

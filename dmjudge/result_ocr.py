@@ -249,8 +249,8 @@ def _read_lscore(im, by, side="L"):
 
 def read_ladder(frame, need_1080=True):
     """래더 대기 화면에서 가장 아래(가장 최근) 라운드의 두 플레이어 점수.
-    {"L": 왼쪽 점수 또는 None, "R": 오른쪽 점수 또는 None, "round", "bar_y"} 또는 None.
-    내가 어느 쪽인지는 판마다 바뀌어서(내 카드가 왼쪽일 때도 오른쪽일 때도 있음) 여기서 정하지 않는다."""
+    {"L": 내 점수, "R": 상대 점수 또는 None, "round", "bar_y"} 또는 None. 왼쪽이 늘 내 점수다.
+    내 점수를 못 읽었으면 상대 점수가 보여도 읽지 못한 것으로 친다 (다음 화면에서 다시 읽음)."""
     im = to_1080(frame) if need_1080 else frame
     bars = _round_bars(im)
     for k in range(len(bars) - 1, -1, -1):
@@ -258,7 +258,9 @@ def read_ladder(frame, need_1080=True):
         vr = _read_lscore(im, bars[k], "R")
         vl = vl if vl is not None and 0 < vl <= 1000000 else None
         vr = vr if vr is not None and 0 < vr <= 1000000 else None
-        if vl is not None or vr is not None:
+        if vl is None and vr is not None:
+            return None
+        if vl is not None:
             return {"L": vl, "R": vr, "round": k + 1, "bar_y": bars[k]}
     return None
 

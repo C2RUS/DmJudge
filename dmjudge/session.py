@@ -193,16 +193,16 @@ class Session:
                 if len(self.long_ups) > 50:
                     self.long_ups = self.long_ups[-50:]
 
-    # 레인마다 노트가 판정선에 닿는 순간을 화면에서 잡는 시각의 치우침 (ms, 도달 시각에 더함).
-    # 같은 박자(동시치기)에 나온 노트끼리 도달 시각을 비교해 구함(v0.6.2, 기록 151곡):
-    # 8B 트리거(빨강) 노트는 다른 노트보다 약 4.7 ms 일찍 잡혀서 트리거만 늘 '늦게 친' 것처럼 보였음.
-    # 5B·6B 사이드 노트는 2~3 ms 늦게 잡힘. config.json "arr_offsets"로 바꿀 수 있음 ({} = 끄기)
-    ARR_OFFSETS = {"8B": {"TL": 4.7, "TR": 4.7}, "5B": {"SL": -3.0, "SR": -3.0}, "6B": {"SL": -1.9, "SR": -1.9}}
+    # 예전 기록(인식 세대 3 앞, 정교한 캡처 없이 친 것)을 다시 볼 때만 쓰는 레인 보정 (ms, 도달 시각에 더함).
+    # 그때는 트리거·사이드 노트의 두께를 잘못 재서 시각이 치우쳤음. 지금은 tracker가 두께를 제대로 재므로 더하지 않음.
+    # 다른 스킨에서 직접 고치고 싶으면 config.json "arr_offsets"에 같은 모양으로 적으면 됨
+    OLD_OFFSETS = {"8B": {"TL": 4.7, "TR": 4.7}, "5B": {"SL": -3.0, "SR": -3.0}, "6B": {"SL": -1.9, "SR": -1.9}}
+    old_offsets = None
 
     def _aoff(self, lanes, ch):
         tab = self.cfg.get("arr_offsets")
         if tab is None:
-            tab = self.ARR_OFFSETS
+            tab = self.old_offsets
         if not tab or ch.startswith("L"):
             return 0.0
         if lanes == 6:
@@ -323,6 +323,7 @@ class Session:
             self.results = self.results[-120:]
         save_results_later(self.results)
         self.update_zero()
+        self.trust = self.trust_text(rec, self._n_arr(g, m))
         try:
             self.advice = self.song_advice(rec)
         except Exception:
@@ -331,22 +332,23 @@ class Session:
         return rec
 
     def on_ladder_result(self, info, t):
-        """래더 대기 화면에서 방금 라운드의 내 점수를 읽었을 때: 결과 화면처럼 곡 끝 · 기록 · 영점 추천 목록에 넣는다.
+        """래더 대기 화면에서 방금 라운드의 내 점수(늘 왼쪽)를 읽었을 때: 결과 화면처럼 곡 끝 · 기록 · 영점 추천 목록에 넣는다.
         단계별 개수가 없어서 영점 추천은 점수(잃은 점수)로 계산한다. 반환: 저장한 기록 또는 None"""
         L, R = info.get("L"), info.get("R")
+        if L is None:
+            return None
         if getattr(self, "_last_result_t", -1e18) > t - 5000.0:
             return None
         g = self._last_song_hits(t)
         m = self._song_mode(g)
         if m is None or g is None or len(g[2]) < 100:
-            self.log("lresult", L if L is not None else -1, R if R is not None else -1, int(info.get("round", 0)), "")
+            self.log("lresult", L, R if R is not None else -1, int(info.get("round", 0)), "")
             return None
         hits = g[2]
         self._last_result_t = t
         self.song_end = (g[0], g[1])
         js = float(self.cfg.get("judge_setting_ms", 0))
-        lanes = LANES_OF.get(m, 6)
-        n_arr = sum(1 for a_, l_ in self.arr_log if l_ == lanes and g[0] - 500 <= a_ <= g[1] + 500)
+        n_arr = self._n_arr(g, m)
         gm = self.cfg.get("game_mode") or GAME_MODES[0]
         sj = getattr(self, "screen_judge", None)
         if sj and sj[0] in ("hard", "max", "normal") and sj[1] >= g[0] - 30000.0:
@@ -354,17 +356,9 @@ class Session:
             jw = {"hard": self.hard_win(), "max": self.max_win(), "normal": 125.0 / 3.0}[jk]
         else:
             jk, jw = self.judge_kind(), float(self.cfg.get("window_ms", 125.0 / 3.0))
-        # 내 점수가 왼쪽인지 오른쪽인지는 판마다 다름 → 분석기 예상 점수에 더 가까운 쪽
-        cands = [(s_, sd) for s_, sd in ((L, "L"), (R, "R")) if s_ is not None]
-        if not cands:
-            return None
-        pred = judge_score(np.array([h[3] + js for h in hits]) + float(self.cfg.get("calib_ms", 0.0)), jw)
-        pv = pred["score"] if pred else 1000000
-        score, side = min(cands, key=lambda c: abs(c[0] - pv))
-        self.log("lresult", score, int(info.get("round", 0)), side)
-        rec = {"when": time.strftime("%m-%d %H:%M"), "mode": m, "game": None, "score": score,
-               "N": int(max(n_arr, len(hits))), "round": int(info.get("round", 0)), "side": side,
-               "opp": (R if side == "L" else L),
+        self.log("lresult", L, int(info.get("round", 0)), "L")
+        rec = {"when": time.strftime("%m-%d %H:%M"), "mode": m, "game": None, "score": L,
+               "N": int(max(n_arr, len(hits))), "round": int(info.get("round", 0)), "opp": R,
                "non100": None, "brk": None, "n": len(hits),
                "e0": [round(h[3] + js, 2) for h in hits], "js": js,
                "calib": float(self.cfg.get("calib_ms", 0.0)), "use": True,
@@ -381,6 +375,7 @@ class Session:
             self.results = self.results[-120:]
         save_results_later(self.results)
         self.update_zero()
+        self.trust = self.trust_text(rec, n_arr)
         self.coach_after_song()
         return rec
 
@@ -596,6 +591,34 @@ class Session:
                 b += int(g[10]) + int(g[11])
                 n += int(sum(g))
         return (b / n) if n >= 3000 else 0.003
+
+    trust = None                 # 방금 곡의 믿음 정도 글 (다음 곡을 치기 시작하면 지움)
+
+    def trust_text(self, rec, n_arr):
+        """방금 곡에서 분석기가 센 것이 게임 결과와 얼마나 같은지. 결과 화면을 읽은 뒤 한 번만 계산.
+        판정 단계(100% · 90% … 1% · BREAK)마다 게임과 분석기 개수 중 작은 쪽을 더해, 둘 중 많은 쪽의 전체 노트 수로 나눔.
+        BREAK는 분석기에서 '잡은 노트인데 누른 키가 없는 것'. 래더는 점수만 나오므로 점수를 나란히 보여 줌"""
+        if rec.get("score") is not None and not rec.get("game"):
+            p = self.predicted_score(rec)
+            return None if p is None else "게임 %s점 · 디맥냥이 예상 %s점 (%s점 차이)" % (
+                format(rec["score"], ","), format(p, ","), format(abs(p - rec["score"]), ","))
+        W = 125.0 / 3.0 if rec.get("judge", "normal") == "normal" else float(rec.get("win", rec.get("fs", 125.0 / 3.0)))
+        s = judge_score(np.array(rec["e0"]) + float(self.cfg.get("calib_ms", 0.0)), W, max(0, int(n_arr) - rec["n"]))
+        if not s or not rec.get("game"):
+            return None
+        mine, game = s["counts"], rec["game"]
+        if len(game) == 3:                         # 미션·오픈매치: 100% / 1~90% / BREAK만 나옴
+            mine = [mine[0], sum(mine[1:-1]), mine[-1]]
+        tot = max(sum(mine), sum(game))
+        if len(mine) != len(game) or tot <= 0:
+            return None
+        pc = 1000 * sum(min(a, b) for a, b in zip(mine, game)) // tot / 10.0       # 내림: 하나라도 다르면 100%라고 하지 않음
+        return "게임 결과와 %.1f%% 일치 · 100%% 아닌 노트: 게임 %d개, 디맥냥이 %d개" % (
+            pc, sum(game) - game[0], sum(mine) - mine[0])
+
+    def _n_arr(self, g, m):
+        lanes = LANES_OF.get(m, 6)
+        return sum(1 for a_, l_ in self.arr_log if l_ == lanes and g[0] - 500 <= a_ <= g[1] + 500)
 
     def predicted_score(self, rec, calib=None):
         """이 곡 기록에서 영점 보정 calib일 때 분석기 예상 점수 (래더 곡 비교용)"""
@@ -2216,7 +2239,8 @@ def replay_raw(path):
     rows = list(csv.reader(open(path, encoding="utf-8-sig")))
     if not rows or rows[0][0] != "#cfg":
         raise ValueError("분석기 진단 기록(_raw.csv)이 아니에요")
-    cfg = C._merge(C.DEFAULTS, json.loads(rows[0][1]))
+    head = json.loads(rows[0][1])
+    cfg = C._merge(C.DEFAULTS, head)
     track_ver = int(cfg.pop("track_ver", 1))       # 예전 기록에는 없음 = 1
     clock = [0.0]
     real = time.perf_counter
@@ -2233,6 +2257,8 @@ def replay_raw(path):
         ses.zero_btn = {}
         ses._zero_dismissed = 0
         Session.__init__(ses, cfg)
+        if track_ver < 3 and not head.get("precise") and not (head.get("precise_8b") and head.get("mode") in ("6B", "8B")):
+            ses.old_offsets = Session.OLD_OFFSETS
         arr_all = []
         arr_full, key_all, vch_all, arr_low = [], [], [], []     # 코치(채보 다시 만들기)용: (도달, 채널, 롱노트, 레인 수) / 키 / 변속
 
@@ -2303,7 +2329,7 @@ def replay_raw(path):
                 except (ValueError, IndexError):
                     pass
             elif k == "lresult":
-                if int(r[2]) > 0 and (len(r) < 5 or r[4] != ""):     # 내 점수를 고른 기록만 (예전 형식: 점수, 라운드)
+                if int(r[2]) > 0 and (len(r) < 5 or r[4] == "L"):    # 내 점수(왼쪽)만 (예전 형식: 점수, 라운드)
                     lres_rows.append((t, int(r[2])))
             n += 1
             if n % 50 == 0:

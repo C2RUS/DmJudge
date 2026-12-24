@@ -142,6 +142,7 @@ class NoteTracker:
         self.notes: list[Note] = []
         self.head_h = self.lw * 0.33   # 탭 노트 두께 추정(초기값, 이후 실측)
         self._tap_h = []
+        self._wide_h = {"T": [], "S": []}      # 트리거·사이드 노트 두께 (종류마다 다름)
         self.prev_t = None
         self._boot_prev = None
         self._lost = 0
@@ -574,9 +575,14 @@ class NoteTracker:
             if hgt > self.long_thr():
                 if not nt.long:
                     nt.long = True
-                    nt.h = self.head_h
+                    nt.h = self.head_of(ch)
             elif not ct and not nt.long:
-                if ch.startswith("L") and 0.15 * self.hu <= hgt <= 1.2 * self.lw:
+                if not ch.startswith("L"):
+                    # 예전에는 트리거·사이드의 두께를 화면 위에서 잘려 보인 첫 순간 값으로 굳혀 3~7ms 일찍 잡았음
+                    # (그래서 레인마다 ms를 더하는 보정을 썼음. 2026-12-24 같은 영상으로 확인하고 여기서 고침)
+                    self._learn_wide(ch, hgt)
+                    nt.h = hgt if nt.n < 3 else (nt.h * 0.7 + hgt * 0.3)
+                elif 0.15 * self.hu <= hgt <= 1.2 * self.lw:
                     self._tap_h.append(hgt)
                     if len(self._tap_h) > 400:
                         self._tap_h = self._tap_h[-400:]
@@ -948,6 +954,22 @@ class NoteTracker:
                 out.append((nt.nid, nt.ch, t + dt, nt.long, rel and nt.n >= 5))
         return out
 
+    # 두께를 아직 못 잰 동안 쓰는 값: 일반 노트의 몇 배인지 (기본 노트 모양: 일반 31, 트리거 26, 사이드 22 px)
+    WIDE_RATIO = {"T": 26 / 31.0, "S": 22 / 31.0}
+
+    def _learn_wide(self, ch, h):
+        q = self._wide_h[ch[0]]
+        q.append(h)
+        if len(q) > 400:
+            del q[:-400]
+
+    def head_of(self, ch):
+        """롱노트 머리의 두께: 머리와 몸통이 붙어 있어 직접 못 재므로 같은 종류의 짧은 노트에서 잰 값"""
+        if ch[0] not in self.WIDE_RATIO:
+            return self.head_h
+        q = self._wide_h[ch[0]]
+        return float(np.median(q)) if len(q) >= 15 else self.head_h * self.WIDE_RATIO[ch[0]]
+
     def long_thr(self):
         """이 높이보다 크면 롱노트. 노트 두께를 충분히 재기 전에는 넉넉하게 (동그란·큰 노트를 롱노트로 오해하지 않게)"""
         if len(self._tap_h) >= 15:
@@ -955,7 +977,6 @@ class NoteTracker:
         return 1.3 * self.lw
 
     def _register_new(self, blobs, t, force=False):
-        hh = self.head_h
         lim = self.g["top"] + (self.g["occl_y"] - self.g["top"]) * 0.6
         for b in blobs:
             ch, tp, bt, ct, cb = b
@@ -972,7 +993,7 @@ class NoteTracker:
             is_long = hgt > self.long_thr()
             if self.nl >= 6 and is_long and not force and bt <= lim and self._rebind(ch, bt, t):
                 continue
-            h = hh if is_long else hgt
+            h = self.head_of(ch) if is_long else hgt
             self.notes.append(Note(ch, bt - self.S, h, t, is_long))
 
     def _rebind(self, ch, y, t):

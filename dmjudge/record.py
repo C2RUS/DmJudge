@@ -130,7 +130,7 @@ if ($engines.Count -eq 0) {
   if ($e -ne $null) { $engines += ,@('user', $e) }
 }
 $out = @()
-foreach ($p in $args) {
+foreach ($p in $env:DMJUDGE_OCR.Split('|')) {
   $f = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($p)) ([Windows.Storage.StorageFile])
   $s = Await ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
   $d = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder])
@@ -160,11 +160,9 @@ def ocr_windows(images, timeout=20.0):
             p = os.path.join(tmp, "t%d.png" % i)
             cv2.imwrite(p, im)
             paths.append(p)
-        ps = os.path.join(tmp, "ocr.ps1")
-        with open(ps, "w", encoding="utf-8-sig") as f:
-            f.write(_PS)
-        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                            "-File", ps] + paths, capture_output=True, timeout=timeout,
+        # 명령 글을 그대로 넘김 (스크립트 파일을 만들지 않으므로 실행 정책을 건너뛰는 옵션이 필요 없음)
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _PS], capture_output=True,
+                           timeout=timeout, env=dict(os.environ, DMJUDGE_OCR="|".join(paths)),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         out = r.stdout.decode("utf-8", "replace").strip().lstrip("﻿")
         if not out:
@@ -177,7 +175,7 @@ def ocr_windows(images, timeout=20.0):
     except Exception:
         return None
     finally:
-        for p in paths + [os.path.join(tmp, "ocr.ps1")]:
+        for p in paths:
             try:
                 os.remove(p)
             except OSError:

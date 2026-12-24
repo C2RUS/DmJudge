@@ -5,22 +5,6 @@ import time
 from collections import deque
 
 
-def set_capture_exclude(root, on):
-    """분석기 창을 화면 캡처(dxcam·GDI·녹화)에서 빼거나(on) 되돌림. 윈도우 10 2004 이상만 됨. 반환: 성공 여부"""
-    try:
-        import ctypes
-        u32 = ctypes.windll.user32
-        try:
-            hwnd = int(root.wm_frame(), 16)           # 제목 표시줄까지 포함한 바깥 창
-        except Exception:
-            u32.GetParent.restype = ctypes.c_void_p
-            hwnd = u32.GetParent(ctypes.c_void_p(root.winfo_id())) or root.winfo_id()
-        u32.SetWindowDisplayAffinity.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-        return bool(u32.SetWindowDisplayAffinity(ctypes.c_void_p(hwnd), 0x11 if on else 0x0))
-    except Exception:
-        return False
-
-
 _ERR = {"seen": {}, "n": 0}
 
 
@@ -481,20 +465,13 @@ def main():
                         zt = ("  · 영점 보정 추천 %+.1f (%d곡)" % (z["best"], z["n"])) if z and z.get("n", 0) >= 3 else ""
                         if ses.zero_run_on():
                             zt = "  · " + ses.zero_run_text(ses.zero_run_state()).split("\n")[0]
-                        app.set_status(msg="래더 %d라운드 점수 읽음: %s점 (%s쪽, 분석기 예상 %s점)%s  · 래더 곡으로 저장%s" % (
-                            rec["round"], format(rec["score"], ","), "왼" if rec.get("side") == "L" else "오른",
+                        app.set_status(msg="래더 %d라운드 점수 읽음: %s점 (분석기 예상 %s점)%s  · 래더 곡으로 저장%s" % (
+                            rec["round"], format(rec["score"], ","),
                             format(ses.predicted_score(rec) or 0, ","), zt, ses.gmode_hint(rec)) + (
                             ("\n" + ses.key_hint()) if ses.key_hint() else ""))
                         app.on_song_end()
                     if len(m) > 3 and m[3] is not None and cfg.get("record_save"):
                         ses.save_record(m[3], m[2], cover=app.window_rect(), ladder=m[1])
-                elif m[0] == "rpeek":              # 결과 숫자를 읽는 순간: 분석기 창이 숫자를 가리므로 잠깐 투명하게
-                    try:
-                        app.root.attributes("-alpha", 0.0)
-                        app.root.after(650, lambda: app.root.attributes(
-                            "-alpha", float(cfg["ui"].get("alpha", 0.92))))
-                    except Exception:
-                        pass
                 elif m[0] == "cstage":
                     cap_stage[0], cap_stage[1] = m[1], time.perf_counter()
                 elif m[0] == "hb":                 # 캡처 프로세스 살아 있음
@@ -504,18 +481,10 @@ def main():
                     cap_hb[0] = time.perf_counter()
                     app.set_status(msg="화면 캡처가 멈춰서 다시 시작했어요.")
                     root.after(300, ctrl.restart_capture)
-                elif m[0] == "rexcl":              # 결과 화면을 읽는 동안만 분석기 창을 화면 캡처에서 뺌 (깜빡임 없음)
-                    ok = set_capture_exclude(app.root, bool(m[1]))
-                    if m[1]:
-                        ses.log("rexcl", int(ok))
-                        try:
-                            cmd_q.put(("rexcl_ok", ok))
-                        except Exception:
-                            pass
-                elif m[0] == "rhid":               # 미션 결과 화면인데 분석기 창이 오른쪽 숫자를 가림
-                    ses.log("rhid")
-                    app.set_status(msg="분석기 창이 미션 결과 숫자(오른쪽 원 둘레)를 가려서 못 읽고 있어요. "
-                                       "결과 화면에 있는 동안 창을 왼쪽으로 옮기면 바로 읽어요. 미션을 칠 땐 창을 왼쪽에 두세요.")
+                elif m[0] == "rhid":               # 분석기 창이 결과 숫자 자리를 가려서 못 읽는 중
+                    ses.log("rhid", m[2])
+                    app.set_status(msg="분석기 창이 결과 화면의 %s 숫자를 가려서 못 읽고 있어요. 결과 화면이 떠 있는 동안 "
+                                       "창을 %s으로 옮기면 바로 읽어요." % (m[2], "왼쪽" if m[2] == "오른쪽" else "오른쪽"))
                 elif m[0] == "rstat":
                     ses.log("rstat", *m[1:])
                 elif m[0] == "rfail":              # 곡을 쳤는데 2분 동안 결과 화면을 못 읽음
@@ -594,10 +563,6 @@ def main():
             st_age = round(nowc - cap_stage[1], 2) if cap_stage[1] else None
             ses.log("capdead", pc.exitcode, cap_stage[0], st_age)      # 어느 단계에서 죽었는지 (full/gdi, 몇 초 전)
             app.set_status(msg="화면 캡처가 꺼져서 다시 시작했어요 (코드 %s)." % (pc.exitcode,))
-            try:
-                set_capture_exclude(app.root, False)                  # 결과 읽기 중 빼 둔 분석기 창을 되돌림
-            except Exception:
-                pass
             root.after(10, ctrl.restart_capture)
             if ses.in_song(gap=120000.0):                              # 곡 끝 결과 화면을 아직 못 읽었으면 새 캡처가 이어서 찾게
                 root.after(2500, lambda: cmd_q.put(("resultwatch",)))

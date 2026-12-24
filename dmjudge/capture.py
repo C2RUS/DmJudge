@@ -441,14 +441,12 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     # 곡 끝 → 결과 화면 숫자 읽기: 노트(확실한 도달)가 100개 넘게 나온 뒤 1.5초 넘게 끊기면 0.4초마다 전체 화면 확인
     from .gamewin import game_in_front
     from .result_ocr import read as read_result, read_mission, read_open, read_ladder, read_judge_badge
-    rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None, "peek": None,
-          "needpeek": False, "grab_peeked": False, "npeek": 0, "m100": None,
-          "xsent": False, "xok": None, "xt": 0.0, "g": 0, "r": 0, "vals": None, "tdue": None, "tn": 0}
+    rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None,
+          "m100": None, "told": False, "g": 0, "r": 0, "vals": None, "tdue": None, "tn": 0}
 
     # 분석기 창이 결과 화면 숫자 자리를 가리는지 (1080p 기준 칸): 일반 결과 = 왼쪽 JUDGEMENT DETAILS,
-    # 미션 결과 = 오른쪽 원 둘레의 MAX 100% · MAX 1~90% · BREAK. 가리면 읽는 동안만 분석기 창을 화면 캡처에서 빼 달라고
-    # 본체에 부탁 (rexcl, v0.6.2). 그게 안 되는 윈도우면 '창이 가려서 못 읽어요' 안내만 (rhid)
-    PEEK_MAX = 0            # 창을 투명하게 했다 찍는 방식은 끔 (깜빡임이 거슬림)
+    # 미션 결과 = 오른쪽 원 둘레의 MAX 100% · MAX 1~90% · BREAK. 가린 칸은 읽지 않고 '창을 옮겨 주세요'라고 알림 (rhid).
+    # 예전에는 읽는 동안 분석기 창을 화면 캡처에서 숨겼는데, 보안 프로그램이 의심할 만한 동작이라 v0.6.7에서 없앰
     NUM_AREAS = ((60, 260, 450, 660), (1050, 290, 1830, 540), (0, 240, 740, 480))
 
     def cover_areas():
@@ -522,8 +520,6 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 elif cmd[0] == "title":            # 곡 이름을 못 읽음(알림창에 가림 등) → 1.5초 뒤 결과 화면을 다시 찍어 보냄
                     if rs["vals"] is not None:
                         rs["tdue"], rs["tn"] = time.perf_counter() * 1000.0 + 1500.0, 0
-                elif cmd[0] == "rexcl_ok":         # 본체: 분석기 창을 화면 캡처에서 뺐음(True) / 못 뺌(False, 옛 윈도우)
-                    rs["xok"], rs["xt"] = bool(cmd[1]), time.perf_counter() * 1000.0
                 elif cmd[0] == "reopen":
                     # 버려진 도달이 키 입력과 맞음(본체 판단) → 곡이 시작된 것: 다시 받는다
                     if jwatch.reopen():
@@ -532,11 +528,6 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                         rs["jtry"], rs["jwait"] = 0, False
         except Exception:
             pass
-
-    def excl_off():
-        if rs["xsent"]:
-            q.put(("rexcl", False))
-        rs["xsent"], rs["xok"] = False, None
 
     def check_title():
         """이름을 못 읽은 결과 화면이 아직 떠 있으면 한 장 더 보냄. 다음 곡 노트가 나왔거나 화면이 바뀌었으면 그만둠"""
@@ -572,68 +563,40 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     def check_result():
         now = time.perf_counter() * 1000.0
         if rs["n"] < 100 or rs["last"] is None or now - rs["last"] < 1500.0:
-            if rs["xsent"]:
-                excl_off()
             return
         if now - rs["last"] > 120000.0:          # 2분 넘게 결과 화면을 못 찾으면 포기
-            q.put(("rstat", rs["g"], rs["r"], rs["xok"]))
+            q.put(("rstat", rs["g"], rs["r"]))
             q.put(("rfail", now, rs["n"]))      # 본체가 '결과 화면을 못 읽었어요' 안내 (v0.6.2)
             rs["n"], rs["jtry"] = 0, 0
-            rs["needpeek"], rs["npeek"], rs["m100"] = False, 0, None
-            excl_off()
+            rs["m100"], rs["told"] = None, False
             return
         full = None
         if grabber.full is not None:
             full, grabber.full = grabber.full, None
         cn, cm, co = cover_areas()
-        if (cn or cm or co) and not rs["xsent"]:
-            # 분석기 창이 결과 숫자 자리를 가림 → 결과 화면을 읽는 동안만 분석기 창을 화면 캡처에서 빼 달라고 함
-            # (눈에 보이는 창은 그대로, 깜빡임 없음. 캡처에는 창 밑의 게임 화면이 찍힘)
-            q.put(("rexcl", True))
-            rs["xsent"], rs["xok"], rs["xt"] = True, None, now
-        if rs["xok"] and now - rs["xt"] > 250.0:
-            cn = cm = co = False                  # 창이 캡처에 안 찍힘 = 안 가림
-        elif (cn or cm or co) and rs["xok"] is None and now - rs["xt"] < 3000.0:
-            return                                # 본체 답을 기다리는 중 (가린 그림을 읽지 않게)
+        if (cn or co) and not rs["told"] and now - rs["last"] > 10000.0:
+            rs["told"] = True                     # 10초가 지나도 못 읽음: 창이 왼쪽 숫자 자리에 있다고 알림
+            q.put(("rhid", now, "왼쪽"))
         if full is None and now >= rs["next"] and not grabber.full_req:
             if not game_in_front():               # 다른 창을 보는 중 (인터넷 글의 결과 사진을 읽지 않게)
                 rs["next"], rs["prev"] = now + 400.0, None
                 return
-            if (cn or cm) and rs["needpeek"] and PEEK_MAX > 0:
-                # 결과 화면인데 숫자가 가려짐 → 본체에 '창을 잠깐 투명하게' 부탁하고 0.3초 뒤에 찍는다.
-                # 한 곡에 최대 PEEK_MAX번만 (못 읽어도 계속 깜빡이지 않게)
-                if rs["peek"] is None:
-                    if rs["npeek"] >= PEEK_MAX:
-                        rs["needpeek"] = False
-                        rs["next"] = now + 400.0
-                        return
-                    q.put(("rpeek", now))
-                    rs["peek"] = now
-                    rs["npeek"] += 1
-                    return
-                if now - rs["peek"] < 300.0:
-                    return
-                rs["peek"] = None
-                grabber.full_req, rs["grab_peeked"] = True, True
-                rs["next"] = now + 1500.0
-            else:
-                grabber.full_req, rs["grab_peeked"] = True, False
-                rs["next"] = now + 400.0
+            grabber.full_req = True
+            rs["next"] = now + 400.0
         if full is None:
             return
         if not game_in_front():                   # 찍는 사이에 다른 창으로 넘어감
             rs["prev"] = None
             return
-        peeked = rs["grab_peeked"]
         kind = "result"
         vals, opened = None, False
         try:
-            # 분석기 창이 가린 칸은 창을 투명하게 하고 찍은 사진에서만 읽는다 (창 글자를 숫자로 잘못 읽지 않게)
-            if peeked or not cn:
+            # 분석기 창이 가린 칸은 읽지 않는다 (창 글자를 숫자로 잘못 읽지 않게)
+            if not cn:
                 vals = read_result(full)
-            if vals is None and (peeked or not cm):
+            if vals is None and not cm:
                 vals = read_mission(full)          # 미션 모드 결과 화면 (MAX 100% / 1~90% / BREAK만)
-            if vals is None and (peeked or not co):
+            if vals is None and not co:
                 vals = read_open(full)             # 오픈매치 결과 화면 (숫자 종류는 미션과 같지만 보통 곡)
                 opened = vals is not None
             if vals is None:
@@ -646,28 +609,24 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         rs["r"] += vals is not None
         if vals is None:
             rs["prev"] = None
-            if cm and not peeked and not rs["needpeek"] and rs["xok"] is not True:
+            if cm and not rs["told"]:
                 # 미션 결과 화면인지: 창에 안 가린 왼쪽 MAX 100% 숫자(노란 글자)가 두 번 연속 같은 값으로 읽히면
-                # (숫자가 올라가는 애니메이션이 끝남) 그때 한 번만 창을 투명하게 해서 나머지 숫자를 읽는다
+                # (숫자가 올라가는 애니메이션이 끝남) 창이 나머지 숫자를 가린 것
                 try:
                     from .result_ocr import MISSION_BOX, _read_box, to_1080
                     m100 = _read_box(to_1080(full), MISSION_BOX[0])
                 except Exception:
                     m100 = None
                 if m100 and m100 == rs["m100"]:
-                    rs["needpeek"] = True
-                    if PEEK_MAX <= 0:
-                        q.put(("rhid", now))           # 본체가 '분석기 창이 미션 결과 숫자를 가려요' 안내
+                    rs["told"] = True
+                    q.put(("rhid", now, "오른쪽"))
                 rs["m100"] = m100
             return
-        if peeked and kind == "result" and len(vals) == 3 and rs["m100"] and vals[0] == rs["m100"]:
-            rs["prev"] = vals                    # 미션: 안 가린 숫자가 이미 멈춰 있었으니 한 번 읽은 걸로 확정
         if vals == rs["prev"]:                  # 숫자가 올라가는 애니메이션이 끝나 두 번 연속 같을 때 확정
             q.put((kind, vals, now, full if rec["on"] else None, opened))
             rs["vals"], rs["tdue"] = vals if kind == "result" else None, None
             rs["n"], rs["prev"], rs["jtry"] = 0, None, 0
-            rs["needpeek"], rs["npeek"], rs["m100"] = False, 0, None
-            excl_off()
+            rs["m100"], rs["told"] = None, False
         else:
             rs["prev"] = vals
 
@@ -687,8 +646,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 q.put(("caphang", grabber.stage, round(age, 1)))
                 return
         if got_f is None:
-            if rs["vals"] is not None:               # 결과 화면이 멈춰 있어도 '제목 다시' 부탁은 받는다
-                drain_cmds()
+            drain_cmds()                             # 결과 화면이 멈춰 있어도 '제목 다시'·창 옮긴 소식은 받는다
             continue
         seq, frame, tf, sk = got_f
         skipped += sk
@@ -725,7 +683,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     got = True
                     rs["n"] += 1
                     rs["last"] = time.perf_counter() * 1000.0
-                    rs["needpeek"], rs["npeek"], rs["m100"] = False, 0, None
+                    rs["m100"], rs["told"] = None, False
             if tr.vchanges:
                 for tv, v0, v1 in tr.vchanges:
                     q.put(("vchg", lanes, tv, v0, v1))
@@ -750,7 +708,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         elif jev == "start":
             q.put(("songstart", t, jwatch.start_kind))
             det["sent"], det["new"] = None, True       # 새 곡이 시작됨: 알아낸 버튼을 바로 알림
-            q.put(("rstat", rs["g"], rs["r"], rs["xok"]))        # 앞 곡 결과 화면을 몇 번 찍고 몇 번 읽었는지 (진단용)
+            q.put(("rstat", rs["g"], rs["r"]))        # 앞 곡 결과 화면을 몇 번 찍고 몇 번 읽었는지 (진단용)
             rs["g"] = rs["r"] = 0
             rs["jtry"], rs["jwait"] = 0, False
         for kind, te in fstext.feed(frame, t):

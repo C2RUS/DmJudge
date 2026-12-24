@@ -2,7 +2,6 @@
 
 - 노트와 짝은 오답노트(coach)가 곡 끝에 정리한 결과를 그대로 쓴다 → 두 화면의 숫자가 서로 맞는다.
 - 창을 열어 재생할 때만 돈다. 곡을 치기 시작하면 스스로 멈춘다 (0순위 = 플레이 중 인디케이터).
-- '직접 치기'를 켜면 같은 채보를 내가 다시 친다 (판정은 practice.py). 구간 반복·속도는 보기와 치기 둘 다에 쓴다.
 - 채보 쪽 롱노트는 끝나는 시각이 기록에 없어 시작만 그린다. 길이는 내 입력(누른 시간)으로 본다.
 """
 from __future__ import annotations
@@ -125,14 +124,6 @@ def _note_color(ch, n):
 
 def _mmss(t):
     return "%d:%04.1f" % (t // 60, t % 60)
-
-
-def o_late(v):
-    """화면 지연 보정 칸의 값 (숫자가 아니면 0)"""
-    try:
-        return float(v.get())
-    except ValueError:
-        return 0.0
 
 
 def _mix(c, bg, k):
@@ -371,7 +362,6 @@ class NumBox:
 
 class ReplayWindow:
     WHEEL_PX = 50.0           # 휠 한 칸 = 화면에서 늘 같은 거리
-    LEAD = 1.5                # 직접 치기에서 첫 노트가 오기 전에 주는 준비 시간 (실제 초)
     FRAME_MS = 8
 
     def __init__(self, app, data):
@@ -397,8 +387,6 @@ class ReplayWindow:
         nt = np.array(self.nt + self.nt[-1:])
         self.bi = self.ni[np.minimum(np.where(at - nt[k - 1] <= nt[k] - at, k - 1, k), len(self.nt) - 1)]
         self.sec = None                       # 고른 구간 (시작, 끝) 초
-        self.p, self.prac, self.p_held, self.tries = None, False, {}, []
-        self.dirty, self.go_t = True, 0.0
         self.maxbar = max([b[1] - b[0] for b in d.bars] + [0.0])      # 화면 밖에서 시작한 긴 누름까지 찾으려고
 
         top = self.top = tk.Toplevel(app.root)
@@ -412,7 +400,7 @@ class ReplayWindow:
         bt = dict(bg="#262a35", fg=FG, activebackground="#343a48", activeforeground=FG, relief="flat",
                   font=(FONT, 9), padx=8, takefocus=0)
         # 아래쪽 조작 줄들부터 자리를 잡아 창이 짧아도 늘 보이게
-        low = tk.Frame(top, bg=BG)
+        low = self.low = tk.Frame(top, bg=BG)
         low.pack(side="bottom", fill="x", padx=8, pady=(4, 8))
         r1 = tk.Frame(low, bg=BG)
         r1.pack(fill="x")
@@ -432,10 +420,8 @@ class ReplayWindow:
         self.strip.bind("<Button-1>", lambda e: self._on_strip(e, 0))
         self.strip.bind("<B1-Motion>", lambda e: self._on_strip(e, 1))
         self.strip.bind("<ButtonRelease-1>", lambda e: self._on_strip(e, 2))
-        rs = tk.Frame(low, bg=BG)
+        rs = self.rs = tk.Frame(low, bg=BG)
         rs.pack(fill="x", pady=(4, 0))
-        self.btn_p = tk.Button(rs, text="직접 치기", command=self.on_prac, **dict(bt, font=(FONT, 9, "bold")))
-        self.btn_p.pack(side="left", padx=(0, 10))
         for txt, cb in (("여기부터", lambda: self.mark(0)), ("여기까지", lambda: self.mark(1)),
                         ("구간 지우기", lambda: self.set_section(None))):
             tk.Button(rs, text=txt, command=cb, **bt).pack(side="left", padx=(0, 4))
@@ -444,19 +430,6 @@ class ReplayWindow:
                        activebackground=BG, activeforeground=FG, font=(FONT, 9), takefocus=0, bd=0).pack(side="left", padx=4)
         self.lbl_sec = tk.Label(rs, text="", **st)
         self.lbl_sec.pack(side="left")
-        rp = self.row_p = tk.Frame(low, bg=BG)          # 직접 치기를 켰을 때만 보이는 줄
-        tk.Label(rp, text="화면 지연 보정", **st).pack(side="left")
-        self.v_off = tk.StringVar(value="%g" % float(o.get("late_ms", 0.0)))
-        sp = tk.Spinbox(rp, from_=-200, to=300, increment=1, textvariable=self.v_off, width=6, justify="center",
-                        command=self._on_off, bg="#0c0f14", fg=FG, buttonbackground="#262a35", insertbackground=FG,
-                        relief="flat", font=(FONT, 9), takefocus=0)
-        sp.pack(side="left", padx=(4, 2))
-        sp.bind("<Return>", lambda e: (self._on_off(), self.cv.focus_set(), "break")[2])
-        sp.bind("<FocusOut>", lambda e: self._on_off())
-        tk.Label(rp, text="ms", **st).pack(side="left")
-        tk.Button(rp, text="내 평균에 맞추기", command=self.fit_off, **bt).pack(side="left", padx=8)
-        self.lbl_p = tk.Label(rp, text="Enter 시작·멈춤 · Backspace 처음부터", **st)
-        self.lbl_p.pack(side="left")
         r2 = self.r2 = tk.Frame(low, bg=BG)
         r2.pack(fill="x", pady=(6, 0))
 
@@ -541,16 +514,14 @@ class ReplayWindow:
         self.cv.bind("<Configure>", lambda e: self.draw())
         self.cv.bind("<Button-1>", lambda e: self.cv.focus_set())
         top.bind("<MouseWheel>", self._on_wheel)
-        # 직접 치기에서 게임 키로 쓰는 키는 조작 키로 쓰지 않음 (예: 스페이스가 사이드 트랙)
         # 숫자 칸에 적는 중이면 그 칸이 쓰게 둠 (Backspace로 지우다가 처음으로 돌아가지 않게)
         hot = lambda ids, f: lambda e: None if isinstance(e.widget, tk.Spinbox) else (
-            None if self.prac and any(k in self.p.k2c for k in ids) else f(), "break")[1]
+            None if self._own_key(ids) else f(), "break")[1]
         top.bind("<space>", hot(("39",), self.toggle))
         top.bind("<Return>", hot(("1C", "1CE"), self.toggle))
         top.bind("<BackSpace>", hot(("0E",), self.restart))
         top.bind("<Right>", hot(("4D", "4DE"), lambda: self.nudge(240.0)))
         top.bind("<Left>", hot(("4B", "4BE"), lambda: self.nudge(-240.0)))
-        top.bind("<FocusIn>", lambda e: self._grab_keys())
         # 분석기를 통째로 닫아도 소리가 쓰던 메모리보다 먼저 멈추게
         self.cv.bind("<Destroy>", lambda e: self.player.stop())
         self.cv.focus_set()
@@ -600,7 +571,6 @@ class ReplayWindow:
         self.cum = [np.concatenate(([0], np.cumsum(a))) for a in
                     (ok & (np.abs(z) <= self.win), ok & (z < -self.win), ok & (z > self.win), ~ok, z)]
         self.cum_x = np.concatenate(([0], np.cumsum([b[3] is None for b in self.d.bars])))
-        self.dirty = True
         self._draw_strip()
         self.draw()
 
@@ -614,15 +584,15 @@ class ReplayWindow:
         self.v_loop.set(1 if sec else 0)
         self.lbl_sec.configure(text="%s ~ %s" % (_mmss(sec[0]), _mmss(sec[1])) if sec else "")
         self._draw_strip()
-        if self.prac:
-            self.restart()
-        else:
-            self._resound()
-            self.draw()
+        self._sec_changed()
+
+    def _sec_changed(self):
+        self._resound()
+        self.draw()
 
     def mark(self, k):
         """지금 자리를 구간의 시작(0) 또는 끝(1)으로"""
-        t = max(self.p.a if self.prac else 0.0, min(self.d.dur, self.t))      # 준비 시간에 누르면 치기 시작한 자리
+        t = max(self._left(), min(self.d.dur, self.t))
         a, b = self.span_ab()
         a, b = (t, b if b > t + 0.3 else self.d.dur) if k == 0 else (a if a < t - 0.3 else 0.0, t)
         if b - a > 0.3:
@@ -658,83 +628,17 @@ class ReplayWindow:
                 cv.create_line(x(s), 3, x(s), 13, fill=BAD if e is None else self.fast if e < 0 else self.slow)
         self.s_cur = cv.create_line(x(self.t), 0, x(self.t), 16, fill="#ffffff", width=2)
 
-    # ------------------------------------------------------------ 직접 치기
-    def on_prac(self):
-        """직접 치기를 켜고 끔"""
-        self.pause()
-        if not self.prac and self.p is None:
-            from .practice import Practice
-            c = self.app.cfg
-            km = ((c.get("modes") or {}).get(self.d.mode) or {}).get("keymap") or {}
-            self.p = Practice(self.d.notes, self.d.bars, km, c.get("match_window_ms", 150), c.get("match_early_ms", 190))
-            self._on_off()
-        self.prac = not self.prac
-        self.btn_p.configure(bg="#ffd166" if self.prac else "#262a35", fg="#14161c" if self.prac else "#e8eaf0")
-        if self.prac:
-            self.row_p.pack(fill="x", pady=(4, 0), before=self.r2)
-            self.lg.pack_forget()
-        else:
-            self.row_p.pack_forget()
-            self.lg.pack(fill="x", pady=(6, 0))
-        self.gliding = False
-        self.t = self.tgt = max(0.0, min(self.d.dur, self.t))
-        self._grab_keys()
-        self.cv.focus_set()
-        if self.prac:
-            self._new_try(self.span_ab()[0] if self.sec else self.t)
-        self.draw()
+    # ------------------------------------------------------------ 재생
+    def _own_key(self, ids):
+        """이 키를 조작 키로 쓰면 안 되는지"""
+        return False
 
-    def _grab_keys(self):
-        if self.prac:
-            self.app.play_key = self._on_key
+    def _left(self):
+        """갈 수 있는 가장 앞 자리(초)"""
+        return 0.0
 
-    def _focused(self):
-        """이 창이 맨 앞인지 (다른 창·게임에서 친 키는 받지 않음)"""
-        try:
-            f, me = str(self.top.tk.call("focus")), str(self.top)
-        except tk.TclError:
-            return False
-        return f == me or f.startswith(me + ".")
-
-    def _on_key(self, kid, down, t):
-        """키 입력 프로세스가 잰 시각 t(ms)로 판정. True = 이 창이 쓴 키"""
-        kid = str(kid).upper()
-        if not down:
-            return self.p_held.pop(kid, None) is not None
-        if not self.prac or not self._focused():
-            return False
-        ch = self.p.k2c.get(kid)
-        self.p_held[kid] = ch or "-"
-        if ch and self.playing and self.sjob is None:
-            self.p.press(ch, self.t + (t / 1000.0 - self.last) * self.speed(), self.speed(), t)
-            self.dirty = True
-        return True
-
-    def _on_off(self):
-        try:
-            v = float(self.v_off.get())
-        except ValueError:
-            return
-        if self.p is not None:
-            self.p.off = v
-
-    def fit_off(self):
-        """방금 친 것의 평균 오차가 0이 되게 (단추를 눌렀을 때만 바뀜. 디맥냥이 영점과는 따로)"""
-        m = self.p.tally(self.win)["mean"]
-        if m is None and self.tries:
-            m = self.tries[-1]["mean"]
-        if m is None:
-            self.lbl_p.configure(text="먼저 한 번 쳐 주세요")
-            return
-        self.v_off.set("%g" % round(self.p.off + m, 1))
-        self._on_off()
-        self.restart()
-
-    def _new_try(self, a):
-        """a부터 새로 치기: 노트가 내려올 시간을 두고 시작"""
-        self.p.new(a, self.span_ab()[1])
-        self.t = self.tgt = a - self.LEAD * self.speed()
-        self.dirty = True
+    def _jump(self, t):
+        self.t = self.tgt = t
 
     def restart(self):
         """구간(없으면 곡)의 처음으로"""
@@ -742,10 +646,7 @@ class ReplayWindow:
 
     def _go(self, t):
         self.gliding = False
-        if self.prac:
-            self._new_try(t)
-        else:
-            self.t = self.tgt = t
+        self._jump(t)
         self._resound()
         self._show_pos()
         self.draw()
@@ -757,37 +658,12 @@ class ReplayWindow:
             self.strip.coords(self.s_cur, x, 0, x, 16)
 
     def _finish(self):
-        """구간 끝: 이번 결과를 남기고, 반복이면 다시"""
-        if self.prac:
-            r = self.p.tally(self.win)
-            if self.p.hit:                                   # 한 번도 안 친 것은 남기지 않음
-                r["key"] = (self.p.a, self.p.b)
-                r["speed"] = "%d%%" % self.n_spd.val
-                self.tries.append(r)
+        """구간 끝: 반복이면 다시"""
         if self.v_loop.get():
-            a = self.span_ab()[0]
-            if self.prac:
-                self._new_try(a)
-            else:
-                self.t = a
+            self._jump(self.span_ab()[0])
             self._start_sound()
         else:
             self.pause()
-
-    def _prac_text(self):
-        r, w = self.p.tally(self.win), []
-        fmt = lambda r: "100%% 안 %d/%d (%.0f%%) · 빨리 %d · 늦게 %d · 놓침 %d" % (
-            r["ok"], r["n"], 100.0 * r["ok"] / max(1, r["n"]), r["fast"], r["slow"], r["miss"])
-        w.append("지금   %s · 헛침 %d · 평균 %s" % (fmt(r), r["empty"], "-" if r["mean"] is None else signed(r["mean"]) + "ms"))
-        same = [x for x in self.tries if x["key"] == (self.p.a, self.p.b)]
-        if same:
-            w.append("%d번째  %s · 평균 %sms · %s" % (len(same), fmt(same[-1]), signed(same[-1]["mean"]), same[-1]["speed"]))
-            best = max(same, key=lambda x: x["ok"])
-            w.append("최고   %s · %s" % (fmt(best), best["speed"]))
-        i, j = self.p.i0, self.p.i1
-        c, f, s, mi = (int(v[j] - v[i]) for v in self.cum[:4])
-        w.append("기록   %s" % fmt({"ok": c, "n": j - i, "fast": f, "slow": s, "miss": mi}))
-        return "\n".join(w + [""] * (4 - len(w)))            # 줄 수를 고정: 치는 중에 판정선 높이가 바뀌지 않게
 
     def toggle(self):
         if self.playing:
@@ -795,26 +671,21 @@ class ReplayWindow:
             return
         for x in (self.n_spd, self.n_fall, self.n_loop):       # 적어만 두고 단추를 눌러도 되게
             x.commit()
-        self._on_off()
         if self.app.ses.in_song():
             messagebox.showinfo("리플레이", "곡을 치는 중에는 재생하지 않아요. 곡이 끝난 뒤에 눌러 주세요.", parent=self.top)
             return
-        a, b = self.span_ab()
-        if self.prac:
-            self.cv.focus_set()
-            if self.p.done() or self.t >= b:
-                self._new_try(a)
-            else:                                            # 멈췄던 자리: 조금 앞에서 이어 감 (이미 친 노트는 그대로)
-                self.t = max(self.p.a - self.LEAD * self.speed(), self.t - self.LEAD * self.speed())
-        elif self.v_loop.get() and self.sec and not a <= self.t < b:
-            self.t = a
-        elif self.t >= self.d.dur - 0.01:
-            self.t = 0.0
+        self._ready(*self.span_ab())
         self.playing, self.gliding = True, False
-        self.go_t = time.perf_counter()
         self.btn.configure(text="멈춤")
         self._start_sound()
         self._schedule()
+
+    def _ready(self, a, b):
+        """재생을 시작할 자리"""
+        if self.v_loop.get() and self.sec and not a <= self.t < b:
+            self.t = a
+        elif self.t >= self.d.dur - 0.01:
+            self.t = 0.0
 
     def pause(self):
         self.playing = False
@@ -824,7 +695,6 @@ class ReplayWindow:
             self.sjob = None
         self.tgt = self.t
         self.btn.configure(text="재생")
-        self.dirty = True
         self._exclude(False)
 
     def _start_sound(self):
@@ -837,17 +707,18 @@ class ReplayWindow:
         self.audio = False
         if m != "끔" and vol > 0:
             self._make_sounds()
-            end = self.span_ab()[1] if self.prac or self.v_loop.get() else self.d.dur
-            if self.prac:                                    # 치는 중에는 기록의 내 입력 대신 채보 소리만
-                tr = [(self.nt[self.p.i0:self.p.i1], self.ni[self.p.i0:self.p.i1], self.sounds[0])]
-            else:
-                cut = lambda v: v[:bisect.bisect_right(v, end)]
-                tr = ([(cut(self.nt), self.ni, self.sounds[0])] if m != "내 입력" else []) + (
-                    [(cut(self.bt), self.bi, self.sounds[1])] if m != "채보" else [])
+            end, tr = self._tracks(m)
             if self.t < end:
                 self.audio = self.player.play(mix(tr, self.t, end + 0.5 * self.speed(), self.speed(), vol))
         self.a_t, self.a_spd = self.t, self.speed()
         self.last = time.perf_counter()
+
+    def _tracks(self, m):
+        """(소리를 낼 끝 시각, [(시각들, 몇 번째 소리, 소리)])"""
+        end = self.span_ab()[1] if self.v_loop.get() else self.d.dur
+        cut = lambda v: v[:bisect.bisect_right(v, end)]
+        return end, ([(cut(self.nt), self.ni, self.sounds[0])] if m != "내 입력" else []) + (
+            [(cut(self.bt), self.bi, self.sounds[1])] if m != "채보" else [])
 
     def _resound(self):
         """속도·소리·자리가 바뀜: 잠깐 모았다가 한 번만 다시 (끄는 동안 계속 만들지 않게)"""
@@ -872,15 +743,7 @@ class ReplayWindow:
         """화면 거리 px만큼 이동 (노트 배속을 바꿔도 화면에서는 늘 같은 거리)"""
         cl = lambda x: max(0.0, min(self.d.dur, x))
         s = px / self.pps
-        if self.prac:
-            if not self.playing:                             # 치는 중에 휠을 건드려 자리가 바뀌지 않게
-                self.gliding = False
-                self.t = cl(max(0.0, self.t) + s)
-                self.p.new(self.t, self.span_ab()[1])
-                self.dirty = True
-                self._show_pos()
-                self.draw()
-        elif self.playing:
+        if self.playing:
             self.t = cl(self.t + s)
             self._resound()
         else:
@@ -909,17 +772,8 @@ class ReplayWindow:
                     self.pause()
                 else:
                     self._exclude(self._over_gear())
-            a, b = self.span_ab()
-            if self.prac and self.playing:
-                if self.p.expire(self.t, self.speed()):
-                    self.dirty = True
-                if self.t >= b and self.p.done():
-                    self._finish()
-                elif now - self.go_t > 0.5 and not self._focused():      # 다른 창으로 갔으면 멈춤
-                    self.pause()
-            elif self.playing and self.t >= (b if self.v_loop.get() else self.d.dur):
-                self.t = min(self.t, self.d.dur)
-                self._finish()
+            if self.playing:
+                self._step(now)
         elif self.gliding:
             d = self.tgt - self.t
             if abs(d) < 0.0005:
@@ -930,6 +784,12 @@ class ReplayWindow:
         self.draw()
         if self.playing or self.gliding:
             self._schedule()
+
+    def _step(self, now):
+        """재생 중 매번: 끝에 닿았는지"""
+        if self.t >= (self.span_ab()[1] if self.v_loop.get() else self.d.dur):
+            self.t = min(self.t, self.d.dur)
+            self._finish()
 
     # 떨어지는 노트 그림이 기어 자리 위에 있으면 분석기가 진짜 노트로 볼 수 있다 → 그동안만 이 창을 캡처에서 뺀다
     def _over_gear(self):
@@ -955,23 +815,25 @@ class ReplayWindow:
             pass
 
     def close(self):
-        self.playing = self.gliding = self.prac = False
-        if self.app.play_key == self._on_key:
-            self.app.play_key = None
+        self.playing = self.gliding = False
         self.player.stop()
         for j in (self.job, self.sjob):
             if j is not None:
                 self.top.after_cancel(j)
         self.job = self.sjob = None
-        self.app.cfg.setdefault("ui", {})["replay"] = {
-            "speed": self.n_spd.val, "sound": self.v_snd.get(), "vol": self.v_vol.get(),
-            "fall": self.n_fall.val, "tap_ms": self.v_th.get(), "kind": self.v_kind.get(), "scale": self.v_scale.get(),
-            "shape": self.v_shape.get(), "loop": self.n_loop.val,
-            "text": self.v_txt.get(), "late_ms": self.p.off if self.p is not None else o_late(self.v_off)}
+        self.app.cfg.setdefault("ui", {})["replay"] = self._opts()
         try:
             self.app.ctrl.save_cfg()
         finally:
             self.top.destroy()
+
+    def _opts(self):
+        """다음에 열 때 그대로 쓸 설정"""
+        return {
+            "speed": self.n_spd.val, "sound": self.v_snd.get(), "vol": self.v_vol.get(),
+            "fall": self.n_fall.val, "tap_ms": self.v_th.get(), "kind": self.v_kind.get(), "scale": self.v_scale.get(),
+            "shape": self.v_shape.get(), "loop": self.n_loop.val,
+            "text": self.v_txt.get()}
 
     # ------------------------------------------------------------ 그리기
     def draw(self):
@@ -980,9 +842,7 @@ class ReplayWindow:
         if W < 50 or H < 100 or not hasattr(self, "cum"):
             return
         cv.delete("all")
-        prac, now_ms = self.prac, time.perf_counter() * 1000.0
-        # 직접 칠 때는 배속을 바꿔도 노트가 내려오는 빠르기는 그대로 (노트 사이만 벌어지거나 좁아짐)
-        span, th = FALL_SEC / self.n_fall.val * (self.speed() if prac else 1.0), self.v_th.get() / 1000.0
+        span, th = FALL_SEC / self.n_fall.val * self._fall_rate(), self.v_th.get() / 1000.0
         n = len(d.lanes)
         ww = min(W - 24, 96 * n)
         x0, lw = (W - ww) / 2.0, ww / n
@@ -996,7 +856,7 @@ class ReplayWindow:
         # 내 입력 중 화면에 보이는 것. 길게 누른 것은 보일 때부터 속을 노트 색으로 옅게 채움 (칸 선·채보보다 먼저 = 뒤에 비침)
         j0, j1 = bisect.bisect_left(self.bt, t - 0.25 - self.maxbar), bisect.bisect_right(self.bt, t + span + 0.05)
         mine = []
-        for a, b, ch, e in () if prac else d.bars[j0:j1]:
+        for a, b, ch, e in self._my_bars(j0, j1):
             if b < t - 0.25 or ch not in X:
                 continue
             col = WHITE if e is None or abs(e) <= self.win else self.fast if e < 0 else self.slow
@@ -1017,9 +877,7 @@ class ReplayWindow:
 
         # 채보: 넓은 노트(사이드 → 트리거)를 먼저, 일반 노트를 위에
         i0, i1 = bisect.bisect_left(self.nt, t - 0.25), bisect.bisect_right(self.nt, t + span + 0.05)
-        vis = d.notes[i0:i1]
-        if prac:
-            vis = self._prac_notes(t, i0, i1, X, order, n, jy, pps, lw)
+        vis = self._chart(t, i0, i1, X, order, n, jy, pps, lw)
         for s, ch, lg, e in sorted(vis, key=lambda v: order.get(v[1][0], 2)):
             if e is not None and s < t - 0.03:          # 친 노트는 판정선에서 사라짐, 놓친 노트는 지나가는 게 보임
                 continue
@@ -1029,7 +887,7 @@ class ReplayWindow:
             col = MISS["w" if wide else "n"] if e is None else _note_color(ch, n)
             rect(a + m, y - h, b - m, y + h, fill=col, outline=BAD if e is None else "", width=1 if e is None else 0)
         # 내 입력: 테두리. 짧게 누른 건 두께 고정, 길게 누른 건 누른 시간만큼
-        on = set(self.p_held.values()) if prac else {v[7] for v in mine if v[5]}
+        on = self._held(mine)
         for x_, y_, x2, y2, col, now, lg, ch in mine:
             rect(x_, y_, x2, y2, outline=col, width=2 if col == WHITE else 3)      # 범위 밖은 조금 굵게
         # 판정선 아래: 버튼 자리로 지나간 것은 가리고 버튼을 그림
@@ -1043,7 +901,7 @@ class ReplayWindow:
                 cv.create_text((a + b) / 2, y + 10, text=ch, fill="#06241c" if ch in on else "#7d8798", font=(F, 8))
             y += 26 if grp else 0
         # 방금 지나간 노트의 오차: 범위 밖은 크게, 안은 옅게
-        for s, ch, lg, e in [(t - (now_ms - h[0]) / 1000.0, h[3], False, h[2]) for h in self.p.hits[-12:]] if prac else vis:
+        for s, ch, lg, e in self._passed(t, vis):
             dt = t - s
             if e is None or not 0.0 <= dt <= 0.3:
                 continue
@@ -1054,40 +912,37 @@ class ReplayWindow:
         if self.v_txt.get() != "끔":
             self._judge_text(x0, ww, jy)
         self.lbl_t.configure(text="%d:%04.1f / %d:%02d" % (max(0.0, t) // 60, max(0.0, t) % 60, d.dur // 60, d.dur % 60))
-        if prac:
-            if self.dirty:                                   # 숫자가 바뀔 때만
-                self.dirty = False
-                self.live.configure(text=self._prac_text())
-            return
+        self._show_live(t)
+
+    # 무엇을 그릴지: 보기에서는 기록 그대로
+    def _fall_rate(self):
+        return 1.0
+
+    def _my_bars(self, j0, j1):
+        return self.d.bars[j0:j1]
+
+    def _chart(self, t, i0, i1, X, order, n, jy, pps, lw):
+        return self.d.notes[i0:i1]
+
+    def _held(self, mine):
+        """지금 누르고 있는 채널들"""
+        return {v[7] for v in mine if v[5]}
+
+    def _passed(self, t, vis):
+        """방금 지나가 오차를 띄울 노트들"""
+        return vis
+
+    def _show_live(self, t):
         k = bisect.bisect_right(self.nt, t)
         c, f, s_, mi, sm = (v[k] for v in self.cum)
         hit = int(c + f + s_)
         self.live.configure(text="지나간 노트 %d  ·  100%% 안 %d  ·  빨리 %d  ·  늦게 %d  ·  놓침 %d  ·  노트 없는 입력 %d  ·  평균 %sms" % (
             k, c, f, s_, mi, self.cum_x[bisect.bisect_right(self.bt, t)], signed(sm / hit if hit else 0.0)))
 
-    def _prac_notes(self, t, i0, i1, X, order, n, jy, pps, lw):
-        """직접 치기의 채보: 아직 안 친 노트, 놓친 노트(보라), 롱노트 꼬리(그때 내가 누른 길이). 그린 뒤 빈 목록을 돌려줌"""
-        p, notes, rect = self.p, self.d.notes, self.cv.create_rectangle
-        held = set(self.p_held.values())
-        for i, z in p.tail.items():
-            if not p.i0 <= i < p.i1 or z < t or self.nt[i] > t + jy / pps or i in p.miss:
-                continue
-            ch, done = notes[i][1], i in p.hit
-            a, b = X[ch]
-            m = 3 if ch[0] in "ST" else lw * 0.15
-            y = jy if done else jy - (self.nt[i] - t) * pps
-            rect(a + m, jy - (z - t) * pps, b - m, y, width=0,
-                 fill=_mix(_note_color(ch, n), CBG, 0.55 if done and ch in held else 0.3))
-        for i in sorted(range(max(i0, p.i0), min(i1, p.i1)), key=lambda i: order.get(notes[i][1][0], 2)):
-            if i in p.hit:
-                continue
-            s, ch, lg, _ = notes[i]
-            a, b = X[ch]
-            wide, bad = ch[0] in "ST", i in p.miss
-            y, h, m = jy - (s - t) * pps, (8 if wide else 6) + (2 if lg else 0), 3 if wide else lw * 0.15
-            rect(a + m, y - h, b - m, y + h, fill=MISS["w" if wide else "n"] if bad else _note_color(ch, n),
-                 outline=BAD if bad else "", width=1 if bad else 0)
-        return ()
+    def _recent(self, now, look, spd):
+        """look초 안에 친 것: [(누른 시각 ms, 곡 시각, 채널, 오차)]"""
+        return [(now - (self.t - s - (e or 0.0) / 1000.0) / spd * 1000.0, s, ch, e) for s, ch, lg, e in self.d.notes[
+            bisect.bisect_left(self.nt, self.t - look):bisect.bisect_right(self.nt, self.t + 0.3)]]
 
     def _judge_text(self, x0, ww, jy):
         """막대를 끈 인디케이터와 똑같은 FAST/SLOW·ms 글자. 무엇을 띄울지(IndModel)도 그림(render)도 인디케이터 것을 그대로 쓰므로
@@ -1106,12 +961,7 @@ class ReplayWindow:
         now, spd = time.perf_counter() * 1000.0, self.speed()
         look = max(float(o["seconds"]), float(o["flash_sec"])) * spd + 0.3
         items, fl = [], []
-        if self.prac:                                        # 직접 치기: 방금 내가 친 것
-            src = [(h[0], h[1], h[3], h[2]) for h in self.p.hits if h[0] >= now - look * 1000.0]
-        else:                                                # 누른 뒤 지난 시간 → 누른 시각
-            src = [(now - (self.t - s - (e or 0.0) / 1000.0) / spd * 1000.0, s, ch, e) for s, ch, lg, e in self.d.notes[
-                bisect.bisect_left(self.nt, self.t - look):bisect.bisect_right(self.nt, self.t + 0.3)]]
-        for at, s, ch, e in src:
+        for at, s, ch, e in self._recent(now, look, spd):
             if e is None or at > now:
                 continue
             items.append((at, s * 1000.0, e, None))
@@ -1150,6 +1000,14 @@ class ReplayWindow:
                 fy -= (h0 / 2.0 + up - h / 2.0) / (g["judge_y"] - g["top"])
         self.cv.create_image(x0 + ww * min(1.0, max(0.0, fx)) - w / 2.0 + xa, jy * min(0.95, max(0.05, fy)) - h / 2.0 + ya,
                              image=self._txt_img, anchor="nw")
+
+
+def window_class():
+    from .edition import is_personal
+    if is_personal():
+        from .practice import PracticeWindow
+        return PracticeWindow
+    return ReplayWindow
 
 
 def open_song(app, sg, cfg, name=""):
@@ -1193,7 +1051,7 @@ def _open(app, make):
         elif res.get("d") is None:
             messagebox.showinfo("리플레이", "보여 줄 곡이 없어요. 한 곡을 끝까지 친 뒤에 누르거나, 저장한 기록을 골라 주세요.")
         else:
-            job["win"] = ReplayWindow(app, res["d"])
+            job["win"] = window_class()(app, res["d"])
 
     app.set_status(msg="리플레이를 만드는 중…")
     th.start()

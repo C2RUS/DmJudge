@@ -76,7 +76,7 @@ DEFAULTS = {
     "record_save": False,        # [기록 저장]: 곡이 끝나면 결과 화면 PNG + 그 곡 _raw.csv를 자동 저장
     "record_dir": "",            # 비우면 프로그램 폴더의 '기록' 폴더
     "measure": "eye",            # eye(눈판정) / ear(귀판정)
-    "focus_only": True,          # 게임 창(제목에 DJMAX) 또는 분석기 창이 맨 앞일 때만 키 기록
+    "focus_only": True,          # 게임 창(DJMAX RESPECT V) 또는 분석기 창이 맨 앞일 때만 키 기록
     "ui": {"alpha": 0.92, "geometry": ""},     # topmost 기본: 일반판 켜짐 / OBS판 꺼짐 (ui.py)
     "indicator": {               # 기어 위 EARLY/LATE 인디케이터
         "enabled": True,
@@ -222,7 +222,8 @@ def config_path():
 
 # 노트 인식 세대: 기록(_raw.csv) 첫 줄에 적는다. 2부터는 겹친 트리거 색을 레인 노트로 읽지 않으므로(R23)
 # 곡 끝 정리(coach.prune_side_fakes)가 '키를 안 눌렀으니 가짜'라는 추측을 쓰지 않는다
-TRACK_VER = 2
+# 3부터는 트리거·사이드 노트의 두께를 제대로 재므로 레인마다 ms를 더하던 보정(session.OLD_OFFSETS)을 쓰지 않는다
+TRACK_VER = 3
 
 
 def _merge(base, over):

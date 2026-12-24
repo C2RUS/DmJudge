@@ -536,7 +536,7 @@ class App(GraphDraw):
         self.tut = None                # 튜토리얼 화면 (떠 있을 때만)
         self.indicator = None          # 게임 위 오버레이 (일반판만)
         self.obs = None                # OBS 브라우저 소스
-        from .edition import is_obs
+        from .edition import is_obs, is_personal
         self.obs_edition = is_obs()
         self._restart_job = None
         self._cfg_last = {}
@@ -544,7 +544,7 @@ class App(GraphDraw):
         self._tree_ref = self._tree_win = None
         self.status = {"fps": 0.0, "speed": 0.0, "proc": 0.0, "skip": 0.0,
                        "keys": "대기", "msg": ""}
-        root.title("디맥 판정 분석기" + (" (OBS판)" if self.obs_edition else ""))
+        root.title("디맥 판정 분석기" + (" (개인용)" if is_personal() else " (OBS판)" if self.obs_edition else ""))
         root.configure(bg=BG)
         # OBS판은 기본이 보통 창(게임 위에 강제로 올리지 않음). [설정]의 '분석기 창 항상 위'로 켤 수 있음
         root.attributes("-topmost", bool(cfg["ui"].get("topmost", not self.obs_edition)))
@@ -820,6 +820,8 @@ class App(GraphDraw):
             n = self._lbl(c, name, 9, fg=DIM, anchor="w")
             n.pack(anchor="w")
             self.lbl_big[k], self.lbl_big[k + "_n"] = v, n
+        self.lbl_trust = self._para(b, "", 9, fg=FG)        # 믿음 정도: 게임 결과와 얼마나 같은지
+        self.lbl_trust.pack(fill="x", pady=(6, 0))
 
         b = self._card(t)
         h = tk.Frame(b, bg=CARD)
@@ -1829,7 +1831,7 @@ class App(GraphDraw):
     def on_keys(self):
         KeyDialog(self)
 
-    play_key = None              # 리플레이 창에서 '직접 치기' 중이면 그 창이 키를 먼저 받는 함수
+    play_key = None              # 다른 창이 키를 먼저 받아야 할 때 그 창의 함수
 
     def key_event(self, kid, is_down, t=None):
         """키 입력 프로세스에서 온 키 (바인딩 대기 중이거나 리플레이에서 직접 치는 중이면 여기서 소비)"""
@@ -1946,6 +1948,9 @@ class App(GraphDraw):
         self._cfg(big["rate"], text="%.2f%%" % sc["rate"] if sc else "-")
         self._cfg(big["rate_n"], text="예상 정확도" + (" · %s점" % format(sc["score"], ",") if sc and not playing else ""))
         self._cfg(self.lbl_in, text="%d노트 · ±%.1f ms 밖만 셈" % (sf[2], self.ses.fs_range()) if sf else "")
+        if playing:
+            self.ses.trust = None                       # 앞 곡 것
+        self._cfg(self.lbl_trust, text=self.ses.trust or "")
         if playing:
             for k in ("song", "all"):
                 self._cfg(big["rec_" + k], text="-")
