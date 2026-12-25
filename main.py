@@ -702,6 +702,18 @@ def main():
         update.relaunch()
 
 
+def _end_now(code=0, wait=10.0):
+    """저장 중인 스레드만 기다리고 바로 끝냄. 캡처 프로세스가 안 읽은 명령이 큐에 남으면 파이썬이 종료 때
+    끝없이 기다려서, 창은 닫혔는데 '이미 켜져 있어요'가 뜨던 문제"""
+    import os
+    import threading
+    end = time.time() + wait
+    for th in threading.enumerate():
+        if th is not threading.current_thread() and not th.daemon and not th.name.startswith("QueueFeeder"):
+            th.join(max(0.0, end - time.time()))
+    os._exit(code)
+
+
 def _run_logged():
     """바로가기(pythonw)로 실행하면 오류가 화면에 안 보이므로, 오류가 나면 error_log.txt에 남기고 알림창을 띄운다."""
     try:
@@ -731,3 +743,4 @@ def _run_logged():
 if __name__ == "__main__":
     mp.freeze_support()
     _run_logged()
+    _end_now()
