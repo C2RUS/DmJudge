@@ -25,3 +25,6 @@ coach_history.json
 *.bak
 *.broken_*
 capture_crash.log
+
+# 자동 업데이트가 쓰는 폴더
+_update/
