@@ -166,7 +166,7 @@ _FONT_FILES = {
 
 
 def _long_path_font():
-    """설치 폴더 경로가 길면(약 260자) Windows가 PIL의 글꼴 DLL을 못 읽음: 긴 경로 표기로 먼저 읽어 둠"""
+    """설치 폴더 경로가 길면(약 260자) Windows가 PIL의 글꼴 DLL을 못 읽음: 긴 경로 표기로 먼저 읽어 둠 (추가)"""
     import sys
     if os.name != "nt" or "PIL._imagingft" in sys.modules:
         return

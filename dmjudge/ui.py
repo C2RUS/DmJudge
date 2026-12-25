@@ -931,6 +931,7 @@ class App(GraphDraw):
         self._morecard = self._card(t)
         f = WrapFrame(self._morecard, bg=pal.CARD)
         f.pack(fill="x")
+        f.add(self._btn(f, "결과창 열기", self.on_qwil, primary=True), 0, 6)
         f.add(self._btn(f, "오답노트 열기", self.on_coach), 0, 6)
         f.add(self._btn(f, "방금 친 곡 리플레이", self.on_replay), 0, 6)
         self.lbl_margin = self._para(self._morecard, "")
@@ -1293,6 +1294,8 @@ class App(GraphDraw):
         self._para(b, "게임 설정과 같게 골라요. 위치마다 영역 보정을 따로 기억하고, 처음 고른 위치는 화면 폭의 1/3만큼 "
                       "옮겨서 시작해요. 어긋나면 그 위치에서 [영역 보정]을 해 주세요.").pack(fill="x")
         self._scrcard = b
+        from .judge_line import SetHost
+        self._line_host = SetHost(self, t)               # (추가) 빨간 선 직접 옮기기: 튜토리얼과 같은 카드
         b = self._skincard = self._card(t, "노트 스킨", "해당되는 것만 켜 주세요. 보통 스킨이면 모두 꺼 두면 돼요.")
         f = WrapFrame(b, bg=pal.CARD)
         f.pack(fill="x")
@@ -2286,6 +2289,11 @@ class App(GraphDraw):
     def on_coach(self):
         """방금 끝난 곡의 오답노트 (곡이 끝난 뒤 계산 — 플레이 중 부하 없음)"""
         CoachWindow(self)
+
+    def on_qwil(self):
+        """판정 결과창을 브라우저로 (추가). 한 번 열어 두면 곡이 끝날 때마다 저절로 바뀜"""
+        from . import qwil
+        qwil.open_view(self.ses.results)
 
     # ------------------------------------------------------------ 키 설정
     def on_keys(self):

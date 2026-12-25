@@ -27,9 +27,9 @@ def _destroy(win):
     for _ in range(5):
         cv2.waitKey(1)
 
-def _select(win, view):
-    """영역 끌기. cv2.selectROI는 X로 닫아도 창을 다시 만들어서 직접 받음. 반환 (x, y, w, h) 또는 None (X·Esc·C = 취소)"""
-    st = {"a": None, "b": None, "on": False}
+def _select(win, view, start=None):
+    """영역 끌기 (추가). cv2.selectROI는 X로 닫아도 창을 다시 만들어서 직접 받음. 반환 (x, y, w, h) 또는 None (X·Esc·C = 취소)"""
+    st = {"a": start and start[:2], "b": start and start[2:], "on": False}      # start: 미리 그려 둘 영역 (x0, y0, x1, y1)
     H, W = view.shape[:2]
 
     def mouse(ev, x, y, flags, _):
@@ -142,9 +142,12 @@ def read_note_colors(img):
 
 CAL_TIPS1 = ["① 플레이 영역을 마우스로 드래그하세요",
              "가로: 1번 레인 왼쪽 끝 ~ 마지막 레인 오른쪽 끝  ·  세로: 노트가 내려오는 맨 위 ~ 판정선",
-             "게임은 노트가 없는 화면(곡 고르기·일시정지 등)을 띄워 두세요  ·  Enter = 확인,  C 또는 창 닫기 = 취소"]
+             "Enter = 확인,  C 또는 창 닫기 = 취소"]
+CAL_TIPS1B = ["① 초록 칸이 플레이 영역에 맞으면 Enter를 누르세요",
+              "안 맞으면 마우스로 다시 드래그: 1번 레인 왼쪽 끝 ~ 마지막 레인 오른쪽 끝, 노트가 내려오는 맨 위 ~ 판정선",
+              "Enter = 확인,  C 또는 창 닫기 = 취소"]
 CAL_TIPS2 = ["② 선 맞추기  ·  Enter = 저장,  Esc 또는 창 닫기 = 취소",
-             "빨간 선 = 판정선 정중앙: W 위로 / S 아래로 (Shift = 5배),  A = 자동 찾기 (노란 판정선만)",
+             "빨간 선 = 판정선 정중앙: W 위로 / S 아래로 (Shift = 5배),  A = 기본 높이로",
              "보라 선 = 추적 한계선 (판정 이펙트에 가려 노트를 더 못 따라가는 곳): E 위로 / D 아래로"]
 
 
@@ -178,17 +181,27 @@ def auto_judge_line(img, x0, x1, top, bottom, thick=0.0):
     return y_from + (best[0] + best[1]) / 2.0
 
 
-def run_calibration(cfg, grab_fn):
-    """반환: geometry dict 또는 None(취소)"""
+def _front(win):
+    """게임 뒤에 숨지 않게 맨 위로"""
+    try:
+        cv2.setWindowProperty(win, cv2.WND_PROP_TOPMOST, 1)
+    except cv2.error:
+        pass
+
+
+def run_calibration(cfg, grab_fn, rect=None, preset=None):
+    """rect: 게임 화면이 차지하는 곳, preset: 알아본 기어의 영역 (미리 그려 둠). 반환: geometry dict 또는 None(취소)"""
     img = grab_fn()
     if img is None:
         return None
     s = _fit(img)
     view = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-    view, bh = _with_banner(view, CAL_TIPS1)
+    view, bh = _with_banner(view, CAL_TIPS1B if preset else CAL_TIPS1)
     win = "dmjudge - area 1/2"
     cv2.namedWindow(win, cv2.WINDOW_AUTOSIZE)
-    r = _select(win, view)
+    _front(win)
+    q = preset and (int(preset["x0"] * s), int(preset["top"] * s) + bh, int(preset["x1"] * s), int(preset["judge_y"] * s) + bh)
+    r = _select(win, view, q)
     _destroy(win)
     if r is None or r[2] < 20 or r[3] < 50:
         return None
@@ -199,12 +212,21 @@ def run_calibration(cfg, grab_fn):
         return None
     x0, top, w, h = [v / s for v in (rx, ry - bh, rw, rh)]
     x1, bottom = x0 + w, top + h
-    jy = auto_judge_line(img, x0, x1, top, bottom) or bottom
+    if q and r == (q[0], q[1], q[2] - q[0], q[3] - q[1]):       # 그대로 Enter: 줄여 그리며 깎인 소수점을 되살림
+        x0, x1, top, bottom = (preset[k_] for k_ in ("x0", "x1", "top", "judge_y"))
+    # 판정선 그림은 기어마다 높이가 다를 수 있어서(Boom!은 8px 위) 그림을 찾지 않고 모든 기어가 같은 높이로 잡음
+    from .autoset import JUDGE, view_of
+    vw = view_of(img.shape[1], img.shape[0], rect)
+    std = vw[1] + JUDGE * vw[2]
+    if not rect or abs(bottom - std) > 80 * vw[2]:               # 게임 화면이 어디인지 모르거나 끈 곳과 너무 다름: 예전 방식
+        std = None
+    jy = std or auto_judge_line(img, x0, x1, top, bottom) or bottom
     occ = jy - (jy - top) * 0.17
 
     win2 = "dmjudge - area 2/2"
     shown2 = False
     cv2.namedWindow(win2, cv2.WINDOW_AUTOSIZE)
+    _front(win2)
     result = None
     while True:
         pad = 40
@@ -261,7 +283,7 @@ def run_calibration(cfg, grab_fn):
         elif c == "d":
             occ += step
         elif c == "a":
-            jy = auto_judge_line(img, x0, x1, top, bottom) or jy
+            jy = std or auto_judge_line(img, x0, x1, top, bottom) or jy
     _destroy(win2)
     return result
 

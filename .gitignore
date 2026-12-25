@@ -28,3 +28,6 @@ capture_crash.log
 
 # 자동 업데이트가 쓰는 폴더
 _update/
+
+# 결과창 (개인 기록)
+result_view/

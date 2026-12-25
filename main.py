@@ -132,13 +132,17 @@ def main():
 
         def calibrate(self):
             from dmjudge.calibrate import run_calibration
+            from dmjudge.playshot import take
             self.stop_capture()
             root.withdraw()
             ind.close()                      # 보정 화면에 인디케이터가 찍히지 않게
             try:
-                time.sleep(0.3)
-                g = run_calibration(cfg, lambda: grab_fullscreen(cfg.get("monitor", 0)))
+                shot = take(app)             # 게임에서 곡을 튼 화면을 기다림 (취소하면 None)
+                g = run_calibration(cfg, lambda: shot.img, shot.rect, shot.geom) if shot else None
                 if g:
+                    if shot.pos and abs(g["x0"] - shot.geom["x0"]) < 60 and shot.pos != (cfg.get("gear_pos") or "가운데"):
+                        C.switch_gear_pos(cfg, shot.pos)
+                        app.var_gear.set(shot.pos)
                     cfg["geometry"] = g
                     cfg.setdefault("geometry_by_pos", {})[cfg.get("gear_pos") or "가운데"] = dict(g)
                     C.save(cfg)
@@ -703,7 +707,7 @@ def main():
 
 
 def _end_now(code=0, wait=10.0):
-    """저장 중인 스레드만 기다리고 바로 끝냄. 캡처 프로세스가 안 읽은 명령이 큐에 남으면 파이썬이 종료 때
+    """(추가) 저장 중인 스레드만 기다리고 바로 끝냄. 캡처 프로세스가 안 읽은 명령이 큐에 남으면 파이썬이 종료 때
     끝없이 기다려서, 창은 닫혔는데 '이미 켜져 있어요'가 뜨던 문제"""
     import os
     import threading

@@ -387,7 +387,7 @@ class Tutorial:
     L_GAP, L_WIN = 1.7, 125.0 / 3.0      # 노트 간격(초), 100% 범위(노멀, ms)
 
     def p_learn(self, b):
-        self.lbl_s.configure(text="노트가 노란 선에 닿는 순간 아무 키나 눌러 보세요. 빨리 누르면 FAST, 늦게 누르면 SLOW예요.")
+        self.lbl_s.configure(text="노트가 판정선에 닿는 순간 아무 키나 눌러 보세요. 빨리 누르면 FAST, 늦게 누르면 SLOW예요.")
         c = self.card()
         self.l_cv = tk.Canvas(c, height=250, width=200, bg=pal.FIELD, highlightthickness=0, cursor="hand2")
         self.l_cv.pack(fill="x")
@@ -723,7 +723,7 @@ class Tutorial:
         self.btn_seq.configure(text="순서대로 다시 정하기")
 
     def _ask(self, second=False):
-        # second: 5B 가운데 레인은 양손으로 치므로 두 번째 키도 이어서 물어봄
+        # second (추가): 5B 가운데 레인은 양손으로 치므로 두 번째 키도 이어서 물어봄
         chs, i = self.seq
         self.btn_seq.configure(text="그만")
         self.say_keys("%s 자리의 다른 손 키도 눌러 주세요. 한 키만 쓰면 방금 누른 키를 한 번 더 누르세요." % C.CH_LABEL[chs[i]] if second else
@@ -794,8 +794,9 @@ class Tutorial:
             self.t_play = time.time()
             old, g = self.cfg.get("geometry"), d["geometry"]
             pos = self.cfg.get("gear_pos") or "가운데"
+            from .judge_line import is_hand
             # 이미 맞춰 둔 영역과 같은 곳이면 손으로 맞춘 값을 그대로 둠
-            if old and pos == d["pos"] and all(abs(float(old[k]) - g[k]) <= 3.0 for k in ("x0", "x1", "top", "judge_y")):
+            if old and pos == d["pos"] and all(abs(float(old[k]) - g[k]) <= 3.0 for k in ("x0", "x1", "top") + (() if is_hand(self.cfg) else ("judge_y",))):
                 d["same"] = True
             else:
                 self.old = (copy.deepcopy(old), pos)
@@ -895,6 +896,8 @@ class Tutorial:
             im = f["shot"].copy()
             import cv2
             t = {k: int(round(v)) for k, v in f["at"].items()}
+            if g:                                # (추가) 찾은 값이 아니라 지금 쓰는 판정선을 그림
+                t["judge_y"] = int(round(f["at"]["top"] + (g["judge_y"] - g["top"]) * (f["at"]["x1"] - f["at"]["x0"]) / (g["x1"] - g["x0"])))
             cv2.rectangle(im, (t["x0"], t["top"]), (t["x1"], t["judge_y"]), (120, 220, 120), 2)
             cv2.line(im, (t["x0"] - 8, t["judge_y"]), (t["x1"] + 8, t["judge_y"]), (70, 70, 255), 2)
             self.pic(c, im).pack(side="left", anchor="n", padx=(0, 14))
@@ -940,6 +943,9 @@ class Tutorial:
                 c = self.card("버튼이 달라요")
                 self.text(c, "%s로 골라 두셨는데 %d레인 노트가 내려왔어요." % (m, f["lanes"]))
                 a._btn(c, "버튼 저절로 알아보기 켜기", self.use_auto, primary=True).pack(anchor="w", pady=(6, 0))
+        if g:
+            from .judge_line import LineCard
+            self.line = LineCard(self)           # (추가) 빨간 선 직접 옮기기
         c = self.card("안 맞으면", "기어 위치만 고르면 화면 크기에 맞춰 자동으로 잡아요. 그래도 어긋나면 직접 끌어서 맞춰 주세요.")
         from .ui import WrapFrame
         w = WrapFrame(c, bg=self.CARD)

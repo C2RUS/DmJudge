@@ -351,6 +351,8 @@ class Session:
                "win": float(self.cfg.get("window_ms", 125.0 / 3.0)),
                "gmode": self.cfg.get("game_mode") or GAME_MODES[0],
                "ch": [str(h[2]) for h in hits],        # 노트별 레인 (키별 차이 확인용)
+               "jy": (self.cfg.get("geometry") or {}).get("judge_y"),              # 그때의 판정선 위치 (추가)
+               "tn": [round((h[0] - hits[0][0]) / 1000.0, 2) for h in hits],      # 노트별 시각(초): 판정 결과창용 (추가)
                # 노트별 게임 글자 (-1 FAST / +1 SLOW / 0 못 봄): 영점 거울 해를 가를 때 방향 정보로 씀
                "lab": [{"fast": -1, "slow": 1}.get(self.text_links.get((h[2], round(h[0] + h[3], 1))), 0)
                        for h in hits],
@@ -366,6 +368,14 @@ class Session:
             self.results = self.results[-120:]
         save_results_later(self.results)
         self.update_zero()
+        self._publish()
+
+    def _publish(self):
+        try:                                      # 판정 결과창 (추가): 여기서 오류가 나도 측정·저장은 그대로
+            from . import qwil
+            qwil.publish(self.results)
+        except Exception:
+            log_error("결과창")
 
     @staticmethod
     def _rec_win(r):
@@ -705,6 +715,13 @@ class Session:
         s = judge_score(np.array(rec["e0"]) + cb, W)
         return s["score"] if s else None
 
+    def _name_rec(self, rec, info):
+        """(추가) 읽은 곡 이름·난이도를 그 판의 곡 기록에 적음 (별도 스레드). 저장과 결과창 갱신은 tick에서"""
+        if rec is not None and info.get("sure") and info.get("title"):
+            t = str(info["title"])
+            rec["title"], rec["diff"] = t[3:] if info.get("mission") and t.startswith("미션_") else t, info.get("diff")
+            self._named = True
+
     def save_record(self, frame, t, cover=None, ladder=None):
         """[기록 저장]: 결과 화면이 확정된 곡의 화면과 기록을 별도 스레드에서 파일로 저장 (곡 이름은 OCR로)
         cover: 분석기 창의 화면 위치 (x, y, w, h) — 결과 화면 제목 위에 겹치면 그 부분은 빼고 읽는다"""
@@ -742,6 +759,8 @@ class Session:
 
         when = time.time()
         self._title_job = self.title_ask = None
+        # 바로 앞에서 on_result가 넣은 이 판의 곡 기록 (결과가 안 맞아 안 넣었으면 앞 곡이므로 시각으로 거름)
+        rec = self.results[-1] if self.results and abs(when - float(self.results[-1].get("ts") or 0.0)) < 10.0 else None
 
         def write():
             """기록과 사진부터 쓴다 (끄는 중에도 끝까지). 곡 이름은 그 뒤에 읽어 파일 이름만 바꾸므로, 이름 때문에 기록이 사라지지 않는다"""
@@ -763,10 +782,11 @@ class Session:
             import os
             try:
                 base, info = record.name_song(base, frame, cfg, button, when, cover=cover, ladder=ladder)
+                self._name_rec(rec, info)
                 nm = os.path.basename(base)
                 if info.get("texts") is not None and not info["sure"] and ladder is None and not info.get("mission"):
                     # 알림창 등이 제목을 가림: 결과 화면이 떠 있는 동안 몇 번 더 찍어 이름을 다시 읽는다 (retitle)
-                    self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 8,
+                    self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 8, "rec": rec,
                                        "stamp": time.strftime("%Y%m%d_%H%M", time.localtime(when))}
                     self.title_ask = True
                 if info.get("texts") is None:
@@ -846,6 +866,7 @@ class Session:
             except Exception as e:
                 self.record_msgs.append("곡 이름을 다시 읽지 못했어요: %r" % (e,))
                 return
+            self._name_rec(j.get("rec"), info)
             if self._title_job is not j:                     # 그 사이 다음 판이 저장됨
                 return
             j["left"] -= 1
@@ -1182,8 +1203,9 @@ class Session:
         # [기본]이면 모든 게임 모드 곡을 같이 (곡마다 그 곡의 100% 범위로 계산하니 섞어도 됨)
         g = self.cfg.get("game_mode") or GAME_MODES[0]
         pre = self.preset_on()
+        from .judge_line import line_ok              # (추가) 판정선을 옮기기 전에 친 곡은 섞지 않음
         normal = [r for r in self.results if r.get("use", True) and r.get("judge", "normal") in ("normal", "hard", "max")
-                  and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r)]
+                  and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r) and line_ok(r, self.cfg)]
         # 공통 영점: '따로 쓰기'를 켠 버튼의 곡은 뺌
         use = [r for r in normal if not self.calib_split_on(r.get("mode"))][-30:]
         self.zero = self._fit_songs("공통", use) if use else None
@@ -1251,8 +1273,9 @@ class Session:
         """영점 추천에 쓸 곡 (update_zero와 같은 기준: 판정 종류·프리셋·버튼별 따로 쓰기) + since 이후에 친 곡만"""
         g = self.cfg.get("game_mode") or GAME_MODES[0]
         pre = self.preset_on()
+        from .judge_line import line_ok
         rs = [r for r in self.results if r.get("use", True) and r.get("judge", "normal") in ("normal", "hard", "max")
-              and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r)
+              and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r) and line_ok(r, self.cfg)
               and (since is None or float(r.get("ts", 0.0)) >= since)]
         if self.calib_split_on(m):
             return [r for r in rs if r.get("mode") == m]
@@ -1265,7 +1288,7 @@ class Session:
         cur = round(self.calib_for(m), 1)
         # 화면 갱신마다 불리므로 결과가 새로 들어오거나 영점·모드가 바뀔 때만 다시 계산 (치는 중 부하 없음)
         key = (len(self.results), self.results[-1].get("ts") if self.results else None, cur, m,
-               self.cur_preset(), run.get("start"), bool(self.calib_split_on(m)),
+               self.cur_preset(), run.get("start"), bool(self.calib_split_on(m)), (self.cfg.get("geometry") or {}).get("judge_y"),
                tuple(bool(r.get("use", True)) for r in self.results))     # 영점 창에서 곡을 빼고 넣은 것도 반영
         if getattr(self, "_zrun_key", None) == key:
             return dict(self._zrun_val)
@@ -1914,6 +1937,10 @@ class Session:
 
     def tick(self):
         now = self._pc() * 1000.0
+        if getattr(self, "_named", False):            # (추가) 곡 이름을 읽음: 기록에 저장하고 결과창도 바꿈
+            self._named = False
+            save_results_later(self.results)
+            self._publish()
         o_ = int(self.cfg.get("output_setting_ms", 0))
         if o_ != self.out_hist[-1][1]:
             self.out_hist.append((now, o_))

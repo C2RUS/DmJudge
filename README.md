@@ -24,6 +24,12 @@
   <img src="images/hero.png" width="100%" alt="기어 위 인디케이터와 분석기 창">
 </p>
 
+> **이 저장소는 [rne123/DmJudge](https://github.com/rne123/DmJudge)(디맥냥이 v0.7.2)를 고친 버전입니다.** 원작자의 공식 버전이 아닙니다.
+> 원본에 더한 것: Qwilight 방식의 판정 결과창(STD · AVG · |AVG| · Early/Late · 노트별 점 그래프), 플레이 화면으로 하는 영역 보정, 판정선 직접 옮기기, 버그 수정.
+> 판정 결과창은 리듬게임 Qwilight의 결과 화면에서 영감을 받아 직접 만든 것입니다. Qwilight의 코드나 이미지는 쓰지 않았고, Qwilight 공식과 관련이 없습니다.
+> 자세한 목록은 [수정한 내용.txt](수정한%20내용.txt)에 있습니다. 새 버전 확인은 꺼 두었습니다. 업데이트하면 고친 파일이 원본으로 덮입니다.
+> 위의 다운로드 버튼과 INSTALL.bat 안내는 원본 저장소를 가리킵니다. 이 버전은 이 페이지의 **Code → Download ZIP**으로 받으세요.
+>
 > 비공식 팬 메이드 도구입니다. NEOWIZ / DJMAX 공식과 관련이 없습니다.
 >
 > 게임 화면 위에 아무것도 띄우지 않는 **안전 디맥냥이(OBS판)** 는 여기 → **[DmJudge-OBS](https://github.com/rne123/DmJudge-OBS)**
