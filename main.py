@@ -20,10 +20,42 @@ def only_one():
         k32.CreateMutexW.restype = ctypes.c_void_p
         k32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
         nm = hashlib.md5(os.path.normcase(os.path.abspath(app_dir())).encode("utf-8")).hexdigest()
-        only_one.handle = k32.CreateMutexW(None, 0, "Local\\DmJudge_" + nm)      # 프로그램이 끝날 때까지 잡아 둠
-        return ctypes.get_last_error() != 183           # ERROR_ALREADY_EXISTS
+        only_one.name = nm
+        k32.OpenMutexW.restype = ctypes.c_void_p
+        k32.OpenMutexW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
+        k32.CloseHandle.argtypes = [ctypes.c_void_p]
+        end = time.time() + 20.0
+        while True:
+            only_one.handle = k32.CreateMutexW(None, 0, "Local\\DmJudge_" + nm)      # 프로그램이 끝날 때까지 잡아 둠
+            if ctypes.get_last_error() != 183:          # ERROR_ALREADY_EXISTS
+                return True
+            k32.CloseHandle(only_one.handle)
+            # (추가) 앞에 켠 것이 저장하며 꺼지는 중이면 오류를 띄우지 않고 다 꺼질 때까지 기다렸다가 켬
+            h = k32.OpenMutexW(0x100000, 0, "Local\\DmJudgeClosing_" + nm)
+            if h:
+                k32.CloseHandle(h)
+                only_one.waited = True
+            elif not getattr(only_one, "waited", False):
+                return False
+            else:                                       # 방금 다 꺼졌거나, 그사이 다른 것이 켜짐: 한 번만 더 봄
+                only_one.waited = False
+            if time.time() > end:
+                return False
+            time.sleep(0.05)
     except Exception:
         return True
+
+
+def mark_closing():
+    """(추가) 끄는 중이라고 알림: 이때 새로 켠 쪽은 기다린다 (only_one)"""
+    try:
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32")
+        k32.CreateMutexW.restype = ctypes.c_void_p
+        k32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+        mark_closing.handle = k32.CreateMutexW(None, 0, "Local\\DmJudgeClosing_" + only_one.name)
+    except Exception:
+        pass
 
 
 def free_one():
@@ -101,6 +133,23 @@ def main():
     unread_t = [0.0]
     ses.autosave = True
 
+    def let_listen():
+        """(추가) 끄는 중: 소식을 받는 스레드가 메인 스레드의 대답(dm_wake)을 기다리고 있으면 놓아 줌.
+        안 그러면 그 스레드는 여기를, 여기는 그 스레드가 넘겨줄 'bye'를 기다려 제한 시간(2~5초)까지 멈췄음"""
+        try:
+            while root.tk.dooneevent(2 | 8):     # 기다리지 않음 | 다른 스레드의 부름만 (단추·타이머는 건드리지 않음)
+                pass
+        except Exception:
+            pass
+
+    def wait_end(p, sec):
+        """프로세스가 끝나기를 기다림 (끄는 중이면 소식 받는 스레드를 막지 않으면서)"""
+        end = time.time() + sec
+        while closing[0] and p.is_alive() and time.time() < end:
+            let_listen()
+            p.join(timeout=0.01)
+        p.join(timeout=max(0.0, end - time.time()))
+
     class Ctrl:
         def save_cfg(self):
             C.save(cfg)
@@ -120,7 +169,7 @@ def main():
             p = procs.get("cap")
             if p is not None:
                 cap_stop.set()
-                p.join(timeout=3)
+                wait_end(p, 3)
                 if p.is_alive():
                     p.terminate()
                     p.join(timeout=1)
@@ -201,12 +250,20 @@ def main():
             ind.update(force=True)
             self.restart_capture()
 
+        ended = False
+
         def shutdown(self):
-            self.stop_auto()
-            self.stop_capture()                  # 읽어 둔 결과가 있으면 끝나면서 보냄 → 그것부터 저장
+            if self.ended:                       # (추가) 창을 닫을 때 이미 정리함
+                return
+            self.ended = True
+            mark_closing()
             closing[0] = True                    # (창이 닫힌 뒤 메인 스레드를 깨우려 하면 소식 하나에 1초씩 멈춤)
+            self.stop_auto()
+            had = procs.get("cap") is not None
+            self.stop_capture()                  # 읽어 둔 결과가 있으면 끝나면서 보냄 → 그것부터 저장
             end = time.time() + 2.0
-            while time.time() < end and not any(m[0] == "bye" for m in list(cap_in)):
+            while had and time.time() < end and not any(m[0] == "bye" for m in list(cap_in)):
+                let_listen()
                 time.sleep(0.01)
             for m in list(cap_in):
                 if m[0] == "result":
@@ -226,7 +283,7 @@ def main():
             key_stop.set()
             p = procs.get("key")
             if p is not None:
-                p.join(timeout=2)
+                wait_end(p, 2)
                 if p.is_alive():
                     p.terminate()
                     p.join(timeout=1)
@@ -391,6 +448,8 @@ def main():
             run_step()
 
     def run_step():
+        if closing[0]:                         # (추가) 끄는 중: 남은 소식은 shutdown이 처리
+            return
         if in_step[0]:                         # 처리 도중에 다시 불림 → 지금 도는 차례나 다음 poll이 처리
             return
         in_step[0] = True
