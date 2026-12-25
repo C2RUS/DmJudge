@@ -86,14 +86,15 @@ function render(){
   $("file").replaceChildren(p.mode,nm,p.title?p.diff:"");
   $("meta").textContent=`${p.when}${p.title&&p.gmode?" · "+p.gmode:""} · 게임 판정: ${NAME[p.game_judge]}`;
   $("std").innerHTML=s.std.toFixed(1)+"<small>ms</small>";
-  const e=p.ms.filter(x=>x<-w).length,l=p.ms.filter(x=>x>w).length,rows=[["AVG",f1(s.avg)+"<small>ms</small>"],["|AVG|",s.abs.toFixed(1)+"<small>ms</small>"],["Early",e],["Late",l],["읽은 노트",s.n.toLocaleString()+(p.total?" / "+p.total.toLocaleString():"")]];
+  const e=p.ms.filter(x=>x<-w).length,l=p.ms.filter(x=>x>w).length,rows=[["AVG",f1(s.avg)+"<small>ms</small>"],["|AVG|",s.abs.toFixed(1)+"<small>ms</small>"],["Early",e],["Late",l],["읽은 노트",(s.n+(p.drop||0)).toLocaleString()+(p.total?" / "+p.total.toLocaleString():"")]];
+  if(p.drop)rows.push(["측정 오류 (제외)",p.drop]);
   if(p.rate!=null)rows.push(["RATE (게임)",p.rate.toFixed(2)+"%"]);
   if(p.score!=null)rows.push(["점수 (게임)",p.score.toLocaleString()]);
   for(const c of p.counts)rows.push(c);
   $("stats").innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("");
   $("tb").innerHTML=Object.keys(W).map(j=>{const v=W[j],i=p.ms.filter(x=>Math.abs(x)<=v).length;
     return `<tr class="${j===k?"on":""}"><th>${NAME[j]}</th><td>±${v}ms</td><td>${i.toLocaleString()}</td><td>${(i/s.n*100).toFixed(1)}%</td><td>${p.ms.filter(x=>x<-v).length}</td><td>${p.ms.filter(x=>x>v).length}</td></tr>`}).join("");
-  $("note").textContent="Early와 Late는 채점 기준의 100% 범위를 벗어난 노트만 셉니다. 노트별 오차는 디맥냥이가 화면과 키 입력으로 잰 값이고, 판정 개수와 RATE는 게임 결과 화면에서 읽은 값입니다."+(p.t?"":" 이 곡은 노트 시각이 없어 그래프 가로축이 노트 순서입니다.");
+  $("note").textContent="Early와 Late는 채점 기준의 100% 범위를 벗어난 노트만 셉니다. 노트별 오차는 디맥냥이가 화면과 키 입력으로 잰 값이고, 판정 개수와 RATE는 게임 결과 화면에서 읽은 값입니다."+(p.drop?` 게임 결과로는 나올 수 없는 측정값 ${p.drop}개는 통계와 그래프에서 뺐습니다.`:"")+(p.t?"":" 이 곡은 노트 시각이 없어 그래프 가로축이 노트 순서입니다.");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
   draw();
 }

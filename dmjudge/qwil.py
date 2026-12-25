@@ -18,6 +18,28 @@ def folder():
     return os.path.join(app_dir(), "result_view")
 
 
+def wrong(ms, game, win, tol=8.0):
+    """게임 결과로는 나올 수 없는 측정값의 번호들 (키 입력이 엉뚱한 노트와 짝지어진 것).
+    100% 밖 노트를 나쁜 순서로 게임 판정과 하나씩 맞대어, 그 판정의 가장 먼 오차보다 tol(ms) 넘게 벗어난 것만 고른다.
+    게임이 준 판정으로 설명되는 큰 실수는 남긴다. BREAK는 친 노트가 아니라서 세지 않는다"""
+    if not game or len(game) not in (3, 12):
+        return set()
+    step = win * 0.4                                     # 한 단계 폭 (analysis.grade_levels와 같음)
+    if len(game) == 12:
+        far = [win + k * step for k in range(10, 0, -1) for _ in range(int(game[k]))]
+    else:                                                # 오픈매치·미션: 1~90%가 한 칸이라 가장 먼 1%까지 허락
+        far = [win + 10 * step] * int(game[1])
+    bad = set()
+    for i in sorted(range(len(ms)), key=lambda i: -abs(ms[i])):
+        if abs(ms[i]) <= (far[0] if far else win) + tol:
+            if not far:
+                break
+            far.pop(0)
+        else:
+            bad.add(i)
+    return bad
+
+
 def song(rec):
     """results.json의 곡 기록 → 결과창 자료. 오차는 판정 기준(- 빠름, + 느림)"""
     c = float(rec.get("calib", 0.0))
@@ -25,8 +47,13 @@ def song(rec):
     tn = rec.get("tn")
     if not isinstance(tn, list) or len(tn) != len(ms):
         tn = None                                        # 결과창을 붙이기 전에 친 곡: 시각이 없음
+    win = float(rec.get("win", 125.0 / 3.0))
+    bad = wrong(ms, rec.get("game"), win)
+    if bad:
+        ms = [x for i, x in enumerate(ms) if i not in bad]
+        tn = tn and [x for i, x in enumerate(tn) if i not in bad]
     return {"id": rec.get("ts") or rec.get("when"), "when": rec.get("when", ""), "mode": rec.get("mode", ""),
-            "gmode": rec.get("gmode", ""), "title": rec.get("title") or "", "diff": rec.get("diff") or "", "judge": rec.get("judge", "normal"), "win": float(rec.get("win", 125.0 / 3.0)),
+            "gmode": rec.get("gmode", ""), "title": rec.get("title") or "", "diff": rec.get("diff") or "", "judge": rec.get("judge", "normal"), "win": win, "drop": len(bad),
             "game": rec.get("game"), "score": rec.get("score"), "t": tn, "ms": ms}
 
 
