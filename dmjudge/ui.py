@@ -1600,12 +1600,13 @@ class App(GraphDraw):
         bad = rgb and wide_color_error(rgb)
         if bad:
             m = self.WIDE_BAD[bad[0]]
-            self.lbl_wide.configure(text=m % {"S": "사이드", "T": "트리거"}[bad[1]] if "%s" in m else m, fg=pal.FG)
+            m = m % {"S": "사이드", "T": "트리거"}[bad[1]] if "%s" in m else m
+            self.lbl_wide.configure(text="적용 안 됨 (고른 색: 사이드 %d/%d/%d, 트리거 %d/%d/%d). " % (*rgb["S"], *rgb["T"]) + m, fg=pal.FG)
             return False
         self.cfg["wide_rgb"] = dict({k: [int(x) for x in rgb[k]] for k in ("S", "T")},
                                     hue={k: [int(x) for x in h] for k, h in (rgb.get("hue") or {}).items()}) if rgb else None
         self._paint_wide()
-        self.lbl_wide.configure(text="이 색으로 노트를 찾아요. 일반 노트와 비슷한 색이면 가끔 헷갈릴 수 있어요." if rgb else self.WIDE_TIP, fg=pal.DIM)
+        self.lbl_wide.configure(text="적용됨. 이 색으로 노트를 찾아요. 일반 노트와 비슷한 색이면 가끔 헷갈릴 수 있어요." if rgb else self.WIDE_TIP, fg=pal.DIM)
         self.ctrl.save_cfg()
         self.schedule_restart()
         return True
