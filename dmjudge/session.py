@@ -720,6 +720,7 @@ class Session:
         if rec is not None and info.get("sure") and info.get("title"):
             t = str(info["title"])
             rec["title"], rec["diff"] = t[3:] if info.get("mission") and t.startswith("미션_") else t, info.get("diff")
+            rec["lv"] = info.get("level")
             self._named = True
 
     def save_record(self, frame, t, cover=None, ladder=None):

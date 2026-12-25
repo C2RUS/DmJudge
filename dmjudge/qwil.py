@@ -40,6 +40,16 @@ def wrong(ms, game, win, tol=8.0):
     return bad
 
 
+def level(rec):
+    """곡 레벨 (songdb.json). 곡 이름을 읽을 때 적어 둔 것, 없으면(예전 기록) 제목이 하나뿐인 곡만 찾는다"""
+    if rec.get("lv") or not rec.get("title") or not rec.get("diff"):
+        return rec.get("lv")
+    from . import songs
+    m = [s for s in songs.load() if s["name"] == rec["title"]]
+    p = songs.pattern_info(m[0], rec.get("mode"), rec["diff"]) if len(m) == 1 else None
+    return p[0] if p else None
+
+
 def song(rec):
     """results.json의 곡 기록 → 결과창 자료. 오차는 판정 기준(- 빠름, + 느림)"""
     c = float(rec.get("calib", 0.0))
@@ -53,7 +63,7 @@ def song(rec):
         ms = [x for i, x in enumerate(ms) if i not in bad]
         tn = tn and [x for i, x in enumerate(tn) if i not in bad]
     return {"id": rec.get("ts") or rec.get("when"), "when": rec.get("when", ""), "mode": rec.get("mode", ""),
-            "gmode": rec.get("gmode", ""), "title": rec.get("title") or "", "diff": rec.get("diff") or "", "judge": rec.get("judge", "normal"), "win": win, "drop": len(bad),
+            "gmode": rec.get("gmode", ""), "title": rec.get("title") or "", "diff": rec.get("diff") or "", "lv": level(rec), "judge": rec.get("judge", "normal"), "win": win, "drop": len(bad),
             "game": rec.get("game"), "score": rec.get("score"), "t": tn, "ms": ms}
 
 

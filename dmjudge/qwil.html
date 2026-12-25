@@ -77,13 +77,14 @@ let cur = 0, judge = "same", pts = [], last = null, follow = true;
 const f1 = x => (x > 0 ? "+" : "") + x.toFixed(1), clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 function stats(ms){const n=ms.length,avg=ms.reduce((a,b)=>a+b,0)/n;return{n,avg,abs:ms.reduce((a,b)=>a+Math.abs(b),0)/n,std:Math.sqrt(ms.reduce((a,b)=>a+(b-avg)**2,0)/n)}}
 const cut=(t,n)=>{const a=[...t];return a.length>n?a.slice(0,n-1).join("").trimEnd()+"…":t};
-const label=p=>[p.mode,p.title?cut(p.title,20):p.gmode,p.title?p.diff:""].filter(Boolean).join(" ");
+const dif=p=>p.title&&p.diff?p.diff+(p.lv?" "+p.lv:""):"";
+const label=p=>[p.mode,p.title?cut(p.title,20):p.gmode,dif(p)].filter(Boolean).join(" ");
 function key(){return judge==="same"?R.plays[cur].game_judge:judge}
 function render(){
   if(!R.plays.length){$("file").textContent="아직 친 곡이 없습니다";$("meta").textContent="한 곡을 끝내고 결과 화면이 뜨면 여기에 나옵니다.";return}
   const p=R.plays[cur],s=stats(p.ms),k=key(),w=W[k];
   const nm=document.createElement("span");nm.className="nm";nm.textContent=nm.title=p.title||p.gmode||"결과";
-  $("file").replaceChildren(p.mode,nm,p.title?p.diff:"");
+  $("file").replaceChildren(p.mode,nm,dif(p));
   $("meta").textContent=`${p.when}${p.title&&p.gmode?" · "+p.gmode:""} · 게임 판정: ${NAME[p.game_judge]}`;
   $("std").innerHTML=s.std.toFixed(1)+"<small>ms</small>";
   const e=p.ms.filter(x=>x<-w).length,l=p.ms.filter(x=>x>w).length,rows=[["AVG",f1(s.avg)+"<small>ms</small>"],["|AVG|",s.abs.toFixed(1)+"<small>ms</small>"],["Early",e],["Late",l],["읽은 노트",(s.n+(p.drop||0)).toLocaleString()+(p.total?" / "+p.total.toLocaleString():"")]];
@@ -123,7 +124,7 @@ $("play").onchange=e=>{cur=+e.target.value;follow=cur===R.plays.length-1;judge="
 addEventListener("resize",draw);
 const G=["100%","90%","80%","70%","60%","50%","40%","30%","20%","10%","1%","BREAK"],P=[1,.9,.8,.7,.6,.5,.4,.3,.2,.1,0,0];
 window.dmResult=songs=>{
-  const id=songs.length+"|"+(songs.length?songs[songs.length-1].id:"")+"|"+songs.map(s=>s.title+s.diff).join();if(id===last)return;last=id;
+  const id=songs.length+"|"+(songs.length?songs[songs.length-1].id:"")+"|"+songs.map(s=>s.title+s.diff+s.lv).join();if(id===last)return;last=id;
   const keep=R.plays[cur]&&R.plays[cur].id;
   R={plays:songs.map(s=>{const g=s.game,n=g?g.reduce((a,b)=>a+b,0):0,full=g&&g.length===12;
     return{...s,game_judge:W[s.judge]?s.judge:"normal",length:s.t?Math.max(1,s.t[s.t.length-1]):Math.max(1,s.ms.length-1),total:n||null,
