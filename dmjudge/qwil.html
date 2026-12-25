@@ -37,12 +37,13 @@ button{cursor:pointer}button:disabled{color:var(--axis);cursor:default}
 dialog{width:min(960px,94vw);height:min(760px,88vh);padding:0;border:1px solid var(--axis);border-radius:10px;background:var(--surface);color:var(--ink)}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#000a}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 18px 12px}
-.bar input[type=search]{flex:1 1 220px;min-width:0}.bar select{padding:6px 8px}.bar label{display:flex;gap:6px;align-items:center}
+.bar input[type=search]{flex:1 1 130px;min-width:0}.bar select{padding:6px 8px}.bar label{display:flex;gap:6px;align-items:center}
 #cnt{padding:0 18px 8px}.list{flex:1;overflow:auto;padding:0 8px 8px}
 .list thead th{position:sticky;top:0;background:var(--surface)}
 .pick th,.pick td{text-align:left}.pick .r{text-align:right}.pick tbody tr{cursor:pointer}.pick tbody tr:hover{background:#262626}
-.pick tr[aria-current]{background:#22303f}.pick .t{max-width:340px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pick tr[aria-current]{background:#22303f}.pick .t{overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pick .t button{all:unset;cursor:pointer}.pick .t button:focus-visible{outline:2px solid var(--in);outline-offset:2px}
+#ft{table-layout:fixed;min-width:720px}[hidden]{display:none!important}
 #trend{display:block;width:100%;height:170px;margin:6px 0 10px}#trend circle{cursor:pointer}#trend text{fill:var(--sub);font-size:12px}
 .past{max-height:260px;overflow:auto}
 .wide{grid-column:1/-1;overflow-x:auto}
@@ -59,7 +60,7 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
 <header>
   <div><h1 id="file"></h1><div class="sub" id="meta"></div></div>
   <div class="ctl">
-    <div class="nav" role="group" aria-label="판 고르기"><button id="prev" aria-label="이전 판" title="이전 판 (←)">‹</button><button id="open">기록 찾기</button><button id="next" aria-label="다음 판" title="다음 판 (→)">›</button></div>
+    <div class="nav" role="group" aria-label="판 고르기"><button id="prev" aria-label="이전 판" title="이전 판 (←)">‹</button><button id="open">기록 찾기</button><button id="next" aria-label="다음 판" title="다음 판 (→)">›</button><button id="unf" title="필터를 풀고 모든 판 보기" hidden>필터 해제</button></div>
     <div class="seg" id="seg" role="group" aria-label="채점 기준 판정">
       <button data-k="normal">노말</button><button data-k="hard">하드</button><button data-k="max">맥스</button>
     </div>
@@ -92,19 +93,20 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
   <div class="bar">
     <input type="search" id="q" placeholder="곡 이름 검색" aria-label="곡 이름 검색" autocomplete="off">
     <select id="fm" aria-label="버튼"></select><select id="fd" aria-label="난이도"></select><select id="fl" aria-label="레벨"></select>
-    <label><input type="checkbox" id="fp">퍼펙트만</label>
-    <select id="so" aria-label="정렬"><option value="new">최신순</option><option value="old">오래된순</option><option value="std">STD 낮은 순</option><option value="lv">레벨 높은 순</option><option value="name">곡 이름순</option></select>
-    <button id="close">닫기</button>
+    <label><input type="checkbox" id="fp" autocomplete="off">퍼펙트만</label>
+    <select id="so" aria-label="정렬" autocomplete="off"><option value="new">최신순</option><option value="old">오래된순</option><option value="std">STD 낮은 순</option><option value="lv">레벨 높은 순</option><option value="name">곡 이름순</option></select>
+    <button id="reset">초기화</button><button id="close">닫기</button>
   </div>
   <div class="sub" id="cnt" aria-live="polite"></div>
-  <div class="list"><table class="pick"><thead><tr><th>날짜</th><th>버튼</th><th>곡</th><th>난이도</th><th class="r">STD</th><th class="r">AVG</th><th class="r">결과</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="list"><table class="pick" id="ft"><colgroup><col style="width:120px"><col style="width:60px"><col><col style="width:80px"><col style="width:70px"><col style="width:70px"><col style="width:130px"></colgroup><thead><tr><th>날짜</th><th>버튼</th><th>곡</th><th>난이도</th><th class="r">STD</th><th class="r">AVG</th><th class="r">결과</th></tr></thead><tbody id="rows"></tbody></table></div>
 </dialog>
 </main>
 <script>
 let R = {plays: []};
 const W = {normal:41.67, hard:20.83, max:10.42}, NAME = {normal:"노말", hard:"하드", max:"맥스"};
 const $ = id => document.getElementById(id), css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-let cur = 0, judge = "same", pts = [], last = null, follow = true;
+let saved = null;try{saved=localStorage.getItem("dmjudge")}catch(e){}
+let cur = 0, judge = W[saved] ? saved : "same", pts = [], last = null, follow = true;
 const f1 = x => (x > 0 ? "+" : "") + x.toFixed(1), clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 function stats(ms){const n=ms.length,avg=ms.reduce((a,b)=>a+b,0)/n;return{n,avg,abs:ms.reduce((a,b)=>a+Math.abs(b),0)/n,std:Math.sqrt(ms.reduce((a,b)=>a+(b-avg)**2,0)/n)}}
 const cut=(t,n)=>{const a=[...t];return a.length>n?a.slice(0,n-1).join("").trimEnd()+"…":t};
@@ -114,6 +116,8 @@ function key(){return judge==="same"?R.plays[cur].game_judge:judge}
 function render(){
   nav();
   if(!R.plays.length){$("file").textContent="아직 친 곡이 없습니다";$("meta").textContent="한 곡을 끝내고 결과 화면이 뜨면 여기에 나옵니다.";return}
+  const none=!found().length;document.querySelector(".grid").hidden=none;
+  if(none){$("file").textContent="기록 없음";$("meta").textContent="조건에 맞는 기록이 없습니다. 조건을 바꾸거나 [필터 해제]를 눌러 주세요.";return}
   const p=R.plays[cur],s=stats(p.ms),k=key(),w=W[k];
   const nm=document.createElement("span");nm.className="nm";nm.textContent=nm.title=p.title||p.gmode||"결과";
   $("file").replaceChildren(p.mode,nm,dif(p));
@@ -151,24 +155,36 @@ $("cv").addEventListener("pointermove",e=>{const r=$("cv").getBoundingClientRect
   const p=R.plays[cur];t.textContent=`${p.t?clock(p.t[q[2]]):q[2]+1+"번째"}  ${f1(p.ms[q[2]])}ms ${p.ms[q[2]]<0?"빠름":"느림"}`;t.style.display="block";
   t.style.left=Math.min(q[0]+10,r.width-t.offsetWidth)+"px";t.style.top=Math.max(0,q[1]-34)+"px"});
 $("cv").addEventListener("pointerleave",()=>$("tip").style.display="none");
-$("seg").addEventListener("click",e=>{if(e.target.dataset.k){judge=e.target.dataset.k;render()}});
+$("seg").addEventListener("click",e=>{if(e.target.dataset.k){judge=e.target.dataset.k;try{localStorage.setItem("dmjudge",judge)}catch(e){}render()}});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const st=p=>p.st||(p.st=stats(p.ms)),perfect=p=>!!p.total&&p.game[0]===p.total;
 const res=p=>p.total?(perfect(p)?"퍼펙트":"100% 놓침 "+(p.total-p.game[0]).toLocaleString()):p.score!=null?p.score.toLocaleString()+"점":"-";
 const norm=s=>s.normalize("NFC").toLowerCase().replace(/[\s'"’.,·:;!?~_()\[\]\-]/g,"");
 const song=p=>p.title?[p.title,p.mode,p.diff,p.lv||""].join("|"):null;
-function go(i){if(i<0||i>=R.plays.length)return;cur=i;follow=i===R.plays.length-1;judge="same";render()}
-function nav(){const n=R.plays.length;$("prev").disabled=cur<1;$("next").disabled=cur>=n-1;$("open").disabled=!n;$("open").textContent=n?`기록 찾기 (${cur+1} / ${n})`:"기록 찾기"}
+function go(i){if(i<0||i>=R.plays.length)return;cur=i;follow=i===R.plays.length-1;render()}
+function found(){
+  const q=norm($("q").value),m=$("fm").value,d=$("fd").value,l=+$("fl").value,so=$("so").value;
+  const a=R.plays.map((p,i)=>[p,i]).filter(([p])=>(!q||norm(p.title||p.gmode||"").includes(q))&&(!m||p.mode===m)&&(!d||p.diff===d)&&(!l||p.lv>=l)&&(!$("fp").checked||perfect(p)));
+  const by={new:(x,y)=>y[1]-x[1],old:(x,y)=>x[1]-y[1],std:(x,y)=>st(x[0]).std-st(y[0]).std||y[1]-x[1],lv:(x,y)=>(y[0].lv||0)-(x[0].lv||0)||y[1]-x[1],name:(x,y)=>!x[0].title-!y[0].title||x[0].title.localeCompare(y[0].title,"ko")||y[1]-x[1]};
+  return a.sort(by[so]);
+}
+const filters=()=>[$("q").value.trim()&&`"${cut($("q").value.trim(),12)}"`,$("fm").value,$("fd").value,$("fl").value&&"레벨 "+$("fl").value+"+",$("fp").checked&&"퍼펙트",{std:"STD 낮은 순",lv:"레벨 높은 순",name:"이름순"}[$("so").value]].filter(Boolean);
+// 넘기는 순서: 날짜 정렬이면 왼쪽 = 예전, 오른쪽 = 최근. 다른 정렬이면 목록에 보이는 순서대로
+const byDate=()=>/new|old/.test($("so").value),seq=()=>{const a=found().map(x=>x[1]);return byDate()?a.sort((x,y)=>x-y):a};
+function near(step){const a=seq(),k=a.indexOf(cur);if(k>=0)return a[k+step];if(!byDate())return a[0];return step>0?a.find(i=>i>cur):a.filter(i=>i<cur).pop()}
+const step=n=>{const i=near(n);if(i!==undefined)go(i)};
+function nav(){const f=filters(),a=seq(),k=a.indexOf(cur);$("prev").disabled=near(-1)===undefined;$("next").disabled=near(1)===undefined;$("open").disabled=!R.plays.length;$("unf").hidden=!f.length;
+  $("open").textContent=R.plays.length?`${f.length?f.join(" · "):"기록 찾기"} (${a.length?(k<0?"-":k+1)+" / "+a.length:"기록 없음"})`:"기록 찾기"}
+// 필터가 걸렸는데 보던 판이 조건에 안 맞으면 목록 맨 위 판으로 바꿈
+function fit(){const f=found();if(filters().length&&f.length&&!f.some(x=>x[1]===cur)){cur=f[0][1];follow=cur===R.plays.length-1}render()}
+function clear(){for(const id of["q","fm","fd","fl"])$(id).value="";$("fp").checked=false;$("so").value="new";render();if($("find").open)list()}
 function opts(el,all,vals,name){const v=el.value;el.replaceChildren(new Option(all,""),...vals.map(x=>new Option(name(x),x)));el.value=vals.map(String).includes(v)?v:""}
 function list(){
   const u=f=>[...new Set(R.plays.map(f).filter(Boolean))];
   opts($("fm"),"모든 버튼",u(p=>p.mode).sort(),x=>x);opts($("fd"),"모든 난이도",["NM","HD","MX","SC"].filter(x=>u(p=>p.diff).includes(x)),x=>x);
   opts($("fl"),"모든 레벨",u(p=>p.lv).sort((a,b)=>b-a),x=>"레벨 "+x+" 이상");
-  const q=norm($("q").value),m=$("fm").value,d=$("fd").value,l=+$("fl").value,so=$("so").value;
-  const a=R.plays.map((p,i)=>[p,i]).filter(([p])=>(!q||norm(p.title||p.gmode||"").includes(q))&&(!m||p.mode===m)&&(!d||p.diff===d)&&(!l||p.lv>=l)&&(!$("fp").checked||perfect(p)));
-  const by={new:(x,y)=>y[1]-x[1],old:(x,y)=>x[1]-y[1],std:(x,y)=>st(x[0]).std-st(y[0]).std,lv:(x,y)=>(y[0].lv||0)-(x[0].lv||0)||y[1]-x[1],name:(x,y)=>!x[0].title-!y[0].title||x[0].title.localeCompare(y[0].title,"ko")||y[1]-x[1]};
-  a.sort(by[so]);
-  $("cnt").textContent=a.length?`${a.length.toLocaleString()}판`:"맞는 기록이 없습니다. 검색어나 조건을 바꿔 보세요.";
+  const a=found();nav();$("ft").hidden=!a.length;$("reset").disabled=!filters().length;
+  $("cnt").textContent=a.length?`${a.length.toLocaleString()}판${filters().length?" · 창을 닫으면 ←, → 로 이 기록들만 넘겨 볼 수 있습니다":""}`:"기록 없음 · 조건을 바꾸거나 [초기화]를 눌러 보세요.";
   $("rows").innerHTML=a.map(([p,i])=>`<tr data-i="${i}"${i===cur?' aria-current="true"':""}><td>${esc(p.when)}</td><td>${esc(p.mode)}</td><td class="t" title="${esc(p.title||"")}"><button>${esc(p.title||p.gmode||"곡 이름 없음")}</button></td><td>${esc(dif(p))}</td><td class="r">${st(p).std.toFixed(1)}</td><td class="r">${f1(st(p).avg)}</td><td class="r">${res(p)}</td></tr>`).join("");
 }
 function same(){
@@ -188,11 +204,11 @@ function same(){
 const pick=e=>{const r=e.target.closest("[data-i]");if(r){go(+r.dataset.i);return true}};
 $("rows").addEventListener("click",e=>{if(pick(e))$("find").close()});
 for(const id of["past","trend"])$(id).addEventListener("click",pick);
-$("prev").onclick=()=>go(cur-1);$("next").onclick=()=>go(cur+1);
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);$("unf").onclick=$("reset").onclick=clear;
 $("open").onclick=()=>{list();$("find").showModal();$("q").focus();const r=document.querySelector("#rows [aria-current]");if(r)r.scrollIntoView({block:"center"})};
 $("close").onclick=()=>$("find").close();$("find").addEventListener("click",e=>{if(e.target===$("find"))$("find").close()});
-for(const id of["q","fm","fd","fl","fp","so"])$(id).addEventListener("input",list);
-addEventListener("keydown",e=>{if($("find").open||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")go(cur-1);else if(e.key==="ArrowRight")go(cur+1);else return;e.preventDefault()});
+for(const id of["q","fm","fd","fl","fp","so"])$(id).addEventListener("input",()=>{fit();list()});
+addEventListener("keydown",e=>{if($("find").open||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")step(-1);else if(e.key==="ArrowRight")step(1);else return;e.preventDefault()});
 addEventListener("resize",()=>{if(R.plays.length)same()});
 addEventListener("resize",draw);
 const G=["100%","90%","80%","70%","60%","50%","40%","30%","20%","10%","1%","BREAK"],P=[1,.9,.8,.7,.6,.5,.4,.3,.2,.1,0,0];
@@ -203,8 +219,8 @@ window.dmResult=songs=>{
     return{...s,game_judge:W[s.judge]?s.judge:"normal",length:s.t?Math.max(1,s.t[s.t.length-1]):Math.max(1,s.ms.length-1),total:n||null,
       rate:full&&n?100*g.reduce((a,c,i)=>a+c*P[i],0)/n:null,
       counts:full?g.map((c,i)=>["MAX "+G[i],c.toLocaleString()]).filter((r,i)=>g[i]||i===0||i===11).map(r=>[r[0].replace("MAX BREAK","BREAK"),r[1]]):g?[["MAX 100%",g[0]],["MAX 1~90%",g[1]],["BREAK",g[2]]]:[]}})};
-  const j=R.plays.findIndex(p=>p.id===keep);if(follow||j<0){cur=Math.max(0,R.plays.length-1);judge="same"}else cur=j;
-  render();if($("find").open)list()};
+  const j=R.plays.findIndex(p=>p.id===keep);if(follow||j<0){cur=Math.max(0,R.plays.length-1)}else cur=j;
+  fit();if($("find").open)list()};
 let ver=null;
 function load(f,ok,no){const s=document.createElement("script");s.src=f+"?"+Date.now();s.onload=()=>{s.remove();ok&&ok()};s.onerror=()=>{s.remove();no&&no()};document.head.append(s)}
 window.dmVer=v=>{if(v!==ver)load("latest.js",()=>{ver=v})};
