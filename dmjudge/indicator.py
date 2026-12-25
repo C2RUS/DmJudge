@@ -343,8 +343,10 @@ class Indicator:
         if self.layer is not None:
             try:
                 from .ind_render import render
+                old, self._pic = self._pic, None
                 img = render(self.w, self.h, vis, fr["R"], fs, win, fl, o,
-                             moving=self.moving, fl_ms=FL, last=last, n_main=nm, avg=fr["avg"])
+                             moving=self.moving, fl_ms=FL, last=last, n_main=nm, avg=fr["avg"],
+                             buf=old[0].px if old is not None else None)
                 px = img.bgra_premul()
                 if not px[..., 3].any():
                     # 완전히 빈 그림은 창에 반영이 안 되고 마지막 글자가 남아 있는 경우가 있음
@@ -427,7 +429,7 @@ class Indicator:
             f = age / FL
             from .ind_render import text_alpha, fs_color
             fade = 1.0 - text_alpha(f, o.get("text_fade", "end"))
-            out = abs(j) > fs
+            out = abs(j) > o.get("ms_col", fs)
             col = fs_color("fast" if j < 0 else "slow", o) if out else (255, 255, 255)
             cv.create_text(xc + 6, ty, text=ms_text(j), fill=_mix(col, fade), font=(FONT, FP, "bold"), anchor="w")
             if lab:
