@@ -1232,7 +1232,10 @@ class App(GraphDraw):
         f.add(self._btn(f, "방금 친 곡", self.on_replay, bold=True), 0, 6)
         f.add(self._btn(f, "저장한 기록에서 고르기", self.on_replay_file), 0, 6)
         b = self._card(t, "판정 결과창", "STD · AVG와 노트별 오차를 브라우저로 봐요. 정한 곡 수를 넘으면 오래된 곡부터 지워요.")
-        self._btn(b, "결과창 열기", self.on_qwil, primary=True).pack(anchor="w", pady=(0, 6))
+        f = WrapFrame(b, bg=pal.CARD)
+        f.pack(fill="x", pady=(0, 6))
+        f.add(self._btn(f, "결과창 열기", self.on_qwil, primary=True), 0, 6)
+        f.add(self._btn(f, "기록 골라 지우기", lambda: DeleteDialog(self)), 0, 6)
         r = self._row(b, "기록을 남길 곡 수")
         self.var_keep = tk.StringVar(value="%d곡" % C.keep_songs(self.cfg))
         cb = ttk.Combobox(r, textvariable=self.var_keep, values=["%d곡" % k for k in C.KEEP_CHOICES], state="readonly", width=8,
@@ -2978,6 +2981,105 @@ class GameCalibDialog:
     def clear(self):
         self._set(0.0)
         self._show("보정을 해제했어요.")
+
+
+class DeleteDialog:
+    """(추가) 판정 기록에서 원하는 판만 골라 지움. 지운 판은 분석기를 끌 때까지 되돌릴 수 있음"""
+
+    def __init__(self, app: App):
+        self.app = app
+        if not hasattr(app, "deleted"):
+            app.deleted = []                          # 지운 묶음들 (되돌리기용)
+        top = self.top = tk.Toplevel(app.root)
+        top.title("판정 기록 지우기")
+        top.configure(bg=pal.BG)
+        look.window(top)
+        top.attributes("-topmost", True)
+        tk.Label(top, text="지울 판을 고르세요. Ctrl+클릭: 하나씩 더 고르기 · Shift+클릭: 여러 줄 한꺼번에 고르기\n"
+                           "지운 판은 결과창과 영점 추천에서 빠져요. 지금 쓰는 영점 값과 '기록' 폴더의 파일은 그대로예요.",
+                 bg=pal.BG, fg=pal.FG, font=(FONT, 10), justify="left").pack(padx=12, pady=(10, 6), anchor="w")
+        f = tk.Frame(top, bg=pal.BG)
+        f.pack(padx=12, pady=4, fill="both", expand=True)
+        cols = ("when", "mode", "title", "diff", "std", "avg", "res")
+        tv = self.tv = ttk.Treeview(f, columns=cols, show="headings", height=16, selectmode="extended")
+        for c, t, wd in zip(cols, ("날짜", "버튼", "곡", "난이도", "STD", "AVG", "결과"), (92, 50, 300, 64, 56, 56, 110)):
+            tv.heading(c, text=t)
+            tv.column(c, width=wd, anchor="w" if c == "title" else "center", stretch=c == "title")
+        sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
+        tv.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        tv.pack(side="left", fill="both", expand=True)
+        tv.bind("<<TreeviewSelect>>", lambda e: self._count())
+        tv.bind("<Delete>", lambda e: self.delete())
+        self.lbl = tk.Label(top, text="", bg=pal.BG, fg=pal.OKC, font=(FONT, 10, "bold"))
+        self.lbl.pack(padx=12, pady=(2, 4), anchor="w")
+        b = tk.Frame(top, bg=pal.BG)
+        b.pack(padx=12, pady=(2, 12), anchor="w")
+        for t, c in (("고른 기록 지우기", self.delete), ("곡 이름 없는 기록 고르기", self.pick_unnamed),
+                     ("고른 것 풀기", lambda: tv.selection_set(())), ("방금 지운 것 되돌리기", self.undo), ("닫기", top.destroy)):
+            Btn(b, text=t, command=c, bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8).pack(side="left", padx=3)
+        self._show()
+
+    def _show(self, extra=""):
+        from . import qwil
+        self.tv.delete(*self.tv.get_children())
+        self.recs = {}
+        for r in reversed(self.app.ses.results):       # 최근 판이 위
+            self.recs[str(id(r))] = r
+            s = qwil.song(r)
+            v, g = s["ms"], s["game"]
+            n = len(v) or 1
+            avg = sum(v) / n
+            miss = sum(g) - g[0] if g else None
+            self.tv.insert("", "end", iid=str(id(r)), values=(
+                s["when"], s["mode"], s["title"] or "(곡 이름 없음) " + (s["gmode"] or ""),
+                (s["diff"] + (" %d" % s["lv"] if s["lv"] else "")) if s["title"] else "",
+                "%.1f" % (sum((x - avg) ** 2 for x in v) / n) ** 0.5, "%+.1f" % avg,
+                "퍼펙트" if miss == 0 else "100%% 놓침 %d" % miss if miss is not None else
+                "%s점" % format(s["score"], ",") if s["score"] is not None else "-"))
+        self._count(extra)
+
+    def _count(self, extra=""):
+        k = len(self.tv.selection())
+        self.lbl.configure(text=extra or "%d판%s" % (len(self.recs), " 중 %d판 고름" % k if k else ""))
+
+    def pick_unnamed(self):
+        ids = [i for i in self.tv.get_children() if not self.recs[i].get("title")]
+        self.tv.selection_set(ids)
+        if ids:
+            self.tv.see(ids[0])
+        else:
+            self._count("곡 이름 없는 기록이 없어요.")
+
+    def _apply(self, rs):
+        from .session import save_results_later
+        ses = self.app.ses
+        ses.results = rs
+        save_results_later(rs)
+        ses.update_zero()
+        ses._publish()
+
+    def delete(self):
+        ids = set(self.tv.selection())
+        if not ids:
+            self._count("먼저 지울 판을 골라 주세요.")
+            return
+        if not messagebox.askyesno("판정 기록 지우기", "고른 %d판을 지울까요?\n분석기를 끄기 전까지는 되돌릴 수 있어요." % len(ids),
+                                   default="no", parent=self.top):
+            return
+        rs = self.app.ses.results
+        gone = [r for r in rs if str(id(r)) in ids]
+        self.app.deleted.append(gone)
+        self._apply([r for r in rs if str(id(r)) not in ids])
+        self._show("%d판을 지웠어요. 남은 기록 %d판" % (len(gone), len(self.app.ses.results)))
+
+    def undo(self):
+        if not self.app.deleted:
+            self._count("되돌릴 기록이 없어요.")
+            return
+        back = self.app.deleted.pop()
+        self._apply(sorted(self.app.ses.results + back, key=lambda r: float(r.get("ts") or 0.0)))
+        self._show("%d판을 되돌렸어요." % len(back))
 
 
 class RecordViewer(GraphDraw):

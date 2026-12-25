@@ -115,7 +115,7 @@ const label=p=>[p.mode,p.title?cut(p.title,20):p.gmode,dif(p)].filter(Boolean).j
 function key(){return judge==="same"?R.plays[cur].game_judge:judge}
 function render(){
   nav();
-  if(!R.plays.length){$("file").textContent="아직 친 곡이 없습니다";$("meta").textContent="한 곡을 끝내고 결과 화면이 뜨면 여기에 나옵니다.";return}
+  if(!R.plays.length){document.querySelector(".grid").hidden=true;$("file").textContent="아직 친 곡이 없습니다";$("meta").textContent="한 곡을 끝내고 결과 화면이 뜨면 여기에 나옵니다.";return}
   const none=!found().length;document.querySelector(".grid").hidden=none;
   if(none){$("file").textContent="기록 없음";$("meta").textContent="조건에 맞는 기록이 없습니다. 조건을 바꾸거나 [필터 해제]를 눌러 주세요.";return}
   const p=R.plays[cur],s=stats(p.ms),k=key(),w=W[k];
