@@ -31,6 +31,20 @@ h2{font-size:15px;font-weight:600;margin:0 0 4px}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 #wrap{position:relative;height:340px}canvas{width:100%;height:100%;display:block}
 #tip{position:absolute;pointer-events:none;background:#303030;padding:5px 9px;border-radius:6px;font-size:13px;white-space:nowrap;display:none}
+.nav{display:flex}.nav button{border-radius:0;margin-left:-1px}.nav button:first-child{border-radius:6px 0 0 6px}.nav button:last-child{border-radius:0 6px 6px 0}
+button,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--axis);padding:6px 12px;border-radius:6px}
+button{cursor:pointer}button:disabled{color:var(--axis);cursor:default}
+dialog{width:min(960px,94vw);height:min(760px,88vh);padding:0;border:1px solid var(--axis);border-radius:10px;background:var(--surface);color:var(--ink)}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#000a}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 18px 12px}
+.bar input[type=search]{flex:1 1 220px;min-width:0}.bar select{padding:6px 8px}.bar label{display:flex;gap:6px;align-items:center}
+#cnt{padding:0 18px 8px}.list{flex:1;overflow:auto;padding:0 8px 8px}
+.list thead th{position:sticky;top:0;background:var(--surface)}
+.pick th,.pick td{text-align:left}.pick .r{text-align:right}.pick tbody tr{cursor:pointer}.pick tbody tr:hover{background:#262626}
+.pick tr[aria-current]{background:#22303f}.pick .t{max-width:340px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pick .t button{all:unset;cursor:pointer}.pick .t button:focus-visible{outline:2px solid var(--in);outline-offset:2px}
+#trend{display:block;width:100%;height:170px;margin:6px 0 10px}#trend circle{cursor:pointer}#trend text{fill:var(--sub);font-size:12px}
+.past{max-height:260px;overflow:auto}
 .wide{grid-column:1/-1;overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:8px 10px;border-top:1px solid var(--grid);white-space:nowrap}
@@ -45,7 +59,7 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
 <header>
   <div><h1 id="file"></h1><div class="sub" id="meta"></div></div>
   <div class="ctl">
-    <select id="play" aria-label="플레이 선택" hidden></select>
+    <div class="nav" role="group" aria-label="판 고르기"><button id="prev" aria-label="이전 판" title="이전 판 (←)">‹</button><button id="open">기록 찾기</button><button id="next" aria-label="다음 판" title="다음 판 (→)">›</button></div>
     <div class="seg" id="seg" role="group" aria-label="채점 기준 판정">
       <button data-k="normal">노말</button><button data-k="hard">하드</button><button data-k="max">맥스</button>
     </div>
@@ -67,7 +81,24 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
     <table><thead><tr><th>판정</th><th>100% 범위</th><th>범위 안</th><th>비율</th><th>Early</th><th>Late</th></tr></thead><tbody id="tb"></tbody></table>
     <p class="note" id="note"></p>
   </section>
+  <section class="card wide" id="same" hidden>
+    <h2>이 곡 기록</h2>
+    <div class="sub" id="samesub"></div>
+    <svg id="trend" role="img" aria-label="같은 곡을 친 판들의 STD 변화"></svg>
+    <div class="past"><table class="pick"><thead><tr><th>날짜</th><th class="r">STD</th><th class="r">AVG</th><th class="r">|AVG|</th><th class="r">결과</th></tr></thead><tbody id="past"></tbody></table></div>
+  </section>
 </div>
+<dialog id="find" aria-label="기록 찾기">
+  <div class="bar">
+    <input type="search" id="q" placeholder="곡 이름 검색" aria-label="곡 이름 검색" autocomplete="off">
+    <select id="fm" aria-label="버튼"></select><select id="fd" aria-label="난이도"></select><select id="fl" aria-label="레벨"></select>
+    <label><input type="checkbox" id="fp">퍼펙트만</label>
+    <select id="so" aria-label="정렬"><option value="new">최신순</option><option value="old">오래된순</option><option value="std">STD 낮은 순</option><option value="lv">레벨 높은 순</option><option value="name">곡 이름순</option></select>
+    <button id="close">닫기</button>
+  </div>
+  <div class="sub" id="cnt" aria-live="polite"></div>
+  <div class="list"><table class="pick"><thead><tr><th>날짜</th><th>버튼</th><th>곡</th><th>난이도</th><th class="r">STD</th><th class="r">AVG</th><th class="r">결과</th></tr></thead><tbody id="rows"></tbody></table></div>
+</dialog>
 </main>
 <script>
 let R = {plays: []};
@@ -81,6 +112,7 @@ const dif=p=>p.title&&p.diff?p.diff+(p.lv?" "+p.lv:""):"";
 const label=p=>[p.mode,p.title?cut(p.title,20):p.gmode,dif(p)].filter(Boolean).join(" ");
 function key(){return judge==="same"?R.plays[cur].game_judge:judge}
 function render(){
+  nav();
   if(!R.plays.length){$("file").textContent="아직 친 곡이 없습니다";$("meta").textContent="한 곡을 끝내고 결과 화면이 뜨면 여기에 나옵니다.";return}
   const p=R.plays[cur],s=stats(p.ms),k=key(),w=W[k];
   const nm=document.createElement("span");nm.className="nm";nm.textContent=nm.title=p.title||p.gmode||"결과";
@@ -97,7 +129,7 @@ function render(){
     return `<tr class="${j===k?"on":""}"><th>${NAME[j]}</th><td>±${v}ms</td><td>${i.toLocaleString()}</td><td>${(i/s.n*100).toFixed(1)}%</td><td>${p.ms.filter(x=>x<-v).length}</td><td>${p.ms.filter(x=>x>v).length}</td></tr>`}).join("");
   $("note").textContent="Early와 Late는 채점 기준의 100% 범위를 벗어난 노트만 셉니다. 노트별 오차는 디맥냥이가 화면과 키 입력으로 잰 값이고, 판정 개수와 RATE는 게임 결과 화면에서 읽은 값입니다."+(p.drop?` 게임 결과로는 나올 수 없는 측정값 ${p.drop}개는 통계와 그래프에서 뺐습니다.`:"")+(p.t?"":" 이 곡은 노트 시각이 없어 그래프 가로축이 노트 순서입니다.");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
-  draw();
+  draw();same();
 }
 function draw(){
   if(!R.plays.length)return;
@@ -120,7 +152,48 @@ $("cv").addEventListener("pointermove",e=>{const r=$("cv").getBoundingClientRect
   t.style.left=Math.min(q[0]+10,r.width-t.offsetWidth)+"px";t.style.top=Math.max(0,q[1]-34)+"px"});
 $("cv").addEventListener("pointerleave",()=>$("tip").style.display="none");
 $("seg").addEventListener("click",e=>{if(e.target.dataset.k){judge=e.target.dataset.k;render()}});
-$("play").onchange=e=>{cur=+e.target.value;follow=cur===R.plays.length-1;judge="same";render()};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const st=p=>p.st||(p.st=stats(p.ms)),perfect=p=>!!p.total&&p.game[0]===p.total;
+const res=p=>p.total?(perfect(p)?"퍼펙트":"100% 놓침 "+(p.total-p.game[0]).toLocaleString()):p.score!=null?p.score.toLocaleString()+"점":"-";
+const norm=s=>s.normalize("NFC").toLowerCase().replace(/[\s'"’.,·:;!?~_()\[\]\-]/g,"");
+const song=p=>p.title?[p.title,p.mode,p.diff,p.lv||""].join("|"):null;
+function go(i){if(i<0||i>=R.plays.length)return;cur=i;follow=i===R.plays.length-1;judge="same";render()}
+function nav(){const n=R.plays.length;$("prev").disabled=cur<1;$("next").disabled=cur>=n-1;$("open").disabled=!n;$("open").textContent=n?`기록 찾기 (${cur+1} / ${n})`:"기록 찾기"}
+function opts(el,all,vals,name){const v=el.value;el.replaceChildren(new Option(all,""),...vals.map(x=>new Option(name(x),x)));el.value=vals.map(String).includes(v)?v:""}
+function list(){
+  const u=f=>[...new Set(R.plays.map(f).filter(Boolean))];
+  opts($("fm"),"모든 버튼",u(p=>p.mode).sort(),x=>x);opts($("fd"),"모든 난이도",["NM","HD","MX","SC"].filter(x=>u(p=>p.diff).includes(x)),x=>x);
+  opts($("fl"),"모든 레벨",u(p=>p.lv).sort((a,b)=>b-a),x=>"레벨 "+x+" 이상");
+  const q=norm($("q").value),m=$("fm").value,d=$("fd").value,l=+$("fl").value,so=$("so").value;
+  const a=R.plays.map((p,i)=>[p,i]).filter(([p])=>(!q||norm(p.title||p.gmode||"").includes(q))&&(!m||p.mode===m)&&(!d||p.diff===d)&&(!l||p.lv>=l)&&(!$("fp").checked||perfect(p)));
+  const by={new:(x,y)=>y[1]-x[1],old:(x,y)=>x[1]-y[1],std:(x,y)=>st(x[0]).std-st(y[0]).std,lv:(x,y)=>(y[0].lv||0)-(x[0].lv||0)||y[1]-x[1],name:(x,y)=>!x[0].title-!y[0].title||x[0].title.localeCompare(y[0].title,"ko")||y[1]-x[1]};
+  a.sort(by[so]);
+  $("cnt").textContent=a.length?`${a.length.toLocaleString()}판`:"맞는 기록이 없습니다. 검색어나 조건을 바꿔 보세요.";
+  $("rows").innerHTML=a.map(([p,i])=>`<tr data-i="${i}"${i===cur?' aria-current="true"':""}><td>${esc(p.when)}</td><td>${esc(p.mode)}</td><td class="t" title="${esc(p.title||"")}"><button>${esc(p.title||p.gmode||"곡 이름 없음")}</button></td><td>${esc(dif(p))}</td><td class="r">${st(p).std.toFixed(1)}</td><td class="r">${f1(st(p).avg)}</td><td class="r">${res(p)}</td></tr>`).join("");
+}
+function same(){
+  const k=song(R.plays[cur]),a=k?R.plays.map((p,i)=>[p,i]).filter(([p])=>song(p)===k):[];
+  if($("same").hidden=a.length<2)return;
+  const v=a.map(([p])=>st(p).std),lo=Math.floor(Math.min(...v)-.5),hi=Math.ceil(Math.max(...v)+.5),b=v.indexOf(Math.min(...v));
+  $("samesub").textContent=`${label(R.plays[cur])} · ${a.length}판 · 가장 낮은 STD ${v[b].toFixed(1)}ms (${a[b][0].when})`;
+  const w=$("trend").getBoundingClientRect().width||900,X=i=>46+(w-86)*(a.length>1?i/(a.length-1):0),Y=s=>142-(s-lo)/(hi-lo)*116;let g="";
+  for(const s of[lo,(lo+hi)/2,hi])g+=`<line x1="46" x2="${w-40}" y1="${Y(s)}" y2="${Y(s)}" stroke="var(--grid)"/><text x="38" y="${Y(s)+4}" text-anchor="end">${+s.toFixed(1)}</text>`;
+  g+=`<polyline fill="none" stroke="var(--in)" stroke-width="2" points="${v.map((s,i)=>X(i)+","+Y(s)).join(" ")}"/>`;
+  a.forEach(([p,i],j)=>{const on=i===cur;g+=`<circle data-i="${i}" cx="${X(j)}" cy="${Y(v[j])}" r="${on?7:5}" fill="${on?"var(--ink)":"var(--in)"}" stroke="var(--surface)" stroke-width="2"><title>${esc(p.when)}  STD ${v[j].toFixed(1)}ms</title></circle>`;
+    if(on||j===b)g+=`<text x="${X(j)}" y="${Y(v[j])-12}" text-anchor="middle" style="fill:var(--ink)">${v[j].toFixed(1)}</text>`});
+  g+=`<text x="46" y="164">${esc(a[0][0].when)}</text><text x="${w-40}" y="164" text-anchor="end">${esc(a[a.length-1][0].when)}</text>`;
+  $("trend").innerHTML=g;
+  $("past").innerHTML=a.slice().reverse().map(([p,i])=>`<tr data-i="${i}"${i===cur?' aria-current="true"':""}><td class="t"><button>${esc(p.when)}</button></td><td class="r">${st(p).std.toFixed(1)}</td><td class="r">${f1(st(p).avg)}</td><td class="r">${st(p).abs.toFixed(1)}</td><td class="r">${res(p)}</td></tr>`).join("");
+}
+const pick=e=>{const r=e.target.closest("[data-i]");if(r){go(+r.dataset.i);return true}};
+$("rows").addEventListener("click",e=>{if(pick(e))$("find").close()});
+for(const id of["past","trend"])$(id).addEventListener("click",pick);
+$("prev").onclick=()=>go(cur-1);$("next").onclick=()=>go(cur+1);
+$("open").onclick=()=>{list();$("find").showModal();$("q").focus();const r=document.querySelector("#rows [aria-current]");if(r)r.scrollIntoView({block:"center"})};
+$("close").onclick=()=>$("find").close();$("find").addEventListener("click",e=>{if(e.target===$("find"))$("find").close()});
+for(const id of["q","fm","fd","fl","fp","so"])$(id).addEventListener("input",list);
+addEventListener("keydown",e=>{if($("find").open||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")go(cur-1);else if(e.key==="ArrowRight")go(cur+1);else return;e.preventDefault()});
+addEventListener("resize",()=>{if(R.plays.length)same()});
 addEventListener("resize",draw);
 const G=["100%","90%","80%","70%","60%","50%","40%","30%","20%","10%","1%","BREAK"],P=[1,.9,.8,.7,.6,.5,.4,.3,.2,.1,0,0];
 window.dmResult=songs=>{
@@ -131,8 +204,11 @@ window.dmResult=songs=>{
       rate:full&&n?100*g.reduce((a,c,i)=>a+c*P[i],0)/n:null,
       counts:full?g.map((c,i)=>["MAX "+G[i],c.toLocaleString()]).filter((r,i)=>g[i]||i===0||i===11).map(r=>[r[0].replace("MAX BREAK","BREAK"),r[1]]):g?[["MAX 100%",g[0]],["MAX 1~90%",g[1]],["BREAK",g[2]]]:[]}})};
   const j=R.plays.findIndex(p=>p.id===keep);if(follow||j<0){cur=Math.max(0,R.plays.length-1);judge="same"}else cur=j;
-  const s=$("play");s.hidden=R.plays.length<2;s.replaceChildren(...R.plays.map((p,i)=>new Option(`${p.when} ${label(p)}`,i)));s.value=cur;render()};
-function poll(){const s=document.createElement("script");s.src="latest.js?"+Date.now();s.onload=s.onerror=()=>s.remove();document.head.append(s)}
+  render();if($("find").open)list()};
+let ver=null;
+function load(f,ok,no){const s=document.createElement("script");s.src=f+"?"+Date.now();s.onload=()=>{s.remove();ok&&ok()};s.onerror=()=>{s.remove();no&&no()};document.head.append(s)}
+window.dmVer=v=>{if(v!==ver)load("latest.js",()=>{ver=v})};
+function poll(){load("ver.js",null,()=>load("latest.js"))}
 render();poll();setInterval(poll,2000);
 </script>
 </body>

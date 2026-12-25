@@ -362,10 +362,10 @@ class Session:
         return rec
 
     def _add_rec(self, rec):
-        """곡 기록을 목록에 넣고(최근 120곡) 저장, 영점 추천 다시 계산"""
+        """곡 기록을 목록에 넣고(정한 곡 수까지) 저장, 영점 추천 다시 계산"""
+        from .config import keep_songs
         self.results.append(rec)
-        if len(self.results) > 120:
-            self.results = self.results[-120:]
+        self.results = self.results[-keep_songs(self.cfg):]
         save_results_later(self.results)
         self.update_zero()
         self._publish()
@@ -373,7 +373,7 @@ class Session:
     def _publish(self):
         try:                                      # 판정 결과창 (추가): 여기서 오류가 나도 측정·저장은 그대로
             from . import qwil
-            qwil.publish(self.results)
+            qwil.publish_later(self.results)
         except Exception:
             log_error("결과창")
 

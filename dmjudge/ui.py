@@ -1231,6 +1231,14 @@ class App(GraphDraw):
         f.pack(fill="x")
         f.add(self._btn(f, "방금 친 곡", self.on_replay, bold=True), 0, 6)
         f.add(self._btn(f, "저장한 기록에서 고르기", self.on_replay_file), 0, 6)
+        b = self._card(t, "판정 결과창", "STD · AVG와 노트별 오차를 브라우저로 봐요. 정한 곡 수를 넘으면 오래된 곡부터 지워요.")
+        self._btn(b, "결과창 열기", self.on_qwil, primary=True).pack(anchor="w", pady=(0, 6))
+        r = self._row(b, "기록을 남길 곡 수")
+        self.var_keep = tk.StringVar(value="%d곡" % C.keep_songs(self.cfg))
+        cb = ttk.Combobox(r, textvariable=self.var_keep, values=["%d곡" % k for k in C.KEEP_CHOICES], state="readonly", width=8,
+                          font=(FONT, 9))
+        cb.pack(side="left")
+        cb.bind("<<ComboboxSelected>>", lambda e: self.on_keep())
         b = self._card(t, "기록 저장", "켜 두면 곡이 끝날 때마다 결과 화면 사진과 친 기록을 곡 이름으로 저장해요.")
         self.var_rec = tk.IntVar(value=1 if self.cfg.get("record_save") else 0)
         f = WrapFrame(b, bg=pal.CARD)
@@ -1669,6 +1677,24 @@ class App(GraphDraw):
         if self.cfg["record_save"]:
             from . import record
             self.set_status(msg="기록 저장 켜짐: 곡이 끝나 결과 화면을 읽으면 '%s'에 자동 저장해요." % record.record_dir(self.cfg))
+
+    def on_keep(self):
+        """(추가) 판정 기록을 남길 곡 수. 줄여서 지워질 곡이 있으면 먼저 물어봄"""
+        k, rs = int(self.var_keep.get().rstrip("곡")), self.ses.results
+        over = len(rs) - k
+        if over > 0 and not messagebox.askyesno("기록을 남길 곡 수", "지금 %d곡이 있어서 오래된 %d곡이 지워져요. 되돌릴 수 없어요.\n지울까요?"
+                                                % (len(rs), over), default="no", parent=self.root):
+            self.var_keep.set("%d곡" % C.keep_songs(self.cfg))
+            return
+        self.cfg["keep_songs"] = k
+        self.ctrl.save_cfg()
+        if over > 0:
+            from .session import save_results_later
+            self.ses.results = rs[-k:]
+            save_results_later(self.ses.results)
+            self.ses.update_zero()
+            self.ses._publish()
+        self.set_status(msg="판정 기록을 최근 %d곡까지 남겨요." % k)
 
     def on_record_dir(self):
         from . import record

@@ -1,17 +1,20 @@
 """판정 결과창 (수정판에서 추가한 기능, 원본 DmJudge에는 없음)
 
-곡이 끝나면 그 곡의 노트별 오차를 result_view/latest.js 로 쓴다. result_view/index.html 을 브라우저에 한 번 열어 두면
-2초마다 이 파일을 다시 읽어 새 곡으로 바뀐다. 창을 앞으로 띄우지 않으므로 게임 포커스를 뺏지 않는다.
+곡이 끝나면 남긴 곡들의 노트별 오차를 result_view/latest.js 로 쓴다. result_view/index.html 을 브라우저에 한 번 열어 두면
+2초마다 작은 ver.js 만 확인하고, 바뀌었을 때만 latest.js 를 다시 읽는다 (1000곡이면 18MB쯤이라 치는 중에 부담이 되지 않게). 창을 앞으로 띄우지 않으므로 게임 포커스를 뺏지 않는다.
 """
 from __future__ import annotations
 
 import json
 import os
 import shutil
+import threading
+import time
 
 from .config import app_dir
 
-KEEP = 30
+_LOCK, _ASK = threading.Lock(), [0]
+_DONE = {}                    # 곡 시각 → (바뀌었는지 볼 값, 만들어 둔 글). 곡이 끝날 때마다 전부 다시 계산하지 않게
 
 
 def folder():
@@ -67,17 +70,54 @@ def song(rec):
             "game": rec.get("game"), "score": rec.get("score"), "t": tn, "ms": ms}
 
 
+def _text(rec):
+    k = rec.get("ts") or rec.get("when")
+    sig = json.dumps([rec.get(x) for x in ("title", "diff", "lv", "game", "score", "calib", "judge", "win", "gmode", "mode")] + [len(rec["e0"])])
+    if _DONE.get(k, ("",))[0] != sig:
+        _DONE[k] = (sig, json.dumps(song(rec), ensure_ascii=False, separators=(",", ":")))
+    return _DONE[k][1]
+
+
+def _put(p, text):
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(p + ".tmp", p)
+
+
+def publish_later(results):
+    """곡이 끝났을 때: 창이 멈칫하지 않게 따로 씀. 밀리면 가장 새것만 쓴다"""
+    _ASK[0] += 1
+    n, rs = _ASK[0], list(results)
+
+    def work():
+        with _LOCK:
+            if n == _ASK[0]:
+                try:
+                    _write(rs)
+                except Exception:
+                    from .config import log_error
+                    log_error("결과창")
+    threading.Thread(target=work).start()
+
+
 def publish(results):
-    """최근 곡들을 결과창 파일로 씀"""
+    """남긴 곡들을 결과창 파일로 바로 씀. 반환: index.html 경로"""
+    with _LOCK:
+        _ASK[0] += 1
+        return _write(list(results))
+
+
+def _write(results):
+    if len(_DONE) > len(results) + 50:                   # 지운 곡의 글은 버림
+        live = {r.get("ts") or r.get("when") for r in results}
+        for k in [k for k in _DONE if k not in live]:
+            del _DONE[k]
     d = folder()
     os.makedirs(d, exist_ok=True)
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "qwil.html")
     shutil.copyfile(src, os.path.join(d, "index.html"))
-    songs = [song(r) for r in results[-KEEP:] if r.get("e0")]
-    p = os.path.join(d, "latest.js")
-    with open(p + ".tmp", "w", encoding="utf-8") as f:
-        f.write("dmResult(" + json.dumps(songs, ensure_ascii=False) + ");\n")
-    os.replace(p + ".tmp", p)
+    _put(os.path.join(d, "latest.js"), "dmResult([" + ",".join([_text(r) for r in results if r.get("e0")]) + "]);\n")
+    _put(os.path.join(d, "ver.js"), 'dmVer("%d");\n' % time.time_ns())          # 자료를 다 쓴 뒤에 알림
     return os.path.join(d, "index.html")
 
 

@@ -76,6 +76,7 @@ DEFAULTS = {
     "chatter_ms": 25,
     "diag_8b": False,            # [진단용 화면 저장]: 인디케이터가 잘못 본 것 같은 순간의 기어 화면을 dumps 폴더에 저장 (기본 꺼짐)
     "record_save": False,        # [기록 저장]: 곡이 끝나면 결과 화면 PNG + 그 곡 _raw.csv를 자동 저장
+    "keep_songs": 120,           # 판정 기록(results.json·결과창)을 몇 곡까지 남길지. 넘으면 오래된 곡부터 지움 (최대 1000)
     "record_dir": "",            # 비우면 프로그램 폴더의 '기록' 폴더
     "measure": "eye",            # eye(눈판정) / ear(귀판정)
     "focus_only": True,          # 게임 창(DJMAX RESPECT V) 또는 분석기 창이 맨 앞일 때만 키 기록
@@ -90,6 +91,17 @@ DEFAULTS = {
         "style_v": 2,
     },
 }
+
+
+KEEP_CHOICES = (50, 120, 200, 300, 500, 1000)
+
+
+def keep_songs(cfg):
+    """판정 기록을 남길 곡 수 (30~1000). 값이 이상하면 기본 120"""
+    try:
+        return max(30, min(1000, int(cfg.get("keep_songs", 120))))
+    except (TypeError, ValueError):
+        return 120
 
 
 GEAR_POS = ("왼쪽", "가운데", "오른쪽")
