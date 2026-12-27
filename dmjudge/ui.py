@@ -1161,7 +1161,7 @@ class App(GraphDraw):
         gb.pack(side="bottom", fill="x", padx=4, pady=(2, 6))
         self._btn(gb, "기록 불러오기", self.on_load).pack(side="left", padx=(2, 4))
         self._btn(gb, "CSV 저장", self.on_csv).pack(side="left")
-        gsel = tk.Frame(t_graph, bg=pal.BG)
+        gsel = self._graphrow = tk.Frame(t_graph, bg=pal.BG)
         gsel.pack(fill="x", padx=6, pady=(10, 2))
         self.graph_names = GRAPH_NAMES
         gsv = self.cfg.get("graph", self.graph_names[0])
@@ -1359,7 +1359,7 @@ class App(GraphDraw):
 
     # ===== 탭: 오답노트·기록
     def _build_rec(self, t):
-        b = self._card(t, "오답노트", "친 곡에서 어디서 밀리고 당겼는지 박자·패턴별로 짚어줘요.")
+        b = self._coachcard = self._card(t, "오답노트", "친 곡에서 어디서 밀리고 당겼는지 박자·패턴별로 짚어줘요.")
         f = WrapFrame(b, bg=pal.CARD)
         f.pack(fill="x")
         k = self._btn(f, "오답노트 열기", None, primary=True)              # 눈에 띄라고 두는 표시: 안 눌림. 여는 것은 옆의 목록으로
@@ -1367,14 +1367,14 @@ class App(GraphDraw):
         f.add(k, 0, 6)
         self.cb_coach = self._song_box(f, self._show_coach)
         f.add(self.cb_coach, 0, 6)
-        b = self._card(t, "리플레이", "복원한 채보 위에 내가 누른 키를 겹쳐서 게임처럼 다시 봐요.")
+        b = self._replaycard = self._card(t, "리플레이", "복원한 채보 위에 내가 누른 키를 겹쳐서 게임처럼 다시 봐요.")
         f = WrapFrame(b, bg=pal.CARD)
         f.pack(fill="x")
         f.add(self._btn(f, "방금 친 곡", self.on_replay, bold=True), 0, 6)
         f.add(self._btn(f, "저장한 기록에서 고르기", self.on_replay_file), 0, 6)
         self.cb_songs = self._song_box(f, self._show_replay)
         f.add(self.cb_songs, 0, 6)
-        b = self._card(t, "기록 저장", "켜 두면 곡이 끝날 때마다 결과 화면 사진과 친 기록을 곡 이름으로 저장해요.")
+        b = self._savecard = self._card(t, "기록 저장", "켜 두면 곡이 끝날 때마다 결과 화면 사진과 친 기록을 곡 이름으로 저장해요.")
         self.var_rec = tk.IntVar(value=1 if self.cfg.get("record_save") else 0)
         f = WrapFrame(b, bg=pal.CARD)
         f.pack(fill="x")
@@ -1388,7 +1388,7 @@ class App(GraphDraw):
     SET_PAGES = ("화면·키", "인디케이터", "창·기록", "색")
 
     def _build_set(self, t):
-        seg = tk.Frame(t, bg=pal.CARD, highlightthickness=1, highlightbackground=pal.LINE)
+        seg = self._setrow = tk.Frame(t, bg=pal.CARD, highlightthickness=1, highlightbackground=pal.LINE)
         seg.pack(anchor="w", padx=2, pady=(2, 4))
         look.round_card(seg, pal.BG, 8)
         self._subs, self._sub = {}, None
@@ -2401,7 +2401,7 @@ class App(GraphDraw):
                  "주의: 비교 기준은 게임의 100% 범위(노멀 ±41.67 / 하드 ±20.83)예요. 인디케이터의 FAST/SLOW는 "
                  "내가 정한 FAST/SLOW 범위 기준이라, 그 범위가 더 좁으면 게임 100%여도 FAST로 뜨는 게 정상이에요. "
                  "얼마나 바꿀지는 한 노트로는 몰라요 (위 예라면 적어도 +1.3 ms). 정확한 값은 [영점 조절하기]로.\n\n"
-                 "빨리 맞추려면: 게임 FAST/SLOW 표시를 켜고 노트가 적은 쉬운 곡을 두 판 치세요. 한 판은 일부러 빠르게(FAST와 90%가 많이), "
+                 "빨리 맞추려면: 게임 FAST/SLOW 표시를 켜고 SC 5 이하나 MX 12 이하 곡을 두 판 치세요. 한 판은 일부러 빠르게(FAST와 90%가 많이), "
                  "한 판은 일부러 늦게(SLOW와 90%가 많이) 치면 돼요. 판정 종류와 판정 타이밍은 게임과 디맥냥이에 똑같이 넣어야 해요. "
                  "끝나면 [초기화]를 눌러야 판정 타이밍 추천에 안 섞여요.\n\n"
                  "모니터·주사율·해상도·창 모드를 바꾸면 다시 맞춰 주세요. 배속이나 버튼, 키보드를 바꾼 것은 괜찮아요.")

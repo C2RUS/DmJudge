@@ -44,8 +44,12 @@ STOPS = {"values": (("judge", "게임에서 쓰는 판정을 여기서 눌러 �
          "zero": (("zero", "방금 맞춘 영점이에요. 모니터나 해상도를 바꾸면 [영점 조절하기]로 다시 맞춰요."),),
          "mine": (("auto", "방금 쓴 자동 중점은 여기 있어요. 치는 자리가 바뀐 것 같으면 다시 켜서 재 봐요."),
                   ("rec", "추천은 곡이 끝날 때마다 여기에도 나와요.")),
-         "done": (("note", None),)}
+         "done": (("t_graph", "이번 곡을 그래프로 보는 곳이에요. 보고 싶은 그래프는 위 칸에서 골라요."),
+                  ("t_coach", "저장된 곡을 여기서 고르면 어디서 밀리고 당겼는지, 어떻게 고칠지 알려줘요."),
+                  ("t_rec", "친 곡을 게임처럼 다시 봐요. 아래 [자동으로 저장]을 켜 두면 곡마다 기록이 쌓여요."),
+                  ("t_set", "나머지는 모두 [설정]에 있어요. 기어·키·스킨은 [화면·키], 표시 모양은 [인디케이터]에서 바꿔요."))}
 EASY = "AURORA 4B NORMAL"           # 노트가 드문드문하고 게임에 기본으로 든 곡 (172노트)
+ZERO_SONG = "SC 5 이하나 MX 12 이하"      # 영점용: 일부러 어긋나게 칠 여유가 있으면서 노트도 넉넉한 곡
 GRAPH_BEST = "곡 흐름 + 패턴 분류 + 밀도"
 
 
@@ -273,6 +277,10 @@ class Tutorial:
         self.shown.update(k for k, _ in new)
         p = {x["key"]: x for x in places(self.app)}
         p["rec"] = dict(p["timing"], name="추천 판정 타이밍", w=self.app._reccard.card)
+        a = self.app                             # 마지막에 한 번씩 보여 줄 탭들 (to: 여기 아래 끝까지 밝게)
+        for k, name, page, w, to in (("t_graph", "그래프", "그래프", a._graphrow, a.cv), ("t_coach", "오답노트", "오답노트·기록", a._coachcard.card, None),
+                                     ("t_rec", "리플레이와 기록", "오답노트·기록", a._replaycard.card, a._savecard.card), ("t_set", "설정", "설정", a._setrow, None)):
+            p[k] = dict(key=k, name=name, page=page, w=w, to=to)
         return [dict(p[k], say=t or p[k]["say"]) for k, t in new]
 
     def back(self):
@@ -1147,7 +1155,7 @@ class Tutorial:
             a._spin(r, a.var_judge, -150, 150, 1, "%.0f", a.on_settings).pack(side="left")
             self.check_line(c, "z_kind", "판정 종류 확인")
             self.check_line(c, "z_fs", "FAST/SLOW 표시")
-            c = self.card("② 두 판 치기", "노트가 적은 쉬운 곡으로 쳐요 (추천: %s). 판마다 결과 화면의 숫자가 다 올라갈 때까지 봐 주세요." % EASY)
+            c = self.card("② 두 판 치기", "편하게 칠 수 있는 곡으로 쳐요 (추천: %s). 판마다 결과 화면의 숫자가 다 올라갈 때까지 봐 주세요." % ZERO_SONG)
             self.check_line(c, "z_f", "한 판은 빠르게")
             self.check_line(c, "z_s", "한 판은 늦게")
         else:
@@ -1687,6 +1695,9 @@ class Tour:
         r, w, P = self.app.root, self.items[self.i]["w"], self.PAD
         X0, Y0, RW, RH = r.winfo_rootx(), r.winfo_rooty(), r.winfo_width(), r.winfo_height()
         x, y, W, H = w.winfo_rootx() - X0, w.winfo_rooty() - Y0, w.winfo_width(), w.winfo_height()
+        to = self.items[self.i].get("to")
+        if to is not None:
+            H = max(H, to.winfo_rooty() - Y0 + to.winfo_height() - y)
         x0, y0, x1, y1 = max(0, x - P), max(0, y - P), min(RW, x + W + P), min(RH, y + H + P)      # 창 밖으로 안 나가게
         bw = min(440, RW - 24)
         self.box.geometry("%dx%d" % (bw, max(1, self.box.winfo_height())))
@@ -1727,6 +1738,8 @@ class Tour:
     def next(self):
         self.i += 1
         if self.i >= len(self.items):
+            if self.items[-1]["key"] == "t_set":                     # 탭 구경이 끝나면 처음 화면으로
+                self.app.go_page("판정선")
             return self.close()
         self.show()
 
