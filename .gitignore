@@ -5,6 +5,7 @@ dist/
 
 # 파이썬 캐시·설치 공간
 .venv/
+runtime/
 __pycache__/
 *.pyc
 

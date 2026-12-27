@@ -43,12 +43,15 @@ function Find-Py {
 Say '=============================================' 'Cyan'
 Say '   디맥 판정 분석기 (DmJudge) 설치' 'Cyan'
 Say '=============================================' 'Cyan'
-Say '처음 한 번은 5~10분쯤 걸려요. 창을 끄지 말고 기다려 주세요.'
+if (-not (Test-Path -LiteralPath (Join-Path $root 'runtime\pythonw.exe'))) { Say '처음 한 번은 5~10분쯤 걸려요. 창을 끄지 말고 기다려 주세요.' }
 Say ''
 
 # ---------------------------------------------------------------- 1. 파이썬
 $venvPy = Join-Path $root '.venv\Scripts\python.exe'
 $venvPyw = Join-Path $root '.venv\Scripts\pythonw.exe'
+# 파이썬이 같이 든 압축판(runtime 폴더)이면 받을 것이 없음: 바로가기만 만듦
+$ready = Test-Path -LiteralPath (Join-Path $root 'runtime\pythonw.exe')
+if ($ready) { $venvPy = Join-Path $root 'runtime\python.exe'; $venvPyw = Join-Path $root 'runtime\pythonw.exe' }
 if (-not (Test-Path -LiteralPath $venvPy)) {
     Say '[1/4] 파이썬 찾는 중...' 'Cyan'
     $py = Find-Py
@@ -79,10 +82,12 @@ if (-not (Test-Path -LiteralPath $venvPy)) {
 }
 
 # ---------------------------------------------------------------- 3. 부품
-Say '[3/4] 필요한 부품 받는 중... (처음엔 몇 분 걸려요)' 'Cyan'
-& $venvPy -m pip install --disable-pip-version-check --upgrade pip
-& $venvPy -m pip install --disable-pip-version-check -r requirements.txt
-if ($LASTEXITCODE -ne 0) { Fail '부품을 받지 못했어요. 인터넷 연결을 확인하고 INSTALL.bat 을 다시 실행해 주세요.' }
+if ($ready) { Say '[3/4] 부품: 이미 들어 있어요' 'Green' } else { Say '[3/4] 필요한 부품 받는 중... (처음엔 몇 분 걸려요)' 'Cyan' }
+if (-not $ready) {
+    & $venvPy -m pip install --disable-pip-version-check --upgrade pip
+    & $venvPy -m pip install --disable-pip-version-check -r requirements.txt
+}
+if (-not $ready -and $LASTEXITCODE -ne 0) { Fail '부품을 받지 못했어요. 인터넷 연결을 확인하고 INSTALL.bat 을 다시 실행해 주세요.' }
 & $venvPy -c 'import numpy, cv2, dxcam, PIL' 2>$null
 if ($LASTEXITCODE -ne 0) { Fail '부품은 받았는데 불러오지 못했어요.' }
 Say '      부품 준비 완료' 'Green'

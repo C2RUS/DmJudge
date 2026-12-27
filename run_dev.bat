@@ -1,10 +1,29 @@
 @echo off
-rem Run with a console window to see error messages
+rem 오류 메시지를 보면서 실행
+chcp 65001 >nul
 cd /d "%~dp0"
-if not exist ".venv\Scripts\python.exe" (
-  echo DmJudge is not installed yet. Double-click INSTALL.bat first.
+if not exist "%~dp0main.py" goto unzip
+if exist "runtime\python.exe" (
+  "runtime\python.exe" "main.py"
   pause
-  exit /b 1
+  exit /b 0
 )
-".venv\Scripts\python.exe" main.py
+if not exist ".venv\Scripts\python.exe" goto none
+".venv\Scripts\python.exe" "main.py"
 pause
+exit /b 0
+
+:unzip
+echo.
+echo  압축을 먼저 풀어 주세요.
+echo  zip 파일을 오른쪽 클릭하고 [압축 풀기]를 누른 다음, 풀린 폴더에서 다시 켜 주세요.
+echo.
+pause
+exit /b 1
+
+:none
+echo.
+echo  아직 설치하지 않았어요. INSTALL.bat 을 먼저 더블클릭해 주세요.
+echo.
+pause
+exit /b 1

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/rne123/DmJudge/archive/refs/heads/main.zip">⬇️ 다운로드 (DmJudge.zip)</a></b>
+  <b><a href="https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip">⬇️ 다운로드 (DmJudge.zip)</a></b>
   &nbsp;·&nbsp; <a href="#빠른-시작">빠른 시작</a>
   &nbsp;·&nbsp; <a href="#핵심-기능">핵심 기능</a>
   &nbsp;·&nbsp; <a href="#안전한가요">안전한가요?</a>
@@ -332,11 +332,11 @@
 
 ## 빠른 시작
 
-| 1. 설치 | 2. 튜토리얼 | 3. 플레이 |
+| 1. 받아서 켜기 | 2. 튜토리얼 | 3. 플레이 |
 |---|---|---|
-| **[다운로드](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)** → 압축 풀기 → **`INSTALL.bat`** 더블클릭 (5~10분) | 디맥을 **보더리스 창** 으로 켜고, 분석기의 **[튜토리얼 보기]** 를 눌러 차례로 따라 하기 | 평소처럼 치면 끝. 곡이 끝나면 분석이 나와요 |
+| **[다운로드](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** → 압축 풀기 → **`START.bat`** 더블클릭 | 디맥을 **보더리스 창** 으로 켜고, 분석기의 **[튜토리얼 보기]** 를 눌러 차례로 따라 하기 | 평소처럼 치면 끝. 곡이 끝나면 분석이 나와요 |
 
-다음부터는 바탕화면의 **`DmJudge`** 를 더블클릭하면 돼요.
+설치할 것이 없어요. 다음부터도 **`START.bat`** 만 더블클릭하면 돼요.
 
 <table>
 <tr>
@@ -358,10 +358,24 @@
 </table>
 
 <details>
-<summary><b>자세히 보기 — 설치</b></summary>
+<summary><b>자세히 보기 — 받아서 켜기</b></summary>
 <br>
 
-1. **[여기를 눌러 다운로드](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)**
+1. **[여기를 눌러 다운로드](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** (약 63MB. 파이썬과 필요한 부품이 같이 들어 있어요)
+2. 받은 zip 파일을 오른쪽 클릭 → **압축 풀기** → 원하는 곳(예: 바탕화면)에 풀기
+3. 풀린 폴더 안의 **`START.bat`** 더블클릭 → 분석기가 켜져요.
+   - 파란 창 "Windows의 PC 보호"가 뜨면 → **추가 정보** → **실행**
+4. 바탕화면 바로가기를 만들고 싶으면 **`INSTALL.bat`** 을 한 번 더블클릭하세요.
+
+</details>
+
+<details>
+<summary><b>다른 방법 — 작은 파일로 받아 직접 설치하기</b></summary>
+<br>
+
+파이썬과 부품을 공식 사이트에서 직접 받아 설치하는 방법이에요. 기능은 똑같아요.
+
+1. **[소스 파일 다운로드](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)**
 2. 받은 zip 파일을 오른쪽 클릭 → **압축 풀기** → 원하는 곳(예: 바탕화면)에 풀기
 3. 풀린 폴더 안의 **`INSTALL.bat`** 더블클릭
    - 파란 창 "Windows의 PC 보호"가 뜨면 → **추가 정보** → **실행**
@@ -432,6 +446,7 @@
 - 곡 이름을 읽을 때만 Windows에 들어 있는 글자 인식 기능을 **PowerShell** 로 잠깐 불러요. 결과 화면 사진 조각을 내 PC 안에서 읽을 뿐이고, 인터넷으로 보내지 않아요. (**기록 저장** 을 켰을 때만)
 - **리플레이 창** 이 게임 기어 자리를 가리는 동안에는, 리플레이 속 노트를 진짜 노트로 잘못 세지 않게 그 창만 화면 캡처에서 빼요. 그래서 그동안은 녹화에도 안 보일 수 있어요.
 - `INSTALL.bat` 은 이 폴더의 `install.ps1` 을 실행할 뿐이에요. 하는 일: 파이썬이 없으면 공식 패키지 관리자(winget)로 설치 → 이 폴더 안 `.venv` 에 부품 설치 → 바탕화면 바로가기. 메모장으로 열어 직접 확인할 수 있어요.
+- 바로 켜는 압축 파일의 `runtime` 폴더에는 python.org의 공식 파이썬과 공개 부품(numpy, opencv-python, dxcam, comtypes, pillow)이 들어 있어요. 프로그램 코드는 이 저장소와 똑같아요.
 
 </details>
 
@@ -468,9 +483,9 @@
 <summary><b>자세히 보기 — 종이 없는 버전(v0.7.0까지)이거나 자동 업데이트가 안 될 때</b></summary>
 <br>
 
-1. **[다운로드 링크](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)** 로 새로 받기
+1. **[다운로드 링크](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** 로 새로 받기
 2. 압축을 푼 파일을 **원래 폴더에 덮어쓰기** (설정·기록은 그대로 남아요)
-3. **`INSTALL.bat`** 한 번 더 더블클릭 (이번엔 금방 끝나요)
+3. **`START.bat`** 더블클릭
 
 </details>
 
@@ -687,7 +702,7 @@
 <summary><b>개발자용</b></summary>
 <br>
 
-- 소스 그대로 실행됩니다(별도 빌드 없음). `INSTALL.bat` → `install.ps1` 이 폴더 안에 `.venv`(Python 3.10 이상)를 만들고 `requirements.txt`를 설치한 뒤, `.venv\Scripts\pythonw.exe main.py` 바로가기를 만듭니다.
+- 소스 그대로 실행됩니다(별도 빌드 없음). 릴리스의 압축 파일은 같은 소스에 파이썬 3.13과 부품을 `runtime` 폴더로 더한 것입니다. `INSTALL.bat` → `install.ps1` 이 폴더 안에 `.venv`(Python 3.10 이상)를 만들고 `requirements.txt`를 설치한 뒤, `.venv\Scripts\pythonw.exe main.py` 바로가기를 만듭니다.
 - 오류 메시지를 보면서 실행: **`run_dev.bat`** (검은 창). 바로가기로 실행하다 오류가 나면 폴더에 `error_log.txt` 가 남습니다.
 - 바로가기 없이 실행: **`START.bat`**
 - 사용 라이브러리: numpy, opencv-python, dxcam, pillow
