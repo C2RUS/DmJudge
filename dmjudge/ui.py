@@ -532,6 +532,7 @@ class GraphDraw:
 class App(GraphDraw):
     def __init__(self, root, cfg, session, ctrl):
         """ctrl: start_capture(), stop_capture(), calibrate(), preview(), save_cfg()"""
+        self.deleted = []                    # (추가) 지운 기록 묶음들 (되돌리기용)
         self.root, self.cfg, self.ses, self.ctrl = root, cfg, session, ctrl
         self.bind_req = None
         self.tut = None                # 튜토리얼 화면 (떠 있을 때만)
@@ -2326,6 +2327,41 @@ class App(GraphDraw):
         """방금 끝난 곡의 오답노트 (곡이 끝난 뒤 계산 — 플레이 중 부하 없음)"""
         CoachWindow(self)
 
+    # (추가) 기록 지우기: 지우기 창과 결과창(브라우저)이 같이 씀
+    def drop_records(self, gone):
+        ids = {id(r) for r in gone}
+        self.deleted.append(gone)
+        self._set_records([r for r in self.ses.results if id(r) not in ids])
+
+    def undo_records(self):
+        back = self.deleted.pop() if self.deleted else []
+        if back:
+            self._set_records(sorted(self.ses.results + back, key=lambda r: float(r.get("ts") or 0.0)))
+        return back
+
+    def _set_records(self, rs):
+        from .session import save_results_later
+        self.ses.results = rs
+        save_results_later(rs)
+        self.ses.update_zero()
+        self.ses._publish()
+
+    def on_view_ask(self, ask):
+        """결과창에서 누른 삭제·되돌리기 (qwil.serve가 메인 스레드에서 부름)"""
+        key = lambda r: r.get("ts") or r.get("when")
+        rs = []
+        if ask.get("do") == "del":
+            rs = [r for r in self.ses.results if key(r) == ask.get("id")]
+            if len(rs) != 1:                          # 없거나, 시각이 같은 판이 둘이면 엉뚱한 판을 지우지 않게 그만둠
+                return {"n": 0}
+            self.drop_records(rs)
+        elif ask.get("do") == "undo":
+            rs = self.undo_records()
+        dlg = getattr(self, "del_dlg", None)
+        if rs and dlg is not None and dlg.top.winfo_exists():
+            dlg._show()
+        return {"n": len(rs), "ids": [key(r) for r in rs]}
+
     def on_qwil(self):
         """판정 결과창을 브라우저로 (추가). 한 번 열어 두면 곡이 끝날 때마다 저절로 바뀜"""
         from . import qwil
@@ -2990,13 +3026,24 @@ class GameCalibDialog:
         self._show("보정을 해제했어요.")
 
 
+def no_capture(top):
+    """(추가) 이 창을 화면 캡처에 안 찍히게 함: 게임 결과 화면을 덮고 있어도 분석기는 그 아래 게임을 읽음 (Windows 10 2004부터)"""
+    try:
+        import ctypes
+        from ctypes import wintypes as wt
+        f = ctypes.WinDLL("user32").SetWindowDisplayAffinity
+        f.argtypes = [wt.HWND, wt.DWORD]
+        return bool(f(int(top.wm_frame(), 16), 0x11))
+    except Exception:
+        return False
+
+
 class DeleteDialog:
     """(추가) 판정 기록에서 원하는 판만 골라 지움. 지운 판은 분석기를 끌 때까지 되돌릴 수 있음"""
 
     def __init__(self, app: App):
         self.app = app
-        if not hasattr(app, "deleted"):
-            app.deleted = []                          # 지운 묶음들 (되돌리기용)
+        app.del_dlg = self
         top = self.top = tk.Toplevel(app.root)
         top.title("판정 기록 지우기")
         top.configure(bg=pal.BG)
@@ -3022,10 +3069,16 @@ class DeleteDialog:
         self.lbl.pack(padx=12, pady=(2, 4), anchor="w")
         b = tk.Frame(top, bg=pal.BG)
         b.pack(padx=12, pady=(2, 12), anchor="w")
+        self.sure = None                              # 한 번 눌러 확인을 기다리는 판들
         for t, c in (("고른 기록 지우기", self.delete), ("곡 이름 없는 기록 고르기", self.pick_unnamed),
                      ("고른 것 풀기", lambda: tv.selection_set(())), ("방금 지운 것 되돌리기", self.undo), ("닫기", top.destroy)):
-            Btn(b, text=t, command=c, bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8).pack(side="left", padx=3)
+            x = Btn(b, text=t, command=c, bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8)
+            x.pack(side="left", padx=3)
+            if c == self.delete:
+                self.bdel = x
         self._show()
+        no_capture(top)
+        top.after(300, lambda: no_capture(top))       # 창이 다 뜬 뒤 한 번 더
 
     def _show(self, extra=""):
         from . import qwil
@@ -3048,6 +3101,8 @@ class DeleteDialog:
 
     def _count(self, extra=""):
         k = len(self.tv.selection())
+        self.sure = None                              # 고른 것이 바뀌면 확인부터 다시
+        self.bdel.configure(text="고른 기록 지우기")
         self.lbl.configure(text=extra or "%d판%s" % (len(self.recs), " 중 %d판 고름" % k if k else ""))
 
     def pick_unnamed(self):
@@ -3058,34 +3113,26 @@ class DeleteDialog:
         else:
             self._count("곡 이름 없는 기록이 없어요.")
 
-    def _apply(self, rs):
-        from .session import save_results_later
-        ses = self.app.ses
-        ses.results = rs
-        save_results_later(rs)
-        ses.update_zero()
-        ses._publish()
-
     def delete(self):
         ids = set(self.tv.selection())
         if not ids:
             self._count("먼저 지울 판을 골라 주세요.")
             return
-        if not messagebox.askyesno("판정 기록 지우기", "고른 %d판을 지울까요?\n분석기를 끄기 전까지는 되돌릴 수 있어요." % len(ids),
-                                   default="no", parent=self.top):
+        if self.sure != ids:                          # 확인 창을 따로 띄우면 결과 화면을 가려서 단추를 한 번 더 누르게 함
+            self.sure = ids
+            self.bdel.configure(text="정말 지우기 (%d판)" % len(ids))
+            self.lbl.configure(text="%d판을 지우려면 한 번 더 눌러 주세요. 분석기를 끄기 전까지는 되돌릴 수 있어요." % len(ids))
             return
         rs = self.app.ses.results
         gone = [r for r in rs if str(id(r)) in ids]
-        self.app.deleted.append(gone)
-        self._apply([r for r in rs if str(id(r)) not in ids])
+        self.app.drop_records(gone)
         self._show("%d판을 지웠어요. 남은 기록 %d판" % (len(gone), len(self.app.ses.results)))
 
     def undo(self):
         if not self.app.deleted:
             self._count("되돌릴 기록이 없어요.")
             return
-        back = self.app.deleted.pop()
-        self._apply(sorted(self.app.ses.results + back, key=lambda r: float(r.get("ts") or 0.0)))
+        back = self.app.undo_records()
         self._show("%d판을 되돌렸어요." % len(back))
 
 

@@ -44,6 +44,8 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#000
 .pick tr[aria-current]{background:#22303f}.pick .t{overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pick .t button{all:unset;cursor:pointer}.pick .t button:focus-visible{outline:2px solid var(--in);outline-offset:2px}
 #ft{table-layout:fixed;min-width:720px}[hidden]{display:none!important}
+.pick .x{border:0;background:none;color:var(--sub);padding:0 8px}.pick .x:hover{color:var(--out)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:#303030;padding:10px 16px;border-radius:8px;box-shadow:0 4px 20px #000a;z-index:9;white-space:nowrap}
 #trend{display:block;width:100%;height:170px;margin:6px 0 10px}#trend circle{cursor:pointer}#trend text{fill:var(--sub);font-size:12px}
 .past{max-height:260px;overflow:auto}
 .wide{grid-column:1/-1;overflow-x:auto}
@@ -61,6 +63,7 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
   <div><h1 id="file"></h1><div class="sub" id="meta"></div></div>
   <div class="ctl">
     <div class="nav" role="group" aria-label="판 고르기"><button id="prev" aria-label="이전 판" title="이전 판 (←)">‹</button><button id="open">기록 찾기</button><button id="next" aria-label="다음 판" title="다음 판 (→)">›</button><button id="unf" title="필터를 풀고 모든 판 보기" hidden>필터 해제</button></div>
+    <button id="del" title="보고 있는 판을 기록에서 지우기">이 기록 삭제</button>
     <div class="seg" id="seg" role="group" aria-label="채점 기준 판정">
       <button data-k="normal">노말</button><button data-k="hard">하드</button><button data-k="max">맥스</button>
     </div>
@@ -86,7 +89,7 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
     <h2>이 곡 기록</h2>
     <div class="sub" id="samesub"></div>
     <svg id="trend" role="img" aria-label="같은 곡을 친 판들의 STD 변화"></svg>
-    <div class="past"><table class="pick"><thead><tr><th>날짜</th><th class="r">STD</th><th class="r">AVG</th><th class="r">|AVG|</th><th class="r">결과</th></tr></thead><tbody id="past"></tbody></table></div>
+    <div class="past"><table class="pick"><thead><tr><th>날짜</th><th class="r">STD</th><th class="r">AVG</th><th class="r">|AVG|</th><th class="r">결과</th><th></th></tr></thead><tbody id="past"></tbody></table></div>
   </section>
 </div>
 <dialog id="find" aria-label="기록 찾기">
@@ -98,8 +101,9 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
     <button id="reset">초기화</button><button id="close">닫기</button>
   </div>
   <div class="sub" id="cnt" aria-live="polite"></div>
-  <div class="list"><table class="pick" id="ft"><colgroup><col style="width:120px"><col style="width:60px"><col><col style="width:80px"><col style="width:70px"><col style="width:70px"><col style="width:130px"></colgroup><thead><tr><th>날짜</th><th>버튼</th><th>곡</th><th>난이도</th><th class="r">STD</th><th class="r">AVG</th><th class="r">결과</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="list"><table class="pick" id="ft"><colgroup><col style="width:120px"><col style="width:60px"><col><col style="width:80px"><col style="width:70px"><col style="width:70px"><col style="width:130px"><col style="width:52px"></colgroup><thead><tr><th>날짜</th><th>버튼</th><th>곡</th><th>난이도</th><th class="r">STD</th><th class="r">AVG</th><th class="r">결과</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </dialog>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo">되돌리기</button></div>
 </main>
 <script>
 let R = {plays: []};
@@ -173,7 +177,7 @@ const filters=()=>[$("q").value.trim()&&`"${cut($("q").value.trim(),12)}"`,$("fm
 const byDate=()=>/new|old/.test($("so").value),seq=()=>{const a=found().map(x=>x[1]);return byDate()?a.sort((x,y)=>x-y):a};
 function near(step){const a=seq(),k=a.indexOf(cur);if(k>=0)return a[k+step];if(!byDate())return a[0];return step>0?a.find(i=>i>cur):a.filter(i=>i<cur).pop()}
 const step=n=>{const i=near(n);if(i!==undefined)go(i)};
-function nav(){const f=filters(),a=seq(),k=a.indexOf(cur);$("prev").disabled=near(-1)===undefined;$("next").disabled=near(1)===undefined;$("open").disabled=!R.plays.length;$("unf").hidden=!f.length;
+function nav(){const f=filters(),a=seq(),k=a.indexOf(cur);$("prev").disabled=near(-1)===undefined;$("next").disabled=near(1)===undefined;$("open").disabled=!R.plays.length;$("del").disabled=!a.length;$("unf").hidden=!f.length;
   $("open").textContent=R.plays.length?`${f.length?f.join(" · "):"기록 찾기"} (${a.length?(k<0?"-":k+1)+" / "+a.length:"기록 없음"})`:"기록 찾기"}
 // 필터가 걸렸는데 보던 판이 조건에 안 맞으면 목록 맨 위 판으로 바꿈
 function fit(){const f=found();if(filters().length&&f.length&&!f.some(x=>x[1]===cur)){cur=f[0][1];follow=cur===R.plays.length-1}render()}
@@ -185,7 +189,7 @@ function list(){
   opts($("fl"),"모든 레벨",u(p=>p.lv).sort((a,b)=>b-a),x=>"레벨 "+x+" 이상");
   const a=found();nav();$("ft").hidden=!a.length;$("reset").disabled=!filters().length;
   $("cnt").textContent=a.length?`${a.length.toLocaleString()}판${filters().length?" · 창을 닫으면 ←, → 로 이 기록들만 넘겨 볼 수 있습니다":""}`:"기록 없음 · 조건을 바꾸거나 [초기화]를 눌러 보세요.";
-  $("rows").innerHTML=a.map(([p,i])=>`<tr data-i="${i}"${i===cur?' aria-current="true"':""}><td>${esc(p.when)}</td><td>${esc(p.mode)}</td><td class="t" title="${esc(p.title||"")}"><button>${esc(p.title||p.gmode||"곡 이름 없음")}</button></td><td>${esc(dif(p))}</td><td class="r">${st(p).std.toFixed(1)}</td><td class="r">${f1(st(p).avg)}</td><td class="r">${res(p)}</td></tr>`).join("");
+  $("rows").innerHTML=a.map(([p,i])=>`<tr data-i="${i}"${i===cur?' aria-current="true"':""}><td>${esc(p.when)}</td><td>${esc(p.mode)}</td><td class="t" title="${esc(p.title||"")}"><button>${esc(p.title||p.gmode||"곡 이름 없음")}</button></td><td>${esc(dif(p))}</td><td class="r">${st(p).std.toFixed(1)}</td><td class="r">${f1(st(p).avg)}</td><td class="r">${res(p)}</td><td class="r"><button class="x" data-del="${i}" title="이 기록 삭제" aria-label="${esc(p.when)} 기록 삭제">✕</button></td></tr>`).join("");
 }
 function same(){
   const k=song(R.plays[cur]),a=k?R.plays.map((p,i)=>[p,i]).filter(([p])=>song(p)===k):[];
@@ -199,9 +203,29 @@ function same(){
     if(on||j===b)g+=`<text x="${X(j)}" y="${Y(v[j])-12}" text-anchor="middle" style="fill:var(--ink)">${v[j].toFixed(1)}</text>`});
   g+=`<text x="46" y="164">${esc(a[0][0].when)}</text><text x="${w-40}" y="164" text-anchor="end">${esc(a[a.length-1][0].when)}</text>`;
   $("trend").innerHTML=g;
-  $("past").innerHTML=a.slice().reverse().map(([p,i])=>`<tr data-i="${i}"${i===cur?' aria-current="true"':""}><td class="t"><button>${esc(p.when)}</button></td><td class="r">${st(p).std.toFixed(1)}</td><td class="r">${f1(st(p).avg)}</td><td class="r">${st(p).abs.toFixed(1)}</td><td class="r">${res(p)}</td></tr>`).join("");
+  $("past").innerHTML=a.slice().reverse().map(([p,i])=>`<tr data-i="${i}"${i===cur?' aria-current="true"':""}><td class="t"><button>${esc(p.when)}</button></td><td class="r">${st(p).std.toFixed(1)}</td><td class="r">${f1(st(p).avg)}</td><td class="r">${st(p).abs.toFixed(1)}</td><td class="r">${res(p)}</td><td class="r"><button class="x" data-del="${i}" title="이 기록 삭제" aria-label="${esc(p.when)} 기록 삭제">✕</button></td></tr>`).join("");
 }
-const pick=e=>{const r=e.target.closest("[data-i]");if(r){go(+r.dataset.i);return true}};
+// 삭제: 브라우저는 파일을 못 고치므로 켜져 있는 디맥냥이에게 부탁함 (주소는 ver.js로 받음)
+let addr="",want=null,busy=false,tt=0;
+function toast(m,undo){($("find").open?$("find"):document.body).append($("toast"));$("tmsg").textContent=m;$("undo").hidden=!undo;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,undo?12000:6000)}
+async function ask(o){
+  if(busy)return null;busy=true;
+  try{const r=await fetch(addr,{method:"POST",body:JSON.stringify(o),signal:AbortSignal.timeout(6000)});if(!r.ok)throw 0;return await r.json()}
+  catch(e){toast("디맥냥이와 연결되지 않았습니다. 디맥냥이를 켠 뒤 다시 눌러 주세요.");return null}
+  finally{busy=false}
+}
+async function del(i){
+  const p=R.plays[i];if(!p)return;
+  const r=await ask({do:"del",id:p.id});if(!r)return;
+  if(!r.n){toast("지우지 못했습니다. 디맥냥이의 [기록 골라 지우기]에서 지워 주세요.");return}
+  const now=R.plays[cur],n=near(1)??near(-1),to=now&&now.id===p.id?R.plays[n]:now;
+  R.plays=R.plays.filter(x=>x.id!==p.id);cur=Math.max(0,R.plays.indexOf(to));follow=cur>=R.plays.length-1;last=null;
+  fit();if($("find").open)list();
+  toast(`${cut(p.title||p.gmode||"곡 이름 없음",24)} (${p.when}) 기록을 지웠습니다.`,true)}
+$("del").onclick=()=>del(cur);
+$("undo").onclick=async()=>{const r=await ask({do:"undo"});if(!r)return;if(!r.n){toast("되돌릴 기록이 없습니다.");return}want=r.ids[0];last=null;toast("되돌렸습니다.");setTimeout(poll,300)};
+$("find").addEventListener("close",()=>document.body.append($("toast")));
+const pick=e=>{const x=e.target.closest("[data-del]");if(x){del(+x.dataset.del);return false}const r=e.target.closest("[data-i]");if(r){go(+r.dataset.i);return true}};
 $("rows").addEventListener("click",e=>{if(pick(e))$("find").close()});
 for(const id of["past","trend"])$(id).addEventListener("click",pick);
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);$("unf").onclick=$("reset").onclick=clear;
@@ -220,10 +244,11 @@ window.dmResult=songs=>{
       rate:full&&n?100*g.reduce((a,c,i)=>a+c*P[i],0)/n:null,
       counts:full?g.map((c,i)=>["MAX "+G[i],c.toLocaleString()]).filter((r,i)=>g[i]||i===0||i===11).map(r=>[r[0].replace("MAX BREAK","BREAK"),r[1]]):g?[["MAX 100%",g[0]],["MAX 1~90%",g[1]],["BREAK",g[2]]]:[]}})};
   const j=R.plays.findIndex(p=>p.id===keep);if(follow||j<0){cur=Math.max(0,R.plays.length-1)}else cur=j;
+  const b=want==null?-1:R.plays.findIndex(p=>p.id===want);if(b>=0){cur=b;want=null;follow=b===R.plays.length-1}
   fit();if($("find").open)list()};
 let ver=null;
 function load(f,ok,no){const s=document.createElement("script");s.src=f+"?"+Date.now();s.onload=()=>{s.remove();ok&&ok()};s.onerror=()=>{s.remove();no&&no()};document.head.append(s)}
-window.dmVer=v=>{if(v!==ver)load("latest.js",()=>{ver=v})};
+window.dmVer=(v,a)=>{addr=a||"";if(v!==ver)load("latest.js",()=>{ver=v})};
 function poll(){load("ver.js",null,()=>load("latest.js"))}
 render();poll();setInterval(poll,2000);
 </script>

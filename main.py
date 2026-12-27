@@ -301,6 +301,11 @@ def main():
     root.report_callback_exception = tk_error
     ctrl = Ctrl()
     app = App(root, cfg, ses, ctrl)
+    try:                                 # (추가) 결과창에서 바로 지우기
+        from dmjudge import qwil
+        qwil.serve(root, app.on_view_ask, ses.results)
+    except Exception:
+        log_error("결과창 연결")
     from dmjudge.edition import is_obs
     from dmjudge.obs_server import ObsIndicator
     overlay = None

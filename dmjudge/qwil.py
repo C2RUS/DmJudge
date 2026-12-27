@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import threading
 import time
@@ -14,6 +15,7 @@ import time
 from .config import app_dir
 
 _LOCK, _ASK = threading.Lock(), [0]
+_ADDR = [""]                 # 결과창이 삭제를 부탁할 주소 (serve가 채움)
 _DONE = {}                    # 곡 시각 → (바뀌었는지 볼 값, 만들어 둔 글). 곡이 끝날 때마다 전부 다시 계산하지 않게
 
 
@@ -117,8 +119,73 @@ def _write(results):
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "qwil.html")
     shutil.copyfile(src, os.path.join(d, "index.html"))
     _put(os.path.join(d, "latest.js"), "dmResult([" + ",".join([_text(r) for r in results if r.get("e0")]) + "]);\n")
-    _put(os.path.join(d, "ver.js"), 'dmVer("%d");\n' % time.time_ns())          # 자료를 다 쓴 뒤에 알림
+    _put(os.path.join(d, "ver.js"), 'dmVer("%d","%s");\n' % (time.time_ns(), _ADDR[0]))          # 자료를 다 쓴 뒤에 알림
     return os.path.join(d, "index.html")
+
+
+def serve(root, handle, results=None):
+    """결과창에서 누른 삭제·되돌리기를 받는 곳. 이 PC(127.0.0.1)에서만 열리고, 주소에 켤 때마다 바뀌는 비밀 글자가 들어 있어
+    다른 웹사이트는 부를 수 없다. handle(부탁)은 메인 스레드에서 부르고, 돌려준 dict를 결과창에 답한다"""
+    from collections import deque
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    path, asks = "/" + secrets.token_urlsafe(18), deque()
+
+    class H(BaseHTTPRequestHandler):
+        timeout = 5
+
+        def reply(self, code, body=None):
+            b = json.dumps(body or {}).encode()
+            self.send_response(code)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+        def do_OPTIONS(self):
+            self.reply(200 if self.path == path else 404)
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if self.path != path or not 0 < n < 10000:
+                return self.reply(404)
+            try:
+                ask = json.loads(self.rfile.read(n))
+            except ValueError:
+                return self.reply(400)
+            it = {"ask": ask, "ev": threading.Event(), "ans": None, "dead": False}
+            asks.append(it)
+            if not it["ev"].wait(4):
+                it["dead"] = True                        # 답을 못 준 부탁은 나중에 몰래 처리하지 않음
+                return self.reply(503)
+            self.reply(200, it["ans"])
+
+        def log_message(self, *a):
+            pass
+
+    def pump():
+        try:
+            while asks:
+                it = asks.popleft()
+                if not it["dead"]:
+                    try:
+                        it["ans"] = handle(it["ask"])
+                    except Exception:
+                        from .config import log_error
+                        log_error("결과창 부탁")
+                        it["ans"] = {"n": 0}
+                    it["ev"].set()
+        finally:
+            root.after(100, pump)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    _ADDR[0] = "http://127.0.0.1:%d%s" % (srv.server_address[1], path)
+    pump()
+    if results is not None and os.path.isdir(folder()):
+        publish_later(results)                           # 열어 둔 결과창에 새 주소를 알림
+    return srv
 
 
 def open_view(results):
