@@ -250,7 +250,9 @@ def identify(g, button, ocr=ocr_windows):
     comp = max(comps, key=len) if comps else None
     best, cand = _best_song(titles, comp, button, diff)
     if best is not None:
-        info.update(song=best[0], title=best[0]["name"], sure=True)
+        # 제목이 일부만 읽히면 짧은 다른 곡과 더 닮아 보임 (RIPPER → Trip, PARALLAX TRACE → Entrance): 거의 그대로가 아니면 작곡가도 맞아야 확실
+        ok = best[1] >= 0.9 or any(songs._score(songs.norm(c), best[0]["nc"]) >= 0.6 for c in comps)
+        info.update(song=best[0], title=best[0]["name"], sure=ok)
     elif cand is not None and cand[1] >= 0.5:
         info.update(song=cand[0], title=cand[0]["name"])
     elif comp and songs.by_composer(comp, button, diff) is not None:

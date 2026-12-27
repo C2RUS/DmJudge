@@ -286,7 +286,11 @@ def colors_of(cfg):
 
 
 def make_tracker(geom, cfg, lanes):
-    """노트 추적기. '정교한 캡처'(기본 켜짐, 모든 버튼)를 끄면 기본 추적만"""
+    """노트 추적기. '정교한 캡처'(기본 켜짐, 모든 버튼)를 끄면 기본 추적만. FADE IN을 골랐으면 그 전용 추적"""
+    if cfg.get("fade_in"):
+        from .fade import FadeTracker, kind_of
+        if kind_of(cfg):
+            return FadeTracker(geom, colors_of(cfg), lanes=lanes, kind=kind_of(cfg), dark=bool(cfg.get("dark_notes")))
     if cfg.get("precise", True):
         from .precise import PreciseTracker
         return PreciseTracker(geom, colors_of(cfg), lanes=lanes)
@@ -446,10 +450,12 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     nl = int(cfg["modes"][mode]["lanes"]) if mode in cfg.get("modes", {}) else 6
     # 자동 판별: 분석은 늘 한 가지 레인 수로만 하고(부하 그대로), 내려오는 노트를 보고 버튼이 바뀐 걸 알면 그때 갈아 끼운다.
     # 노트가 위에 나타나자마자 알아내므로 첫 노트가 판정선에 닿기 전에 바뀐다.
+    # 버튼을 직접 골랐어도 늘 확인한다: 고른 버튼은 첫 짐작일 뿐 (골라 둔 것을 잊고 다른 버튼을 치면 그 판이 통째로 틀리게 저장됐음).
+    # 다만 고른 것을 뒤집을 때는 훨씬 확실해야 함 (finder.firm)
     auto = bool(cfg.get("auto_mode"))
     trackers = {nl: make_tracker(geom, cfg, nl)}
-    finder = LaneFinder(geom, colors_of(cfg)) if auto else None
-    det = {"sent": None, "ok": False, "new": False}               # 본체에 알린 레인 수. 곡이 바뀌면 다시 알림
+    finder = LaneFinder(geom, colors_of(cfg))
+    det = {"sent": None, "ok": False, "new": False, "n": 0}               # 본체에 알린 레인 수. 곡이 바뀌면 다시 알림
     cur_n = [nl]
     bias = float(cfg.get("capture_bias_ms", 0.0))
     fstext = FastSlowText(geom, fs_pos_of(cfg))            # 게임 FAST/SLOW 글자 (영점 추천용)
@@ -483,10 +489,10 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     seq, skipped = 0, 0
     # 곡 끝 → 결과 화면 숫자 읽기: 노트(확실한 도달)가 100개 넘게 나온 뒤 1.5초 넘게 끊기면 0.4초마다 전체 화면 확인
     from .gamewin import game_in_front, mine_over_game
-    from .result_ocr import read as read_result, read_mission, read_open, read_center, read_ladder, read_judge_badge, to_1080
+    from .result_ocr import read_button, read as read_result, read_mission, read_open, read_center, read_ladder, read_judge_badge, to_1080
     rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None,
           "m100": None, "told": False, "g": 0, "r": 0, "vals": None, "tdue": None, "tn": 0,
-          "mid": None, "midp": None, "mids": 0.0, "lad": None}         # 결과 화면 가운데 세 숫자: (멈춘 값, 화면, 가린 창) / 바로 앞에 읽은 값 / 마지막으로 보인 시각
+          "mid": None, "midp": None, "mids": 0.0, "lad": None, "btn": None}         # 결과 화면 가운데 세 숫자: (멈춘 값, 화면, 가린 창) / 바로 앞에 읽은 값 / 마지막으로 보인 시각
 
     # 분석기 창이 결과 화면 숫자 자리를 가리는지 (1080p 기준 칸): 일반 결과 = 왼쪽 JUDGEMENT DETAILS,
     # 미션 결과 = 오른쪽 원 둘레의 MAX 100% · MAX 1~90% · BREAK. 가린 칸은 읽지 않고 '창을 옮겨 주세요'라고 알림 (rhid).
@@ -564,6 +570,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 elif cmd[0] == "fsgrab":
                     if seek[0] is not None:
                         seek[0].pick(cmd[1])
+                elif cmd[0] == "relearn":              # 게임이 써 준 버튼과 레인 수가 달랐음
+                    finder.forget()
                 elif cmd[0] == "recsave":
                     rec["on"] = bool(cmd[1])
                 elif cmd[0] == "rcover":
@@ -638,9 +646,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
 
     def new_song():
         """곡이 끝남: 다음 곡의 버튼을 새로 알아내서 알림"""
-        det.update(sent=None, ok=False, new=False)
-        if finder is not None:
-            finder.reset()
+        det.update(sent=None, ok=False, new=False, n=0)
+        finder.reset()
 
     def done(kind, vals, full, opened, now, cover, late=False):
         """결과 확정 → 본체에 알림. late: 다음 곡이 이미 시작됨 (판정선 상태는 건드리지 않음)"""
@@ -654,7 +661,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if closed:                              # 판정선으로 곡 끝을 못 알아챈 판
             q.put(("songend", now))
             new_song()
-        q.put((kind, vals, now, full if rec["on"] else None, opened, cover))
+        button, rs["btn"] = rs["btn"] if kind == "result" else None, None
+        q.put((kind, vals, now, full if rec["on"] else None, opened, cover, button))
         if closed and not jwatch.shape_ok() and jwatch.reopen():
             # 판정선 모양을 믿을 수 없으면 다음 곡 시작을 그것으로 못 알아챔(앞부분 노트가 버려짐) → 기다리지 않고 바로 새 곡으로
             q.put(("songstart", now, "result"))
@@ -732,6 +740,12 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 mid = read_center(small, False)
             except Exception:
                 log_error("결과 가운데 숫자 읽기")
+        if kind == "result" and not opened and (vals or mid):
+            # 게임이 써 준 버튼: 결과 화면을 볼 때마다 읽어 둔다. 결과를 빨리 넘기면 마지막에 찍은 화면은 어두워지는 중이라 글자를 못 읽음
+            try:
+                rs["btn"] = read_button(small, False) or rs["btn"]
+            except Exception:
+                log_error("버튼 글자 읽기")
         if mid is not None:
             if mid == rs["midp"]:
                 rs["mid"] = (mid, full, cover_now())
@@ -799,19 +813,18 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         got = False
         gate = jwatch.ended          # 곡이 끝나 판정선이 없는 동안: 화면에 잡히는 것은 노트로 치지 않음 (결과 화면 전환 그림 등)
         n_gated = 0                  # 그동안 버린 확실한 도달 수 (꾸준히 나오면 곡이 다시 시작된 것으로 봄)
-        if finder is not None:
-            # 정하기 전에는 12ms마다, 정한 뒤에는 0.1초마다 (틀렸으면 바로잡게)
-            g_ = finder.feed(frame, t, 12.0 if det["sent"] is None or finder.count < finder.NEED else 100.0)
-            if g_ is not None:
-                det["ok"] = True                 # 이번 곡에서 버튼을 알아냄 (곡 시작을 확인하는 동안에도)
-                if g_ != cur_n[0]:
-                    cur_n[0] = g_
-                    trackers = {g_: make_tracker(geom, cfg, g_)}
-                # 결과 화면을 아직 못 읽었으면 노트가 확실히 많이 보일 때만 (앞 곡 결과가 다른 버튼으로 저장되지 않게)
-            if (det["ok"] and not gate and cur_n[0] != det["sent"]
-                    and (det["new"] or rs["n"] < 100 or finder.count >= 15)):
-                det["sent"], det["new"] = cur_n[0], False
-                q.put(("lanes", cur_n[0], t))
+        # 정하기 전에는 12ms마다, 정한 뒤에는 0.1초마다 (틀렸으면 바로잡게)
+        g_ = finder.feed(frame, t, 12.0 if det["sent"] is None or finder.count < finder.NEED else 100.0)
+        if g_ is not None and (auto or g_ == cur_n[0] or finder.firm):
+            det["ok"] = True                 # 이번 곡에서 버튼을 알아냄 (곡 시작을 확인하는 동안에도)
+            if g_ != cur_n[0]:
+                cur_n[0] = g_
+                trackers = {g_: make_tracker(geom, cfg, g_)}
+            # 결과 화면을 아직 못 읽었으면 노트가 확실히 많이 보일 때만 (앞 곡 결과가 다른 버튼으로 저장되지 않게)
+        if (det["ok"] and not gate and cur_n[0] != det["sent"]
+                and (det["new"] or rs["n"] < 100 or finder.count >= 15)):
+            det["sent"], det["new"] = cur_n[0], False
+            q.put(("lanes", cur_n[0], t))
         for lanes, tr in trackers.items():
             evs = tr.update(frame, t)
             if gate:
@@ -826,6 +839,11 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 if conf >= 1:
                     got = True
                     rs["n"] += 1
+                    if det["sent"] is None and det["n"] >= 0:
+                        det["n"] += 1
+                        if det["n"] >= 40:       # 노트가 이만큼 지나도록 버튼을 확인 못 함: 짐작인 채로 조용히 넘어가지 않고 알림
+                            det["n"] = -1
+                            q.put(("lanes", None, t))
                     rs["last"] = time.perf_counter() * 1000.0
                     rs["m100"], rs["told"] = None, False
             if tr.vchanges:
@@ -866,6 +884,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             det["sent"], det["new"] = None, True       # 새 곡이 시작됨: 알아낸 버튼을 바로 알림
             q.put(("rstat", rs["g"], rs["r"]))        # 앞 곡 결과 화면을 몇 번 찍고 몇 번 읽었는지 (진단용)
             rs["g"] = rs["r"] = 0
+            if rs["mid"] is None:
+                rs["btn"] = None
             rs["jtry"], rs["jwait"] = 0, False
         for kind, te in fstext.feed(frame, t):
             q.put(("fstext", kind, te))

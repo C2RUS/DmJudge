@@ -31,7 +31,7 @@ DEFAULTS = {
     "big_effects": False,        # 판정 이펙트가 큰 스킨: 추적 한계선을 영역 높이 30%까지 올림
     "colors": DEFAULT_COLORS,
     "detail_view": False,        # 자세히 보기 (출력 타이밍·FAST/SLOW 범위·버튼별 영점·귀판정 측정) (v0.6.2)
-    "auto_mode": False,          # 4/5/6/8B 자동 판별 (곡 초반에만 판별, v0.6.2)
+    "auto_mode": True,           # 4/5/6/8B 자동 판별 (새로 설치한 사람 기본. 튜토리얼을 건너뛰면 4B로 굳던 것)
     "preset_on": False,          # [기본] 설정 한 벌 / [프리셋 사용] 게임 모드마다 따로 (v0.6.1)
     "mode": "4B",                # 4B / 5B / 6B / 8B (자동 판별은 v0.6.1에서 없앰: 고른 모드 하나만 분석)
     "modes": {                   # 모드별: 채널 → 키 목록(스캔코드, e = 확장키), 손 그룹
@@ -59,9 +59,12 @@ DEFAULTS = {
     },
     "judge_setting_ms": 0,       # 게임의 판정 타이밍 설정값
     "output_setting_ms": 0,      # 게임의 노트 출력 타이밍 설정값
+    "ear_keep": None,            # 귀판정 유지: 출력 = 판정 + 이 값으로 묶어 둠 (None: 안 묶음)
     "window_ms": 41.67,          # MAX 100% 범위 (±) = 2.5/60초 (사용자 결과 화면으로 확인)
     "fs_ms": 41.67,              # FAST/SLOW 범위 (±ms). 이 밖이면 FAST/SLOW로 세고 인디케이터가 반짝임
     "dark_notes": False,         # 어두운/반투명 노트 스킨이면 켜기 (밝기 기준을 낮춤)
+    "fade_in": 0,                # 게임 이펙터: 0 안 씀 / 1 FADE IN (켰을 때만 fade.py로 추적)
+    "auto_center": False,        # 자동 중점: 인디케이터 가운데를 내가 치는 자리로 옮김 (autocenter.py)
     "update_check": True,        # 새 버전이 나왔는지 깃허브에서 확인 (켤 때와 6시간마다, 치는 중에는 안 함)
     "update_skip": "",           # 되돌린 버전: 다시 권하지 않음
     "wide_rgb": None,            # 게임에서 바꾼 사이드·트리거 색 {"S": [r, g, b], "T": [r, g, b]} (없으면 게임 기본 색)
@@ -97,8 +100,8 @@ GEAR_POS = ("왼쪽", "가운데", "오른쪽")
 
 def switch_gear_pos(cfg, new):
     """기어 위치(왼쪽·가운데·오른쪽)를 바꾼다: 지금 영역 보정을 그 위치 몫으로 저장하고, 새 위치에 저장된 것을 불러온다.
-    새 위치를 보정한 적이 없으면 지금 영역을 화면 폭의 1/3만큼 옆으로 옮겨 쓴다
-    (1080p에서 기어 가운데 x 710~1211 → 왼쪽 70~571 / 오른쪽 1350~1851, 화면 폭 = 가운데 기어 x0 + x1).
+    새 위치를 보정한 적이 없으면 지금 영역을 게임 화면 폭의 1/3만큼 옆으로 옮겨 쓴다
+    (1080p에서 기어 가운데 x 710~1211 → 왼쪽 70~571 / 오른쪽 1350~1851).
     인디케이터를 끌어서 옮겨 둔 위치도 같은 만큼 옮긴다. 반환: 옮긴 거리(px)"""
     old = cfg.get("gear_pos") or "가운데"
     if new == old or new not in GEAR_POS:
@@ -113,16 +116,9 @@ def switch_gear_pos(cfg, new):
     if by.get(new):
         ng = dict(by[new])
     else:
-        c = by.get("가운데")
-        if c:
-            W = float(c["x0"]) + float(c["x1"])
-        else:                                    # 가운데를 보정한 적 없으면 지금 영역에서 거꾸로 계산
-            W = (float(g["x0"]) + float(g["x1"])) / (1 + 2 * (GEAR_POS.index(old) - 1) / 3.0)
-        base = c or g
-        k = GEAR_POS.index(new) - (1 if c else GEAR_POS.index(old))
-        ng = dict(base)
-        ng["x0"] = round(float(base["x0"]) + k * W / 3.0, 2)
-        ng["x1"] = round(float(base["x1"]) + k * W / 3.0, 2)
+        k = GEAR_POS.index(new) - GEAR_POS.index(old)
+        d = k * 640.0 * (float(g["x1"]) - float(g["x0"])) / 500.48       # 기어 폭(1080p에서 500.48)으로 화면 배율을 앎 → 21:9 화면에서도 맞음
+        ng = dict(g, x0=round(float(g["x0"]) + d, 2), x1=round(float(g["x1"]) + d, 2))
     dx = (float(ng["x0"]) + float(ng["x1"]) - float(g["x0"]) - float(g["x1"])) / 2.0
     cfg["geometry"] = ng
     io = cfg.get("indicator") or {}
@@ -156,6 +152,7 @@ def log_error(where, tb=None):
     return True
 
 
+LOCKED = set()               # 사본으로 켠 파일: 옛 내용으로 원래 파일을 덮어쓰지 않게 이번에는 저장하지 않음
 FILE_MSGS = []               # 파일 문제 알림 (본체가 상태줄에 띄움)
 _FILE_LOCK = threading.RLock()
 
@@ -189,7 +186,8 @@ def load_json(p, ok=lambda d: True):
                 with open(p + ".bak", "rb") as f:
                     d = json.loads(f.read().decode("utf-8-sig"))
                 if ok(d):
-                    FILE_MSGS.append("%s 파일을 다른 프로그램이 쓰고 있어서 지난번 사본으로 켰어요" % nm)
+                    LOCKED.add(os.path.abspath(p))
+                    FILE_MSGS.append("%s 파일을 다른 프로그램이 쓰고 있어서 지난번 사본으로 켰어요. 디맥냥이를 다시 켜 주세요 (그전까지 바꾼 것은 저장하지 않아요)" % nm)
                     return d
             except (OSError, ValueError):
                 pass
@@ -255,6 +253,12 @@ def save_json(p, d, indent=None):
     """사용자 자료 저장. 실패해도 프로그램은 계속 돌고 상태줄로 알린다. 반환: 성공 여부"""
     try:
         with _FILE_LOCK:
+            if os.path.abspath(p) in LOCKED:
+                if not isinstance(d, list):
+                    return False
+                with open(p, "rb") as f:             # 곡 기록은 원래 파일 뒤에 새 곡만 붙임
+                    was = json.loads(f.read().decode("utf-8-sig"))
+                d = was + [x for x in d if x not in was]
             if isinstance(d, list) and indent is None:     # 곡 기록(몇 MB): 하나씩 글로 바꿔야 그동안 창이 안 멈춤 (나온 글은 같음)
                 txt = "[" + ", ".join([json.dumps(x, ensure_ascii=False) for x in d]) + "]"
             else:

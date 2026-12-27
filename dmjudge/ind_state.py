@@ -82,6 +82,7 @@ class IndModel:
         self._a1 = 0.0            # 화살표가 갈 자리
         self._at = 0.0            # 화살표를 마지막으로 움직인 시각
         self.slide_ms = slide_ms  # 화살표가 움직이는 동안 화살표만 다시 그리는 간격 (0 = 따로 안 그림)
+        self._ao = 0.0
         self._ms_lab = None
         self._seen_t = None
         self.track_latency = track_latency     # 누른 순간 → 화면 표시 지연 기록 (한 곳에서만)
@@ -108,7 +109,7 @@ class IndModel:
         """화살표가 갈 자리 = 이번 곡 최근 노트 20개의 평균"""
         es = [it[2] if it[3] is None else it[3] for it in ses.disp[-self.AVG_N:] if it[1] > ses.song_t0]
         if es:
-            m = sum(es) / len(es) + js
+            m = sum(es) / len(es) + js + self._ao
             if abs(m - self._a1) > 0.05:
                 self._a1 = m
 
@@ -122,6 +123,8 @@ class IndModel:
             return {"arrow": True, "avg": self._avg}
         self._last_chk, self._rev = now, ses.disp_rev
         js = float(cfg.get("judge_setting_ms", 0)) + float(cfg.get("calib_ms", 0.0))
+        # 자동 중점을 켰을 때만 0이 아님 (리플레이의 가짜 세션에는 없음)
+        ao = self._ao = ses.auto_off() if cfg.get("auto_center") and hasattr(ses, "auto_off") else 0.0
         win = float(cfg.get("window_ms", 42))
         span = float(o["seconds"]) * 1000.0
         FL = max(0.2, float(o.get("flash_sec", 1.5))) * 1000.0   # 글자 표시 시간 (사용자 설정)
@@ -146,7 +149,7 @@ class IndModel:
                 e = it[2]
                 if it[3] is not None and (i < k or abs(it[3] - it[2]) > self.MOVE_MS):
                     e = it[3]
-                j, age = e + js, max(0.0, now - it[0])
+                j, age = e + js + (it[5] if ao else 0.0), max(0.0, now - it[0])      # 찍힌 선은 찍을 때의 중점 그대로
                 if lab_lim is not None and abs(j) > lab_lim:
                     lab_new = ("fast" if j < 0 else "slow", it[0])
                 if age <= span:

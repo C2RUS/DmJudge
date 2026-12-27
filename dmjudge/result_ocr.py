@@ -173,7 +173,7 @@ def _read_boxes(frame, boxes, need_1080, strict=False):
 
 def read_open(frame, need_1080=True):
     """오픈매치 결과 화면이면 [MAX 100%, MAX 1~90%, BREAK] 3개 숫자, 아니면 None"""
-    return _read_boxes(frame, OPEN_BOX, need_1080)
+    return _read_boxes(frame, OPEN_BOX, need_1080, strict=True)
 
 
 def read_center(frame, need_1080=True):
@@ -184,7 +184,28 @@ def read_center(frame, need_1080=True):
 def read_mission(frame, need_1080=True):
     """미션 모드 결과 화면이면 [MAX 100%, MAX 1~90%, BREAK] 3개 숫자, 아니면 None
     (90%·80% … 단계별 개수는 화면에 없음 — 영점 보정에는 'MAX 100% 아닌 개수'만 있으면 됨)"""
-    return _read_boxes(frame, MISSION_BOX, need_1080)
+    return _read_boxes(frame, MISSION_BOX, need_1080, strict=True)
+
+
+# ------------------------------------------------------------ 게임이 직접 써 준 버튼
+# 일반 결과 화면 왼쪽 위 'N BUTTON TUNES'의 큰 숫자. 노트·키로 짐작한 버튼이 맞는지 확인하는 정답으로 씀.
+# 저장된 결과 사진 330장: 맞는 숫자 1.0, 다른 숫자 0.67 아래 (720p·900p·1440p로 줄이고 늘려도 같음)
+_BBLOB = "eNqtlUGu3CAQRLFYsOQIXCE34FrZ4dzMOUnIDcjOkSw6XVUzY4/+JD/S/16gecY01V0NE8L7T9sxZlt9XIxQCFHQCFlghEKIgkZIAiMUQrQfgPobkKwA7CegTMBi3wF1ByT7BmgDkOfisFgH1AMQbQW0AcgWHHweUA9AtA3gyTj4vIPPA4ph8WJ4esE4nyAI8hUSxgMJV6a9MLlQPhU++EghZG8voRCQ6i5YCYMwHyrqCPQy/A2muqRjTM+Azdx/+WsmUftVxxQMAp2jttobPvgSjAGTMWCdqk5XDyrLoe58D7TmKYDDV/RFyD20w1+zyetEX0ej3kZtWULbtWCZr0JlIoEZ3E/HZ3jHQNUuyasShdvFV/OH0t1OIU/z7XhzjDUfX82Ps8RRzjUak96axcPS2UGmug2PvPm1EG1gJ7fNZSVX5nv4AUwAnsvGc5ksEIaHIpQrPD6LWlMZALb5a+eMszug2G+lZtLWKfS4exbPJlcPdqa1M+F5luIDT7ydjJ3lY0krGz9Tx6JNKxUkyZE2Lw0+sD2yiGhLXlwdv3hRbWjlcvwLuCZoDfraBvvaC8IaVF6Q9xpM1WB71KARNHPTZvyg2C9DaI82YCOvyg3d6XHdw6QblZ4KTk/vBt/cvlu/JjnXkJx3SGeH2FqRjxXaSCFScLOxPq6nTomH/kTk3H9cln8ATqqM7w=="
+BTN_AT = (78, 28, 52, 68)                         # 숫자 칸 (1080p 기준 x, y, 폭, 높이)
+_BTN = None
+
+
+def read_button(frame, need_1080=True):
+    """일반 결과 화면에 적힌 버튼 '4B' / '5B' / '6B' / '8B'. 글자가 없거나 가렸거나 확실하지 않으면 None"""
+    global _BTN
+    x, y, w, h = BTN_AT
+    if _BTN is None:
+        t = np.unpackbits(np.frombuffer(zlib.decompress(base64.b64decode(_BBLOB)), np.uint8))[:4 * w * h].reshape(4, h, w)
+        k3, k7 = np.ones((3, 3), np.uint8), np.ones((7, 7), np.uint8)
+        _BTN = [(b, cv2.erode(q, k3) > 0, cv2.dilate(q, k7) > cv2.dilate(q, k3)) for b, q in zip(("4B", "5B", "6B", "8B"), t)]
+    a = (to_1080(frame) if need_1080 else frame)[y:y + h, x:x + w].min(axis=2) >= 170
+    s = sorted((float(a[on].mean()) * float((~a[off]).mean()), b) for b, on, off in _BTN)      # 글자 자리는 희고 바로 둘레는 안 흼
+    return s[-1][1] if s[-1][0] >= 0.9 and s[-2][0] <= 0.8 else None
 
 
 # ------------------------------------------------------------ 래더 결과 (라운드 점수만 나옴)

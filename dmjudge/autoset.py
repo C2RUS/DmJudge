@@ -39,6 +39,35 @@ def geometry_at(view, cx):
             "occl_y": round(jy - (jy - top) * 0.17, 2), "judge_y": round(jy, 2)}
 
 
+def gear_at(geom, view):
+    """영역이 게임 기어의 알려진 세 자리 중 어디인지 → (이름, 가운데 x) 또는 None"""
+    if not geom or view[2] <= 0:
+        return None
+    for name, cx in POS:
+        g = geometry_at(view, cx)
+        if all(abs(float(geom[k]) - g[k]) <= SHIFT * view[2] for k in ("x0", "x1")):
+            return name, cx
+    return None
+
+
+def snap(geom, view, old=None):
+    """영역의 양끝을 게임 기어의 정확한 자리로 맞춤 → (새 영역, 기어 이름, 화면이 바뀌어 옮겼는지). 알려진 자리 근처가 아니면 (그대로, None, False).
+    기어는 세 자리에 늘 같은 폭으로 나온다. 그런데 손으로는 레인 양끝(480px)을 잡거나 몇 px씩 어긋나게 잡아서, 500px 영역이라고
+    보는 곳들(버튼 판별, 게임 FAST/SLOW 글자)이 통째로 틀렸다 → 영역이 들어오는 첫 자리에서 하나로 맞춘다. 판정선 높이는 그대로 둠.
+    old: 이 영역을 맞춰 둔 때의 게임 화면. 그 뒤 해상도나 창 자리가 바뀌었으면 그만큼 옮긴다"""
+    at = gear_at(geom, view)
+    if at:
+        g = geometry_at(view, at[1])
+        return dict(geom, x0=g["x0"], x1=g["x1"]), at[0], False
+    at = gear_at(geom, old) if old else None
+    if at:
+        g, k = geometry_at(view, at[1]), view[2] / old[2]
+        for n in ("top", "occl_y", "judge_y"):
+            g[n] = round((float(geom[n]) - old[1]) * k + view[1], 2)
+        return g, at[0], True
+    return geom, None, False
+
+
 def refine_judge(img, geom, s):
     """노란 판정선이 또렷이 보이면 그 가운데로 맞춤 (정해진 자리에서 10px 안쪽일 때만).
     판정 글자·이펙트에 일부가 가려져 얇게 보이면 가운데가 밀리므로, 온전한 두께로 보일 때만 잰다"""

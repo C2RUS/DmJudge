@@ -3645,7 +3645,7 @@ def from_session(ses, start=None, end=None):
     """측정 세션의 마지막 곡 보고서 → (보고서, 곡 시작 시각)"""
     m = ses.active_mode()
     g = ses._last_song_hits()
-    if g is None or len(g[2]) < 30:
+    if g is None or len(g[2]) < 30 or ses.is_bad(g):
         return None, None
     start, end, hs = g
     # 재시작(리트)으로 앞부분이 버려진 곡: 결과 화면에서 게임 노트 수에 맞춰 자른 시작(song_end)을 따른다

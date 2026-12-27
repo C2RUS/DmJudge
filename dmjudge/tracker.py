@@ -1208,29 +1208,92 @@ class LaneFinder:
     노트가 화면 위에 나타나자마자 세므로 판정선에 닿기 전에 정해지고, 정한 뒤에도 가끔 봐서 틀렸으면 바로잡는다."""
     NEED = 6                # 내려오는 노트를 이만큼 보면 정함 (한 화면에 노트 여러 개면 그만큼 빨리)
     KEEP = 1500.0           # 최근 이만큼(ms)만 봄
-    INSET = 0.0205          # 레인은 기어 양끝에서 폭의 약 2%씩 안쪽에 있음 (실제 화면에서 잰 값: 500px 기어에 80px x 6레인)
+    LONG = 4000.0           # 기어 자리까지 같이 찾을 때는 이만큼 (여러 레인이 나와야 하므로)
+    INSET = 0.0205          # 튜토리얼이 찾은 영역은 레인보다 양쪽이 폭의 약 2%씩 넓다 (500px 영역에 80px x 6레인)
     AGREE = 0.7             # 움직인 덩어리 중 그 레인 수에 맞는 비율
+    # 영역은 사람이 손으로도 잡는다. 보정 화면은 '1번 레인 왼쪽 끝 ~ 마지막 레인 오른쪽 끝'을 끌라고 하므로 양쪽 2%가 없고, 몇 px씩
+    # 어긋나기도 한다. 영역이 딱 500px이라고 믿으면 그런 영역에서는 노트를 다 버려 앞 버튼(4B·6B)으로 남았다
+    # → 레인 전체 폭(영역 폭에 대한 비율)과 가운데가 어긋난 정도도 노트에서 같이 찾는다
+    SCALES = np.arange(0.90, 1.0501, 0.015)
+    SHIFTS = np.arange(-0.045, 0.0451, 0.0075)
 
     def __init__(self, geom: dict, colors: dict):
         self.g, self.c = geom, colors
         self.W = (geom["x1"] - geom["x0"]) / 2.0            # 가로는 한 칸 건너 읽음 (부하 절반)
+        self.big = max(1.0, (geom["x1"] - geom["x0"]) / 500.48)      # 1080p보다 큰 화면이면 노트도 그만큼 많은 픽셀을 움직임
+        self.free = np.array([(r, d) for r in self.SCALES for d in self.SHIFTS])
+        self.forget()
+
+    def forget(self):
+        """배운 기어 자리를 버리고 처음부터 (게임이 써 준 버튼과 레인 수가 달랐을 때: 잘못 배운 자리로 다음 판까지 틀리지 않게)"""
+        self.known = np.array([(1.0 - 2.0 * self.INSET, 0.0), (1.0, 0.0)])       # 튜토리얼 영역 / 손으로 잡은 영역
+        self.sure = False                                   # 노트로 기어 자리를 확인했는지 (켜 있는 동안 그대로 씀)
         self.reset()
 
     def reset(self):
-        self.obs, self.prev, self.count = [], None, 0
+        self.obs, self.prev, self.count, self.kinds = [], None, 0, 0
 
-    def fit(self, x, w):
-        """왼쪽 x, 폭 w인 노트가 맞는 레인 수 (없으면 0). 노트는 레인보다 넓지 않고 늘 레인 한가운데에 있다.
-        레인 한가운데 자리가 4/5/6레인마다 달라서 자리로 가른다. 폭으로는 가르지 않는다: 동그란 노트는 레인을 다 채우지
-        않음 (GROOVE COASTER 4B는 120px 레인에 84px → 레인의 75%가 안 된다고 다 버려서 4B를 못 알아냈음)"""
-        c = x + w / 2.0 - self.INSET * self.W
-        best = (0, 0)
+    def _match(self, c, w, k, n, hyp):
+        """덩어리(가운데 c, 폭 w, 개수 k)가 기어 자리 후보마다 n레인에 맞는지 → (후보마다 맞은 수, 맞음 표, 레인 번호)"""
+        lw = hyp[:, :1] * self.W / n
+        u = (c - (0.5 + hyp[:, 1:]) * self.W) / lw + n / 2.0
+        i = np.floor(u)
+        ok = (i >= 0) & (i < n) & (np.abs(u - i - 0.5) < 0.06) & (w >= 0.5 * lw) & (w <= 1.04 * lw + 1.0)
+        return ok @ k, ok, i
+
+    def _best(self, obs, hyp):
+        """레인 수마다 가장 잘 맞는 자리 → {n: (맞은 수, 폭이 레인과 다른 정도, 나온 레인 가짓수, 자리)}"""
+        q = {}
+        for _, c, w in obs:
+            q[(c, w)] = q.get((c, w), 0) + 1
+        c, w = np.array(list(q), float).T
+        k, out = np.array(list(q.values()), float), {}
         for n in (4, 5, 6):
-            lw = (1.0 - 2.0 * self.INSET) * self.W / n
-            d = abs(c / lw - int(c / lw) - 0.5)
-            if 0.5 * lw <= w <= 1.04 * lw and d < 0.06 and (not best[1] or d * lw < best[0]):
-                best = (d * lw, n)
-        return best[1]
+            cnt, ok, i = self._match(c, w, k, n, hyp)
+            top = np.flatnonzero(cnt == cnt.max())
+            h = hyp[top].mean(axis=0)                       # 똑같이 잘 맞는 자리들의 한가운데
+            j = int(top[np.abs(hyp[top] - h).sum(axis=1).argmin()])
+            o = ok[j]
+            off = abs(float((w[o] * k[o]).sum() / k[o].sum()) / (hyp[j, 0] * self.W / n) - 0.95) if o.any() else 9.0
+            out[n] = (int(cnt[j]), off, len(set(i[j][o])), hyp[j])
+        return out
+
+    def solve(self):
+        """모은 노트로 레인 수를 정함. 다른 레인 수로도 똑같이 설명되면 정하지 않고 다음 노트를 기다림 → 레인 수 또는 None"""
+        t = self.obs[-1][0]
+        near = [o for o in self.obs if t - o[0] <= self.KEEP]
+        self.count = self.kinds = 0
+        if len(near) >= self.NEED:
+            r = self._best(near, self.known)
+            n = max(r, key=lambda x: (r[x][0], -r[x][1]))
+            a = r[n][0]
+            if a >= self.NEED and a >= self.AGREE * len(near):
+                f = None if self.sure else self._best(near, self.free)
+                # 자리가 조금 어긋난 다른 버튼일 수 있고 노트 폭은 그쪽에 더 맞음 (6B 3·6번 레인 노트만 보면 4B로 보임) → 더 봄
+                # 두 영역 약속 중 하나로 다른 버튼도 똑같이 맞는 것도 (동그란 4B 노트가 바깥 레인에만 나오면 5B로도 보임)
+                if f is None or not any(r[m][0] >= self.AGREE * a or (f[m][0] >= self.AGREE * a and f[m][1] < r[n][1])
+                                        for m in f if m != n):
+                    self.count, self.kinds = a, r[n][2]
+                    if (f is not None and f[n][0] >= 2 * self.NEED and f[n][2] >= 3
+                            and all(f[m][0] < self.AGREE * a for m in f if m != n)):
+                        self.known, self.sure = f[n][3][None, :], True      # 자리를 확인함: 다음부터는 이 자리만 봄 (부하)
+                    return n
+        if len(self.obs) >= 2 * self.NEED:
+            f = self._best(self.obs, self.free)
+            n = max(f, key=lambda x: (f[x][0], -f[x][1]))
+            a, _, kinds, h = f[n]
+            if (a >= 2 * self.NEED and a >= self.AGREE * len(self.obs) and kinds >= 3
+                    and all(f[m][0] < self.AGREE * a for m in f if m != n)):
+                self.known, self.sure, self.count, self.kinds = h[None, :], True, a, kinds
+                return n
+        return None
+
+    @property
+    def firm(self):
+        """사용자가 고른 버튼을 뒤집어도 될 만큼 확실한지: 기어 자리까지 확인했고 서로 다른 레인 셋 이상에서 넉넉히 봄"""
+        near = [o for o in self.obs if self.obs[-1][0] - o[0] <= self.KEEP]      # 동시치기 한 묶음을 여러 번 본 것만으로는 안 됨
+        return (self.sure and self.count >= 15 and self.kinds >= 3 and near[-1][0] - near[0][0] >= 800.0
+                and len({(round(c), int((t - near[0][0]) // 250)) for t, c, _ in near}) >= 8)
 
     @staticmethod
     def _boxes(m, lo, hi):
@@ -1260,7 +1323,7 @@ class LaneFinder:
         old, self.prev = self.prev, cur
         if old is None or not 0 < t - old[0] < 200.0:
             return None
-        far = 4.0 * (t - old[0]) / 3.0 + 1.0                # 노트가 그동안 내려올 수 있는 가장 먼 줄 수
+        far = 4.0 * self.big * (t - old[0]) / 3.0 + 1.0                # 노트가 그동안 내려올 수 있는 가장 먼 줄 수
 
         def fell(b, olds):
             x, y, w, h = b
@@ -1270,19 +1333,17 @@ class LaneFinder:
                     if 1 <= d <= far:
                         return True
             return False
+        more = False
         for b in cur[1]:
             if fell(b, old[1]):
-                self.obs.append((t, self.fit(b[0], b[2])))
-        while self.obs and t - self.obs[0][0] > self.KEEP:
+                self.obs.append((t, b[0] + b[2] / 2.0, b[2]))
+                more = True
+        while self.obs and t - self.obs[0][0] > self.LONG:
             self.obs.pop(0)
-        k = [0] * 7
-        for _, n in self.obs:
-            k[n] += 1
-        best = max((4, 5, 6), key=lambda n: k[n])
-        self.count = k[best]
-        if k[best] < self.NEED or k[best] < self.AGREE * len(self.obs):
+        if not self.obs:
+            self.count = 0
             return None
-        return best
+        return self.solve() if more else None
 
 
 class FastSlowText:
