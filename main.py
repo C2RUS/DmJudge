@@ -132,7 +132,9 @@ def main():
     nid_base = [-10000000]
     fs_seen, fs_last = [0], [None]           # 이번 곡에서 읽은 게임 글자 수, 자리 찾기에 넘긴 마지막 글자
     unread_t = [0.0]
-    ses.autosave = True
+    fs_off = [False]
+    ses.autosave = ses.live = True
+    ses.rebuild()
 
     def let_listen():
         """끄는 중: 소식을 받는 스레드가 메인 스레드의 대답(dm_wake)을 기다리고 있으면 놓아 줌.
@@ -159,12 +161,76 @@ def main():
             if not cfg.get("geometry"):
                 app.set_status(msg="'영역 보정'으로 플레이 영역과 판정선을 먼저 지정해 주세요.")
                 return
+            self.snap_area()
             cap_stop.clear()
             nid_base[0] += 10000000              # 다시 켤 때마다 노트 번호가 앞과 겹치지 않게
             p = mp.Process(target=capture_process_main, args=(cap_q, cap_stop, cfg, cmd_q, nid_base[0]), daemon=True)
             p.start()
             procs["cap"] = p
             cap_new[0] = True                    # 새 캡처는 아무것도 모름: 곡 끝을 기다리던 중인지와 창 위치를 step에서 알려 줌
+
+        area_was = None                          # 마지막으로 영역을 맞춰 본 게임 화면
+
+        def snap_area(self):
+            """영역의 양끝을 게임 기어의 정확한 자리로 (손으로 잡은 영역은 사람마다 폭과 자리가 다름). 반환: 영역이 바뀌었는지
+            해상도나 게임 창 자리가 바뀌었으면 영역도 같이 옮긴다. 게임 창이 안 보이면 화면 전체로 봄"""
+            g0 = cfg.get("geometry")
+            if not g0 or int(cfg.get("monitor", 0) or 0) != 0:
+                return False
+            try:
+                from dmjudge.autoset import snap, view_of
+                from dmjudge.gamewin import game_info
+                import ctypes
+                u = ctypes.windll.user32
+                w, h, i = u.GetSystemMetrics(0), u.GetSystemMetrics(1), game_info()
+                if i and i["min"]:
+                    return False
+                if i and not i["main"]:
+                    app.set_status(msg="게임이 다른 모니터에 있어요. 주 모니터로 옮겨 주세요.")
+                    return False
+                view = view_of(w, h, i["rect"] if i else None)
+                self.area_was = view
+                old = cfg.get("geom_view")
+                g, pos, moved = snap(g0, view, old if i else None)
+                if pos is None:
+                    if i:
+                        app.set_status(msg="영역이 게임의 기어 자리와 달라요. 기어가 보일 때 [영역 보정]을 다시 해 주세요.")
+                    return False
+                if i:
+                    cfg["geom_view"] = list(view)      # 이 영역이 맞는 게임 화면 (게임 창이 보일 때만 적음)
+                if pos != (cfg.get("gear_pos") or "가운데"):
+                    cfg["gear_pos"] = pos
+                    if getattr(app, "var_gear", None) is not None:
+                        app.var_gear.set(pos)
+                if moved:                              # 다른 기어 자리 몫도 옛 화면 것이라 버림 (고를 때 새로 계산)
+                    cfg["geometry_by_pos"] = {}
+                    app.set_status(msg="게임 화면 크기나 위치가 바뀌어서 영역도 맞춰 옮겼어요.")
+                if g == g0:
+                    return False
+                ses.log("snap", *[round(float(v[k]), 1) for v in (g0, g) for k in ("x0", "x1")])
+                cfg["geometry"] = g
+                cfg.setdefault("geometry_by_pos", {})[pos] = dict(g)
+                C.save(cfg)
+                return True
+            except Exception:
+                log_error("영역 맞추기")
+            return False
+
+        def area_watch(self):
+            """켜 둔 채 해상도나 게임 창 자리를 바꾼 것 알아채기 (치지 않을 때만)"""
+            if procs.get("cap") is None or self.auto is not None or not cfg.get("geometry"):
+                return
+            if ses._last_arr is not None and time.perf_counter() * 1000.0 - ses._last_arr < 8000.0:
+                return
+            from dmjudge.autoset import view_of
+            from dmjudge.gamewin import game_info
+            import ctypes
+            i = game_info()
+            if not i or i["min"] or not i["main"] or not i["front"]:
+                return
+            u = ctypes.windll.user32
+            if view_of(u.GetSystemMetrics(0), u.GetSystemMetrics(1), i["rect"]) != self.area_was and self.snap_area():
+                self.restart_capture()
 
         def stop_capture(self):
             p = procs.get("cap")
@@ -190,9 +256,11 @@ def main():
                 g = run_calibration(cfg, lambda: grab_fullscreen(cfg.get("monitor", 0)))
                 if g:
                     cfg["geometry"] = g
-                    cfg.setdefault("geometry_by_pos", {})[cfg.get("gear_pos") or "가운데"] = dict(g)
-                    C.save(cfg)
+                    cfg.pop("geom_view", None)
                     app.set_status(msg="")
+                    if not self.snap_area():     # 기어 자리로 맞추고, 왼쪽·가운데·오른쪽 중 어디인지도 거기서 정함
+                        cfg.setdefault("geometry_by_pos", {})[cfg.get("gear_pos") or "가운데"] = dict(cfg["geometry"])
+                        C.save(cfg)
             except Exception as e:
                 messagebox.showerror("영역 보정", "보정 중 오류: %r" % (e,))
             finally:
@@ -266,7 +334,7 @@ def main():
             for m in list(cap_in):
                 if m[0] == "result":
                     try:
-                        ses.on_result(m[1], m[2], opened=bool(m[4]))
+                        ses.on_result(m[1], m[2], opened=bool(m[4]), button=m[6])
                         if m[3] is not None and cfg.get("record_save"):
                             ses.save_record(m[3], m[2], cover=m[5])
                     except Exception:
@@ -377,6 +445,18 @@ def main():
                 pass
     root.after(250, key_timer)
     ctrl.start_capture()
+
+    def area_timer():
+        try:
+            ctrl.area_watch()
+        except Exception:
+            log_error("영역 확인")
+        finally:
+            try:
+                root.after(5000, area_timer)
+            except tk.TclError:                # 창을 닫는 중
+                pass
+    root.after(5000, area_timer)
 
     last_refresh = [0.0]
     rec_sent = [bool(cfg.get("record_save"))]
@@ -507,7 +587,9 @@ def main():
                     ses.on_fstext(m[1], m[2])
                     fs_seen[0] += 1
                 elif m[0] == "fspos":              # 게임 글자 자리를 찾음 (False = 글자가 안 뜨는 설정인 듯): 저장하고 다시 안 찾음
-                    cfg["fs_pos"] = {"key": fs_key(cfg), "pos": m[1] or None}
+                    if m[1]:
+                        cfg["fs_pos"] = {"key": fs_key(cfg), "pos": m[1]}
+                    fs_off[0] = not m[1]         # 못 찾음: 글자를 끈 설정일 수도, 못 본 것일 수도 있으니 저장하지 않고 켜 있는 동안만 다시 안 찾음
                     cfg.pop("fs_seek", None)
                     C.save(cfg)
                 elif m[0] == "upics":              # 결과를 못 읽은 판의 화면: 이유를 보려고 dumps에 남김 (최근 18장만)
@@ -522,7 +604,7 @@ def main():
                         app.tut.on_auto(m[1], m[2])
                 elif m[0] == "result":
                     try:
-                        rec = ses.on_result(m[1], m[2], opened=len(m) > 4 and bool(m[4]))
+                        rec = ses.on_result(m[1], m[2], opened=len(m) > 4 and bool(m[4]), button=m[6] if len(m) > 6 else None)
                     except Exception:
                         log_error("결과 처리")
                         rec = None
@@ -530,7 +612,7 @@ def main():
                         ses.save_record(m[3], m[2], cover=m[5])
                     if rec is not None:
                         # 100% 아닌 노트가 있었는데 게임 글자를 하나도 못 읽음 → 다음 곡에서 한 번만 자리를 찾는다
-                        if fs_seen[0] == 0 and rec["non100"] > 0 and (cfg.get("fs_pos") or {}).get("key") != fs_key(cfg):
+                        if fs_seen[0] == 0 and rec["non100"] > 0 and not fs_off[0] and not ((cfg.get("fs_pos") or {}).get("key") == fs_key(cfg) and cfg["fs_pos"].get("pos")):
                             cfg["fs_seek"] = True
                             cmd_q.put(("fsseek",))
                         fs_seen[0] = 0
@@ -540,7 +622,9 @@ def main():
                         if ses.zero_run_on():          # 영점 조절 중: 이번 판까지의 추천 (자세한 안내는 위 막대)
                             zt = "  · " + ses.zero_run_text(ses.zero_run_state()).split("\n")[0]
                         mt = "  · 미션 곡(하드 판정)으로 저장" if rec.get("mission") else ""
-                        if rec.get("excl"):
+                        if rec.get("excl") and "%" not in rec["excl"]:
+                            mt += "  · 버튼을 확인하지 못해서 이 곡은 영점 추천에서 뺐어요"
+                        elif rec.get("excl"):
                             mt += "  · 분석기가 잡은 노트가 게임보다 %s(%s) 이 곡은 영점 추천에서 뺐어요" % (
                                 "적어서" if "-" in rec["excl"] else "많아서", rec["excl"])
                         if rec.get("judge_set"):
@@ -558,6 +642,17 @@ def main():
                             rec["game"][0], rec["non100"], rec["brk"], ses.predicted_out(rec), zt, mt,
                             ses.gmode_hint(rec), ("\n" + kh) if kh else ""))
                         app.on_song_end()
+                    if ses.relearn:
+                        ses.relearn = False
+                        cmd_q.put(("relearn",))
+                    if rec is None and ses.why_none:
+                        app.set_status(msg=ses.why_none)
+                    if ses._undo_window():             # 일반 결과 화면 = 래더가 아님: 래더 화면을 보고 바꾼 판정 범위를 되돌림
+                        app.sync_window_setting()
+                    if ses.button_msg:                 # 게임이 써 준 버튼과 달랐음
+                        app._paint_mode()
+                        app.set_status(msg=ses.button_msg)
+                        ses.button_msg = None
                     ctrl.auto_send("over")
                     if app.tut is not None:
                         app.tut.on_result(rec)
@@ -586,6 +681,8 @@ def main():
                             format(ses.predicted_score(rec) or 0, ","), zt, ses.gmode_hint(rec)) + (
                             ("\n" + ses.key_hint()) if ses.key_hint() else ""))
                         app.on_song_end()
+                    if ses._undo_window():             # 다음 라운드는 그 화면의 판정 띠를 보고 다시 정함
+                        app.sync_window_setting()
                 elif m[0] == "cstage":
                     cap_stage[0], cap_stage[1] = m[1], time.perf_counter()
                 elif m[0] == "hb":                 # 캡처 프로세스 살아 있음
@@ -608,11 +705,14 @@ def main():
                                        "보더리스 창(또는 전체 화면)으로 켜야 읽어요. 창 모드이거나 분석기 창이 결과 숫자를 "
                                        "가리면 못 읽고, 그러면 영점 추천도 안 나와요.")
                 elif m[0] == "lanes":              # 자동 판별: 곡 초반에 레인 수가 정해짐
+                    old = cfg.get("mode")
                     md = ses.on_lanes(m[1], m[2])
-                    if md:
+                    if m[1] is None:
+                        app.set_status(msg="아직 몇 버튼인지 확인하지 못했어요 (지금은 %s로 보는 중). 계속 이러면 [영역 보정]을 다시 해 주세요." % md)
+                    elif md and (cfg.get("auto_mode") or md != old):
                         app._paint_mode()
-                        app.set_status(msg=("자동 판별: %s" % md) if m[1] is not None else
-                                       "자동 판별: 레인 수를 못 정해서 지난 모드(%s)로 분석해요" % md)
+                        app.set_status(msg=("자동 판별: %s" % md) if cfg.get("auto_mode") else
+                                       "%s로 골라져 있는데 %s 노트가 내려와서 %s로 바꿔 분석해요" % (old, md, md))
                 elif m[0] == "songend":
                     ses.on_songend(m[1])          # 기록만 (곡 끝 처리는 결과 화면을 읽었을 때만)
                 elif m[0] == "songstart":
@@ -630,6 +730,9 @@ def main():
                     sk = m[5] if len(m) > 5 else 0
                     app.set_status(fps=fps, speed=m[2], proc=m[4] if len(m) > 4 else 0.0,
                                    skip=(sk / (fps * 0.5)) if fps > 0 else 0.0)
+                    nk = ses.no_keys()
+                    if nk:
+                        app.set_status(msg=nk)
                     ses.log("cap", round(fps, 1), round(m[4] if len(m) > 4 else 0.0, 2), sk, *m[6:8])
                 elif m[0] == "error":
                     app.set_status(msg=m[1][:300])
