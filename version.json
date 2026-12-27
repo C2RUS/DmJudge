@@ -1,20 +1,20 @@
 {
- "version": "0.7.8",
+ "version": "0.8.0",
  "notes": [
   "자동 중점: 편하게 치면 판정선이 내 자리로 옮겨 가고 게임에 넣을 숫자를 알려줘요",
   "귀판정 유지, 게임 이펙터 FADE IN 지원",
-  "영점은 일부러 빠르게 한 판, 늦게 한 판이면 돼요",
-  "튜토리얼이 바꿀 자리만 밝게 짚어 줘요"
+  "영점은 SC 5 이하나 MX 12 이하 곡으로 빠르게 한 판, 늦게 한 판",
+  "튜토리얼이 바꿀 자리만 밝게 짚고, 끝나면 그래프·오답노트·기록·설정도 보여 줘요"
  ],
- "bytes": 2103576,
+ "bytes": 2105268,
  "files": {
   "COACH.md": "52a8a48add08258c2e14789918c68727f828339e1baef237dbaf65b60ed76a1f",
   "INSTALL.bat": "c87e3e4f7abbc809cfdb8496c8f36732d0db7f1441d053416b2d40bb8c58970b",
   "install.ps1": "0571ec7e33b881c95d870a6f2ca395d42798758197e970df827ec2f7d9a68e86",
   "LICENSE": "1dc4079bd1829793a637fd0c2defd96cc651f8318813fabc8dbf32d63c9c0600",
   "main.py": "2ec39809e698fc19ba819af69a943a64ac64c4948f81d59576269717a0969854",
-  "MANUAL.txt": "3df42cd517f46c13f1ffca2fadadf0268df911eb02aded91bff7a0dd5d1ebbf2",
-  "README.md": "8f5c14164c5ad065b744537a84d83381998d7e3bed69cd077ad7dfd0d53fb617",
+  "MANUAL.txt": "ecfd452c99646cbebfe52f45fa2535df15cfaf6a8fd793e6d4332c85d2d1594d",
+  "README.md": "9af8d5aacc9846284a60a04b35b0d9f0509428aaa14e1062f7a76b8696702f72",
   "requirements.txt": "f2813a1d9487512cd986123bea9998b15caf41725754df1916eb6c552eba3182",
   "run_dev.bat": "c3c509ca771c01239c2db0188907e723d3db95e3dfbef6ba38de602726c159dc",
   "START.bat": "d72ef2cbd9c2d220fe96a73edc604a350946abeb8b746e07301621000ac16937",
@@ -45,9 +45,9 @@
   "dmjudge/songdb.json": "6e39229f0453f7e1daf16585e3914ed199afafb1a26f5517c3c6852ee9302992",
   "dmjudge/songs.py": "f4eea7b2dfd4cac5eb4beb22c8d5b7d61914116f677ee046868c6caa60fa97ae",
   "dmjudge/tracker.py": "87a09700f0136e8581dded78250e339cf480fbe08673b0bb5c351c48cd7923a0",
-  "dmjudge/tutorial.py": "b96180b47710a0e2f32b3d9720b81de63940d372f2cc97fdfb130bbbe0bc0fc8",
-  "dmjudge/ui.py": "4fc63ca284151040001d111e74a271d969b3b6bedff960f38e18b2f05ac72013",
-  "dmjudge/update.py": "f55d892e69111f1a17cb9763c7b7eeb5c5fdbb22afeaf2c10a5b151949771067",
+  "dmjudge/tutorial.py": "1420dc59c1d60cc709291d471984c8454cbca2372940661fc2f89d5da51d57e3",
+  "dmjudge/ui.py": "9c7f54c13863cef7b9308199b37d07c77cc29110d1bc801a1f2567d3e38e5881",
+  "dmjudge/update.py": "a0cd0ac7eb21d7934f7c2dc3b7e9289fdd704b35c1dceecb9eabe360f6782155",
   "dmjudge/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
  }
 }
