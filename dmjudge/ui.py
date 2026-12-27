@@ -1036,7 +1036,7 @@ class App(GraphDraw):
         cv.create_line(X(0), y - 10, X(0), y + 10, fill=pal.FG, width=2)
         if v:
             cv.create_oval(X(v[0]) - 7, y - 7, X(v[0]) + 7, y + 7, fill=pal.OKC, outline=pal.CARD, width=2)
-        for ms, tx in ((-win, "+%.0f" % win), (0, "0"), (win, "−%.0f" % win)):
+        for ms, tx in ((-win, "−%.0f" % win), (0, "0"), (win, "+%.0f" % win)):
             cv.create_text(X(ms), y + 20, text=tx, fill=pal.DIM, font=(FONT, 8))
         cv.create_text(4, y + 20, text="빠름", fill=pal.EARLY, font=(FONT, 8), anchor="w")
         cv.create_text(W - 4, y + 20, text="느림", fill=pal.LATE, font=(FONT, 8), anchor="e")
@@ -1132,7 +1132,7 @@ class App(GraphDraw):
         self.lbl_calib_src = self._para(self._advin, "")
         self.lbl_calib_src.pack(fill="x")
 
-        b = self._card(t, "재는 방법과 저장", "숫자는 모두 지금 설정 기준 ms예요. + = 빠르게(FAST), − = 늦게(SLOW)")
+        b = self._card(t, "재는 방법과 저장", "숫자는 모두 지금 설정 기준 ms예요. + = 늦게(SLOW), − = 빠르게(FAST)")
         self._r_meas = self._row(b, "측정")
         for txt, val in (("눈판정 (소리 끔)", "eye"), ("귀판정", "ear")):
             tk.Radiobutton(self._r_meas, text=txt, value=val, variable=self.var_measure, command=self.on_settings,
@@ -2156,8 +2156,8 @@ class App(GraphDraw):
                  "[영점 조절하기]를 누르고 치면, 곡이 끝나 결과 화면이 나올 때마다 추천이 갱신돼요. "
                  "맞는 범위가 ±2 ms 안으로 좁아지면 끝이에요. 영점은 [보정 적용]을 눌러야만 바뀌어요.\n\n"
                  "한 노트로 방향 보기 (디맥냥이를 게임에 맞춰요)\n"
-                 "· 게임 100%(PERFECT)인데 디맥냥이 +43 ms(FAST) → 디맥냥이가 빠르게 재는 것 → 영점 올리기(+)\n"
-                 "· 게임 100%인데 디맥냥이 −43 ms(SLOW) → 느리게 재는 것 → 영점 내리기(−)\n"
+                 "· 게임 100%(PERFECT)인데 디맥냥이 −43 ms(FAST) → 디맥냥이가 빠르게 재는 것 → 영점 올리기(+)\n"
+                 "· 게임 100%인데 디맥냥이 +43 ms(SLOW) → 느리게 재는 것 → 영점 내리기(−)\n"
                  "· 게임 FAST인데 디맥냥이 0 근처 → 내리기(−),  게임 SLOW인데 0 근처 → 올리기(+)\n\n"
                  "주의: 비교 기준은 게임의 100% 범위(노멀 ±41.67 / 하드 ±20.83)예요. 인디케이터의 FAST/SLOW는 "
                  "내가 정한 FAST/SLOW 범위 기준이라, 그 범위가 더 좁으면 게임 100%여도 FAST로 뜨는 게 정상이에요. "
@@ -3094,7 +3094,7 @@ class DeleteDialog:
             self.tv.insert("", "end", iid=str(id(r)), values=(
                 s["when"], s["mode"], s["title"] or "(곡 이름 없음) " + (s["gmode"] or ""),
                 (s["diff"] + (" %d" % s["lv"] if s["lv"] else "")) if s["title"] else "",
-                "%.1f" % (sum((x - avg) ** 2 for x in v) / n) ** 0.5, "%+.1f" % -avg,       # 표시는 빠름 +, 느림 -
+                "%.1f" % (sum((x - avg) ** 2 for x in v) / n) ** 0.5, "%+.1f" % avg,        # 느림 +, 빠름 -
                 "퍼펙트" if miss == 0 else "100%% 놓침 %d" % miss if miss is not None else
                 "%s점" % format(s["score"], ",") if s["score"] is not None else "-"))
         self._count(extra)

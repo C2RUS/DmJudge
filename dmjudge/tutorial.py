@@ -401,7 +401,7 @@ class Tutorial:
         self.l_t, self.l_hit, self.l_msg = time.perf_counter() + 1.6, False, None
         self.l_lines()
         c = self.card()
-        self.more(c, "ms가 뭐예요?", "1000분의 1초예요. 디맥 노멀 판정은 앞뒤로 약 42ms 안에 누르면 MAX 100%%예요. 숫자의 +는 빨리, −는 늦게 눌렀다는 뜻이에요.".replace("%%", "%"))
+        self.more(c, "ms가 뭐예요?", "1000분의 1초예요. 디맥 노멀 판정은 앞뒤로 약 42ms 안에 누르면 MAX 100%%예요. 숫자의 +는 늦게, −는 빨리 눌렀다는 뜻이에요.".replace("%%", "%"))
         self.later("fall", 16, self.l_loop)
 
     def l_lines(self):

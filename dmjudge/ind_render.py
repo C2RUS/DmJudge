@@ -245,7 +245,7 @@ def flash_text(kind, j=None):
 
 
 def flash_parts(kind, j, show_lab, show_ms):
-    """범위 밖 글자를 설정대로: "FAST +52.3ms" / "FAST" / "+52.3ms" (숫자는 빠름 +, 느림 -)"""
+    """범위 밖 글자를 설정대로: "FAST -52.3ms" / "FAST" / "-52.3ms" (숫자는 느림 +, 빠름 -)"""
     parts = []
     if show_lab:
         parts.append("FAST" if kind == "fast" else "SLOW")
@@ -297,7 +297,7 @@ def nice_step(R):
 
 
 def ms_text(j):
-    """모든 노트 ms 표시 글자 (빠름 +, 느림 -)"""
+    """모든 노트 ms 표시 글자 (느림 +, 빠름 -)"""
     return signed(j) + "ms"
 
 
@@ -398,8 +398,8 @@ def render(W, H, vis, R, fs, win, flashes, opts, moving=False, fl_ms=450.0, last
         if abs(fs - win) > 0.5 and win < R:
             for v in (-win, win):
                 cv.vline(X(v), mid - 5, mid + 6, (170, 175, 185), 0.6 * k)
-        cv.text("+%d" % round(R), x0 + 1, mid + 14, 10, (150, 156, 168), 0.7 * k, anchor="w", bold=False)
-        cv.text("-%d" % round(R), x1 - 1, mid + 14, 10, (150, 156, 168), 0.7 * k, anchor="e", bold=False)
+        cv.text("-%d" % round(R), x0 + 1, mid + 14, 10, (150, 156, 168), 0.7 * k, anchor="w", bold=False)
+        cv.text("+%d" % round(R), x1 - 1, mid + 14, 10, (150, 156, 168), 0.7 * k, anchor="e", bold=False)
     if base is None:
         if len(_STATIC) > 16:
             _STATIC.clear()

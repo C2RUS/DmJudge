@@ -576,7 +576,7 @@ class Session:
         dens = np.searchsorted(t, t + 500.0) - np.searchsorted(t, t - 500.0)
         lo_c, hi_c = np.percentile(dens, 33), np.percentile(dens, 67)
         easy, hard = j[dens <= lo_c], j[dens >= hi_c]
-        parts = ["이번 곡(지금 설정 기준, + = 빨리): 평균 %s ms · 흔들림 ±%.1f · FAST %d / SLOW %d" % (signed(med), sd, nf, ns)]
+        parts = ["이번 곡(지금 설정 기준, + = 늦게): 평균 %s ms · 흔들림 ±%.1f · FAST %d / SLOW %d" % (signed(med), sd, nf, ns)]
         tips = []
         if len(easy) >= 30 and len(hard) >= 30:
             me, mh = float(np.median(easy)), float(np.median(hard))

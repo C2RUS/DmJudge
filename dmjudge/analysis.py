@@ -344,8 +344,8 @@ def recommend(e: np.ndarray, win: float, bias: float = 0.0, lo=-120, hi=120):
 
 
 def signed(v, nd=1):
-    """화면에 보여 줄 오차 글자: 빨리 = +, 늦게 = −. (계산과 저장은 모두 늦게가 +라서 보여 줄 때만 뒤집는다)"""
-    return "%+.*f" % (nd, 0.0 - round(float(v), nd))
+    """화면에 보여 줄 오차 글자: 늦게 = +, 빨리 = −. (수정판: 계산·저장과 같은 부호. 원본은 보여 줄 때만 반대로 뒤집었음)"""
+    return "%+.*f" % (nd, 0.0 + round(float(v), nd))
 
 
 def histogram(values, lo=-100, hi=100, step=4, win=None):

@@ -535,7 +535,7 @@ def _robust_mean(v):
 
 
 def fmt(v):
-    """빠름·늦음 오차 (빨리 = +)"""
+    """빠름·늦음 오차 (늦게 = +)"""
     return signed(v)
 
 
@@ -3500,7 +3500,7 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", rev=None, pool=
         if rep.get("rescued"):
             line += " · 확신도가 낮던 노트 %d개를 키 누름으로 확인해 살림" % rep["rescued"]
         L.append(("dim", line + "."))
-    L.append(("dim", "평균 = 치우침(+ = 빨리, - = 늦게), 흔들림 = 일관성. 시간은 첫 노트부터 잰 곡 안 위치예요."))
+    L.append(("dim", "평균 = 치우침(+ = 늦게, - = 빨리), 흔들림 = 일관성. 시간은 첫 노트부터 잰 곡 안 위치예요."))
 
     if rev:
         L.append(("h", "지난 오답 다시 보기"))
