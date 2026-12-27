@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 MAX_BYTES = 40 * 1024 * 1024
 _BUSY = ("check", "down", "test")
 
@@ -34,6 +34,26 @@ def info_url():
 def page_url():
     """[깃허브로 가기]: 저장소 첫 화면"""
     return "https://github.com/rne123/%s" % repo()
+
+
+def history():
+    """README.md의 '업데이트 내역' → [("h", "v0.8.1") / ("t", 글)]. 파일이 없으면 빈 목록"""
+    try:
+        with open(os.path.join(root(), "README.md"), encoding="utf-8-sig") as f:
+            t = f.read()
+    except (OSError, ValueError):
+        return []
+    out, on = [], False
+    for s in t.splitlines():
+        s = s.rstrip()
+        if s.startswith("## "):
+            on = s[3:].strip() == "업데이트 내역"
+        elif on and s.startswith("### "):
+            out.append(("h", s[4:].strip()))
+        elif on and s.strip() and not s.strip().startswith("<"):
+            s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s).replace("**", "").replace("`", "")      # 굵은 글씨·링크 표시 빼기
+            out.append(("t", re.sub(r"^(\s*)[-*] ", lambda m: m.group(1) + "• ", s)))
+    return out
 
 
 def zip_url():

@@ -1380,6 +1380,7 @@ class App(GraphDraw):
         f.pack(fill="x")
         f.add(self._ck(f, "자동으로 저장", self.var_rec, self.on_record), 0, 10)
         f.add(self._btn(f, "폴더 열기", self.on_record_dir), 0, 6)
+        f.add(self._btn(f, "친 곡 지우기", self.on_delete), 0, 6)
         f.add(self._btn(f, "기록 불러오기", self.on_load), 0, 6)
         f.add(self._btn(f, "지금까지 CSV로 저장", self.on_csv), 0, 6)
         f.add(self._btn(f, "곡 목록 갱신", self.on_songs), 0, 6)
@@ -2236,11 +2237,21 @@ class App(GraphDraw):
             else:
                 self._btn(r, "다시 확인", u.check).pack(side="right", padx=6)
         self._btn(r, "깃허브로 가기", self.on_upd_page).pack(side="left")
+        r = tk.Frame(f, bg=pal.CARD)
+        r.pack(fill="x", pady=(8, 0))
+        self._btn(r, "업데이트 내역", self.on_upd_history).pack(side="left")
         j = back_info() if not busy and not song else None
         if j:
-            self._btn(f, "이전 버전 v%s(으)로 돌아가기" % j["from"], self.on_upd_back).pack(anchor="w", pady=(8, 0))
+            self._btn(r, "이전 버전 v%s(으)로 돌아가기" % j["from"], self.on_upd_back).pack(side="right")
         b.place(relx=1.0, x=-14, y=56, anchor="ne", width=380)
         b.lift()
+
+    def on_upd_history(self):
+        d = getattr(self, "_hist", None)
+        if d is not None and d.top.winfo_exists():
+            d.top.lift()
+            return
+        self._hist = HistoryDialog(self)
 
     def on_upd_page(self):
         """직접 보고 받고 싶은 사람: 저장소를 브라우저로"""
@@ -2538,6 +2549,13 @@ class App(GraphDraw):
         CoachWindow(self, make=make, cfg=cfg, title="%s (%s)" % (w[-1], w[0]) if len(w) > 1 else w[0],
                     replay=lambda: replay.open_song(self, songs[0], cfg, name.replace("_raw.csv", ""), make),
                     at=(songs[0]["start"], record.when_of(name)))
+
+    def on_delete(self):
+        w = getattr(self, "_del_win", None)
+        if w is not None and w.top.winfo_exists():             # 두 번 눌러도 창은 하나
+            w.top.lift()
+            return
+        self._del_win = DeleteDialog(self)
 
     def on_songs(self):
         """[곡 목록 갱신]: 새 팩이 나왔을 때 곡 이름을 제대로 알아보게"""
@@ -3317,6 +3335,120 @@ class GameCalibDialog:
     def clear(self):
         self._set(0.0)
         self._show("보정을 해제했어요.")
+
+
+class HistoryDialog:
+    """업데이트 내역 (README.md에 적힌 그대로)"""
+
+    def __init__(self, app: App):
+        from .update import history
+        top = self.top = tk.Toplevel(app.root)
+        top.title("업데이트 내역")
+        top.configure(bg=pal.BG)
+        look.window(top)
+        top.attributes("-topmost", True)
+        Btn(top, text="닫기", command=top.destroy, bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8).pack(
+            side="bottom", anchor="e", padx=12, pady=(4, 10))
+        f = tk.Frame(top, bg=pal.BG)
+        f.pack(fill="both", expand=True, padx=12, pady=(12, 4))
+        tx = self.tx = tk.Text(f, width=64, height=26, wrap="word", bg=pal.FIELD, fg=pal.FG, relief="flat", font=(FONT, 10),
+                               padx=14, pady=10, highlightthickness=0, cursor="arrow")
+        sb = ttk.Scrollbar(f, orient="vertical", command=tx.yview, style="Dm.Vertical.TScrollbar")
+        sb.pack(side="right", fill="y")
+        tx.pack(side="left", fill="both", expand=True)
+        tx.configure(yscrollcommand=sb.set)
+        tx.tag_configure("h", font=(FONT, 12, "bold"), foreground=pal.OKC, spacing1=12, spacing3=4)
+        tx.tag_configure("t", lmargin2=14, spacing3=4)
+        for k, s in history() or [("t", "내역을 찾지 못했어요. [깃허브로 가기]에서 볼 수 있어요.")]:
+            tx.insert("end", s + "\n", k)
+        tx.configure(state="disabled")
+
+
+class DeleteDialog:
+    """친 곡 지우기: 고른 곡의 기록과 사진은 휴지통으로, 오답노트 통계와 영점 추천에서도 같이 뺌"""
+
+    def __init__(self, app: App):
+        self.app, self.files, self.busy = app, [], False
+        top = self.top = tk.Toplevel(app.root)
+        top.title("친 곡 지우기")
+        top.configure(bg=pal.BG)
+        look.window(top)
+        top.attributes("-topmost", True)
+        tk.Label(top, text="지울 곡을 고르세요. 여러 개 고를 수 있어요.", bg=pal.BG, fg=pal.FG, font=(FONT, 10)).pack(
+            padx=12, pady=(10, 6), anchor="w")
+        b = tk.Frame(top, bg=pal.BG)
+        b.pack(side="bottom", fill="x", padx=12, pady=(4, 10))
+        self.lbl = tk.Label(top, text="", bg=pal.BG, fg=pal.DIM, font=(FONT, 9), anchor="w", justify="left")
+        self.lbl.pack(side="bottom", fill="x", padx=12)
+        f = tk.Frame(top, bg=pal.BG)
+        f.pack(fill="both", expand=True, padx=12, pady=4)
+        self.lb = tk.Listbox(f, selectmode="multiple", width=56, height=16, font=(FONT, 9), bg=pal.FIELD, fg=pal.FG, relief="flat",
+                             selectbackground=pal.OKC, selectforeground=pal.BG, highlightthickness=1, highlightbackground=pal.LINE,
+                             highlightcolor=pal.LINE, activestyle="none", exportselection=False)
+        sb = ttk.Scrollbar(f, orient="vertical", command=self.lb.yview, style="Dm.Vertical.TScrollbar")
+        sb.pack(side="right", fill="y")
+        self.lb.pack(side="left", fill="both", expand=True)
+        self.lb.configure(yscrollcommand=sb.set)
+        self.lb.bind("<<ListboxSelect>>", lambda e: self.count())
+        for t, c in (("지우기", self.delete), ("이름 모름 모두 고르기", self.unnamed), ("고른 것 풀기", self.none)):
+            Btn(b, text=t, command=c, bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8).pack(side="left", padx=(0, 6))
+        Btn(b, text="닫기", command=top.destroy, bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8).pack(side="right")
+        self.fill()
+
+    def fill(self, msg=""):
+        from . import record
+        rows = record.list_songs(record.record_dir(self.app.cfg))
+        self.files = rows
+        self.lb.delete(0, "end")
+        for _, t in rows:
+            self.lb.insert("end", " " + t)
+        self.count(msg)
+
+    def count(self, msg=""):
+        n = len(self.lb.curselection())
+        self.lbl.configure(text=msg or ("%d곡 중 %d곡을 골랐어요." % (len(self.files), n) if self.files else "저장된 곡이 없어요."))
+
+    def unnamed(self):
+        for i, (_, t) in enumerate(self.files):
+            if t.endswith("이름 모름"):
+                self.lb.selection_set(i)
+        self.count()
+
+    def none(self):
+        self.lb.selection_clear(0, "end")
+        self.count()
+
+    def delete(self):
+        from . import record
+        sel = [self.files[i][0] for i in self.lb.curselection()]
+        if self.busy or not sel:
+            return
+        if not messagebox.askokcancel("친 곡 지우기", "%d곡을 지울까요?\n\n기록과 사진은 휴지통으로 가요.\n"
+                                      "오답노트 통계와 영점 추천에서도 빠지고, 휴지통에서 되살려도 통계는 돌아오지 않아요." % len(sel), parent=self.top):
+            return
+        d, ses, res = record.record_dir(self.app.cfg), self.app.ses, {}
+        self.busy = True
+        self.lbl.configure(text="지우는 중…")
+
+        def work():
+            try:
+                res["r"] = ses.delete_records([os.path.join(d, n) for n in sel])
+            except Exception:
+                C.log_error("친 곡 지우기")
+        th = threading.Thread(target=work)                      # daemon 아님: 바로 꺼도 통계까지 다 고치고 끝남
+
+        def wait():
+            if th.is_alive():
+                self.app.root.after(30, wait)
+                return
+            self.busy = False
+            ok, bad, rs = res.get("r", ([], sel, []))
+            ses.drop_results(ok, rs)
+            self.app.refresh()
+            if self.top.winfo_exists():
+                self.fill("%d곡을 지웠어요." % len(ok) + (" %d곡은 지우지 못했어요. 파일이 다른 곳에서 열려 있는지 봐 주세요." % len(bad) if bad else ""))
+        th.start()
+        self.app.root.after(30, wait)
 
 
 class RecordViewer(GraphDraw):

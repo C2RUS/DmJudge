@@ -239,6 +239,11 @@ class Session:
             del self.raw[:100000]
 
     # ------------------------------------------------------------ 이벤트
+    def on_quit_key(self, kid, t):
+        """게임에서 F5(다시 시작)·Esc(멈춤)를 누름. 이것만으로 판을 버리지 않는다: Esc는 이어 칠 수도 있고 결과 화면에서도 누름 (on_songend가 봄)"""
+        if kid not in self._game_keys:
+            self._quit_t = t
+
     def on_key(self, kid, is_down, t):
         if kid not in self._game_keys:
             return      # 게임 키가 아니면 기록도 처리도 하지 않음 (채팅·비밀번호 등 다른 입력이 _raw.csv에 남지 않게)
@@ -363,6 +368,7 @@ class Session:
                # 노트별 게임 글자 (-1 FAST / +1 SLOW / 0 못 봄): 영점 거울 해를 가를 때 방향 정보로 씀
                "lab": [{"fast": -1, "slow": 1}.get(self.text_links.get((h[2], round(h[0] + h[3], 1))), 0)
                        for h in hits],
+               "start": hits[0][0] if hits else None,  # 기록 파일과 짝짓기 (친 곡 지우기)
                "ts": time.time(),                      # 영점 조절하기: 누른 뒤에 친 곡만 고를 때 씀
                "env": display_env(self.cfg)}           # 해상도·주사율 (바뀌면 영점 다시 확인 안내)
         rec.update(kw)
@@ -836,9 +842,7 @@ class Session:
             base = record.store(frame, rows, cfg, button, when)
             try:
                 for e in old:                            # 결과를 읽어 제대로 저장됨 → 먼저 써 둔 파일은 지움
-                    e["th"].join()
-                    if sum(1 for x in e["ts"] if x < g[0]) >= 100:      # 앞에 버린 판(게임오버 등)도 들었음: 그 부분만 남김
-                        record.save_unread([r for r in e["rows"] if r[0] < g[0] - 1000.0], e["cfg"], e["m"])
+                    e["th"].join()                       # (앞에 버린 판이 같이 들었어도 그 부분은 남기지 않음)
                     if e["path"] and os.path.exists(base + "_raw.csv"):
                         os.remove(e["path"])
                         e["path"] = None
@@ -954,7 +958,8 @@ class Session:
         return None
 
     def check_unread(self, now, close=False):
-        """결과 화면을 못 읽어도 그 판의 기록이 남게 한다 (1초마다 부름).
+        """끝까지 친 판은 결과 화면을 못 읽어도 기록이 남게 한다 (1초마다 부름).
+        1분 넘게 친 판만 남기고, 결과 화면이 없었던 것이 확실해지면(중간에 나감·재시작) 지운다 (on_no_result).
         노트가 6초 넘게 끊기고 판정선도 사라졌으면(또는 1분 넘게 노트가 없거나 프로그램을 끄면) 기록 파일을 먼저 써 둔다.
         그 뒤 결과 화면을 읽으면 곡 이름이 붙은 기록이 저장되고, 먼저 써 둔 파일은 지운다 (save_record).
         치는 중에는 마지막 노트 시각만 확인한다."""
@@ -964,9 +969,56 @@ class Session:
             return False
         if not close and now - last < (self.SONG_GAP_MS if (getattr(self, "_end_t", None) or -1.0) >= last else 60000.0):
             return False
-        return self._save_unread(last, now)
+        # 치는 도중에 끄거나 버튼을 바꿈: 끝까지 친 판이 아니므로 파일로 남기지 않음
+        return self._save_unread(last, now, (getattr(self, "_end_t", None) or -1.0) >= last or now - last >= 4000.0)
 
-    def _save_unread(self, last, now):
+    MIN_PLAY_MS = 60000.0        # 결과 화면을 못 읽은 판은 이만큼은 쳤을 때만 저장 (가장 짧은 곡이 1분 25초)
+
+    def _play_ms(self, hs):
+        """기록 hs에서 가장 오래 친 판의 길이. 재시작해서 버린 앞부분은 빼고 셈"""
+        best, marks = 0.0, getattr(self, "_marks", [])
+        plays = []
+        for s in split_songs(hs, self.SONG_GAP_MS):
+            if plays and _same_song(plays[-1], s, marks):
+                plays[-1] = plays[-1] + s
+            else:
+                plays.append(s)
+        for s in plays:
+            if s[-1][0] - s[0][0] >= max(best, self.MIN_PLAY_MS):
+                g = self._cut_restart((s[0][0], s[-1][0], s), s[-1][1], 0)
+                best = max(best, g[2][-1][0] - g[2][0][0])
+        return best
+
+    def on_no_result(self, t):
+        """캡처: 앞 판이 끝난 뒤 게임 화면을 계속 봤는데 결과 화면이 없었음 = 중간에 나갔거나 재시작한 판 → 저장하지 않고, 먼저 써 둔 파일도 지움.
+        이 화면 환경에서 결과를 한 번도 읽은 적이 없으면 읽기가 안 되는 것일 수 있어 그대로 둔다"""
+        env = display_env(self.cfg)
+        if any(r.get("env") == env for r in self.results):
+            self._drop_play(t)
+
+    def _drop_play(self, t):
+        """t까지 친 판을 저장하지 않음"""
+        import os
+        import threading
+        self.log("nores", round(t, 2))
+        self._saved_t = max([getattr(self, "_saved_t", -1.0)] + [h[0] for h in self.all_hits() if h[0] <= t])
+        es = [e for e in getattr(self, "_earlies", []) if e["b"] <= t and not e.get("done") and getattr(self, "_last_result_t", -1e18) < e["b"]]
+
+        def work():
+            for e in es:
+                e["th"].join()
+                try:
+                    if e["path"]:
+                        os.remove(e["path"])
+                except OSError:
+                    log_error("중간에 나간 판 지우기")
+                e["path"] = None
+        for e in es:
+            e["done"] = True
+        if es:
+            threading.Thread(target=work).start()
+
+    def _save_unread(self, last, now, ended=True):
         """아직 저장 안 된 노트(지난 저장 뒤 ~ last)를 파일로. 여러 판이면 한 파일에 (열 때 곡을 고를 수 있음)"""
         import json
         import threading
@@ -1009,12 +1061,13 @@ class Session:
             cfg["mode"], cfg["auto_mode"] = m, self.auto      # 설정을 방금 바꿨어도 친 버튼 그대로
             rows = record.raw_slice(self.raw, beg, end, back=False)
             e = {"a": r[0][0], "b": r[-1][0], "m": m, "ts": [h[0] for h in r if h[4] >= 1.0] if i else
-                 [h[0] for h in hs if h[4] >= 1.0 and h[0] <= r[-1][0]], "rows": rows, "cfg": cfg, "path": None}
+                 [h[0] for h in hs if h[4] >= 1.0 and h[0] <= r[-1][0]], "rows": rows, "cfg": cfg, "path": None,
+                 "done": not ended or self._play_ms(r) < self.MIN_PLAY_MS}      # done: 파일로 남기지 않음 (결과를 늦게 읽으면 이 내용으로 저장)
             jobs.append((rows, cfg, m, e))
 
         def work():
             for rows, cfg, m, e in jobs:
-                if e["path"] is None:                    # (다시 시도할 때 이미 쓴 것은 건너뜀)
+                if e["path"] is None and not e["done"]:  # (다시 시도할 때 이미 쓴 것은 건너뜀)
                     e["path"] = record.save_unread(rows, cfg, m)
         th = self._write(work)
         for j_ in jobs:
@@ -1029,6 +1082,10 @@ class Session:
         self.log("songend", round(t, 2))
         self._end_t = t
         self._mark(t)
+        k, last = getattr(self, "_quit_t", None), self._last_hit_t()
+        self._quit_t = None
+        if k is not None and last is not None and last - 1000.0 <= k <= t:      # F5·Esc를 누른 뒤 더 치지 않고 끝남 (화면이 어두워지는 동안의 노트는 봐줌)
+            self._drop_play(t)
         if any(e[0] > t for e in self._ev68):    # 판정선이 사라진 뒤 메뉴 그림에 키를 누른 것은 증거가 아님 (6B 판이 8B로 저장되던 문제)
             self._ev68 = [e for e in self._ev68 if e[0] <= t]
             self._set68()
@@ -1083,11 +1140,57 @@ class Session:
                 if getattr(self, "coach_hist", None) is None:
                     self.coach_hist = coach.load_history()
                 hist = self.coach_hist
-                coach.record(hist, rep, judge=self.judge_kind(), start_t=st)
-                coach.save_history(hist)
+                if st is None or not any(abs(st - d) < 3000.0 for d in self.deleted):     # 지운 판은 오답노트를 다시 열어도 통계에 안 넣음
+                    coach.record(hist, rep, judge=self.judge_kind(), start_t=st)
+                    coach.save_history(hist)
             out = (rep, adv, st)
             self._coach_memo = (key, out)
             return out
+
+    deleted = ()                 # 이번에 켠 뒤 [친 곡 지우기]로 지운 판들의 시작 시각
+
+    def delete_records(self, paths):
+        """친 곡 지우기: 기록과 사진을 휴지통으로 보내고 습관 통계에서도 뺀다. 화면 스레드에서 부르지 않는다.
+        반환: (지운 파일들, 못 지운 파일들, 영점 곡에서 뺄 기록들). 영점 곡은 화면 스레드가 drop_results로 뺀다"""
+        import os
+        from . import coach, record
+        ok, bad, res = [], [], []
+        with self._coach_lock:
+            if getattr(self, "coach_hist", None) is None:
+                self.coach_hist = coach.load_history()
+            out = []
+            for p in paths:
+                h, r = record.stats_of(p, self.coach_hist, self.results)      # 파일이 있을 때 먼저 짝을 찾음
+                b = p[:-len("_raw.csv")]
+                try:
+                    gone = os.path.exists(p) and record.trash([p])       # 기록부터: 못 지우면 사진도 남김
+                    if gone:
+                        record.trash([b + ".jpg", b + ".png"])
+                except Exception:
+                    log_error("친 곡 지우기")
+                    gone = False
+                if not gone:                                  # 파일이 남았으면 통계도 그대로
+                    bad.append(p)
+                    continue
+                ok.append(p)
+                out += [h] if h is not None else []
+                res += [r] if r is not None else []
+            if out:
+                self.deleted = tuple(self.deleted) + tuple(h["start"] for h in out)
+                self.coach_hist = [h for h in self.coach_hist if not any(h is x for x in out)]
+                coach.save_history(self.coach_hist)
+        return ok, bad, res
+
+    def drop_results(self, ok, res):
+        """delete_records의 뒷일 (화면 스레드에서): 영점 곡에서 빼고 추천을 다시 계산"""
+        j = getattr(self, "_title_job", None)
+        if j is not None and j["base"] + "_raw.csv" in ok:     # 지운 판의 곡 이름을 다시 읽지 않게
+            self._title_job = self.title_ask = None
+        if res:
+            self.results = [r for r in self.results if not any(r is x for x in res)]
+            self._zero_dismissed = min(self._zero_dismissed, len(self.results))
+            save_results_later(self.results)
+            self.update_zero()
 
     def coach_ready(self):
         """끝난 곡의 보고서를 이미 만들어 뒀으면 (보고서, 곡 시작), 아니면 None. 만드는 중이면 기다리므로 화면 스레드에서 부르지 않는다"""

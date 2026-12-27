@@ -492,7 +492,9 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     from .result_ocr import read_button, read as read_result, read_mission, read_open, read_center, read_ladder, read_judge_badge, to_1080
     rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None,
           "m100": None, "told": False, "g": 0, "r": 0, "vals": None, "tdue": None, "tn": 0,
-          "mid": None, "midp": None, "mids": 0.0, "lad": None, "btn": None}         # 결과 화면 가운데 세 숫자: (멈춘 값, 화면, 가린 창) / 바로 앞에 읽은 값 / 마지막으로 보인 시각
+          "mid": None, "midp": None, "mids": 0.0, "lad": None, "btn": None,
+          "w0": None, "w": 0.0, "wg": 0.0, "saw": False, "blind": False, "said": False}      # w: 곡이 끝난 뒤 결과 화면이 나오는지 지켜본 것 (no_result)
+    # mid 등: 결과 화면 가운데 세 숫자: (멈춘 값, 화면, 가린 창) / 바로 앞에 읽은 값 / 마지막으로 보인 시각
 
     # 분석기 창이 결과 화면 숫자 자리를 가리는지 (1080p 기준 칸): 일반 결과 = 왼쪽 JUDGEMENT DETAILS,
     # 미션 결과 = 오른쪽 원 둘레의 MAX 100% · MAX 1~90% · BREAK. 가린 칸은 읽지 않고 '창을 옮겨 주세요'라고 알림 (rhid).
@@ -564,6 +566,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     # 캡처가 결과 화면을 읽다가 죽어서 다시 켜짐 → 새 캡처도 바로 결과 화면을 찾게 (곡 끝 상태를 이어받음)
                     rs["n"] = max(rs["n"], 100)
                     rs["last"] = time.perf_counter() * 1000.0 - 4000.0
+                    rs["blind"] = True                     # 캡처가 꺼져 있던 동안 결과 화면이 지나갔을 수 있음
                 elif cmd[0] == "fsseek":               # 지난 곡에서 게임 글자를 못 읽음 → 다음 곡에서 자리 찾기
                     if seek[0] is None:
                         seek[0] = FastSlowFinder(geom)
@@ -584,6 +587,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     if jwatch.reopen():
                         if not use_mid(time.perf_counter() * 1000.0, late=True):
                             drop_pics(True)
+                            no_result(time.perf_counter() * 1000.0)
                         q.put(("songstart", cmd[1] if len(cmd) > 1 else 0.0, "keys"))
                         det["sent"], det["new"] = None, True
                         rs["jtry"], rs["jwait"] = 0, False
@@ -644,6 +648,18 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if send and b:
             q.put(("upics", b))
 
+    def no_result(now):
+        """앞 판에 결과 화면이 없었던 것이 확실하면(중간에 나감·재시작) 본체에 알림: 그 판은 저장하지 않는다.
+        게임 화면을 1.5초 넘게 못 본 적이 있거나(다른 창·분석기 창에 가림·캡처가 다시 켜짐) 숫자가 한 번이라도 보였으면 알리지 않음"""
+        if rs["last"] is None or rs["blind"] or rs["saw"]:
+            return
+        if rs["w0"] is None:                      # 지켜볼 틈도 없이 다시 시작함: 결과 화면이 나올 시간이 없었음
+            ok = now - rs["last"] < 6000.0
+        else:
+            ok = max(rs["wg"], now - rs["w"]) <= 1500.0
+        if ok:
+            q.put(("nores", now))
+
     def new_song():
         """곡이 끝남: 다음 곡의 버튼을 새로 알아내서 알림"""
         det.update(sent=None, ok=False, new=False, n=0)
@@ -687,11 +703,17 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if rs["mid"] is not None and now - rs["mids"] > 1500.0:
             use_mid(now)
             return
+        if rs["w0"] is None:
+            rs["w0"] = rs["w"] = now
+        if jwatch.ended and not rs["said"] and now - rs["w0"] > 20000.0:      # 20초를 지켜봐도 결과 화면이 없음: 중간에 나간 판
+            rs["said"] = True
+            no_result(now)
         if now - rs["last"] > 120000.0:          # 2분 넘게 결과 화면을 못 찾으면 포기
             q.put(("rstat", rs["g"], rs["r"]))
             if use_mid(now):
                 return
             drop_pics(True)
+            no_result(now)
             q.put(("rfail", now, rs["n"]))      # 본체가 '결과 화면을 못 읽었어요' 안내 (v0.6.2)
             rs["n"], rs["jtry"] = 0, 0
             rs["m100"], rs["told"] = None, False
@@ -732,7 +754,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     kind, vals = "lresult", lv
         except Exception:
             log_error("결과 화면 읽기")
-            vals = None
+            vals, small = None, None
         rs["g"] += 1
         mid = None
         if kind == "result" and not opened and (vals is None or len(vals) == 12) and not cc:
@@ -752,12 +774,16 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             elif rs["mid"] is not None and rs["mid"][0] != mid:
                 rs["mid"] = None                  # 아직 올라가는 중이던 값: 새 값이 두 번 나올 때까지 모르는 것으로
             rs["midp"], rs["mids"] = mid, now
+            rs["saw"] = True
             if vals is None:
                 rs["prev"] = None
                 rs["next"] = now + 200.0          # 곧 표가 나오거나 화면이 넘어감: 조금 더 자주 봄
                 rs["r"] += 1
                 return
         rs["r"] += vals is not None
+        if small is not None and not (cn or cm or co or cc):       # 결과 화면이 떠 있었다면 보였을 화면
+            rs["wg"], rs["w"] = max(rs["wg"], now - rs["w"]), now
+        rs["saw"] = rs["saw"] or vals is not None or mid is not None
         if vals is None:
             rs["prev"] = None
             keep_pic(full, now)
@@ -846,6 +872,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                             q.put(("lanes", None, t))
                     rs["last"] = time.perf_counter() * 1000.0
                     rs["m100"], rs["told"] = None, False
+                    rs["w0"], rs["wg"], rs["saw"], rs["blind"], rs["said"] = None, 0.0, False, False, False
             if tr.vchanges:
                 for tv, v0, v1 in tr.vchanges:
                     q.put(("vchg", lanes, tv, v0, v1))
@@ -878,6 +905,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         elif jev == "start":
             if not use_mid(time.perf_counter() * 1000.0, late=True):      # 앞 곡 결과가 남아 있으면 새 곡을 알리기 전에 먼저
                 drop_pics(True)                       # 앞 곡 결과를 못 읽은 채 다음 곡이 시작됨
+                no_result(time.perf_counter() * 1000.0)
             q.put(("songstart", t, jwatch.start_kind))
             if rs["last"] is not None:
                 rs["last"] = max(rs["last"], time.perf_counter() * 1000.0)

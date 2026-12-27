@@ -119,6 +119,7 @@ def main():
     from dmjudge.config import log_error
     from dmjudge.session import Session, RESULTS_MSGS
     from dmjudge.ui import App
+    from dmjudge.gamewin import game_in_front
     from dmjudge.keys_win import key_process_main
     from dmjudge.capture import capture_process_main, grab_fullscreen, fs_key
 
@@ -553,6 +554,8 @@ def main():
                     if down and ctrl.auto is not None:
                         ctrl.auto_send("key", kid, t)
                     if not app.key_event(kid, down, t):
+                        if down and kid in ("3F", "01") and game_in_front():       # F5·Esc: 누른 때만 기억 (기록에는 안 남김)
+                            ses.on_quit_key(kid, t)
                         ses.on_key(kid, down, t)
                         pressed = pressed or bool(down)
                 elif m[0] == "info":
@@ -698,10 +701,11 @@ def main():
                                        "창을 %s으로 옮기면 바로 읽어요." % (m[2], "왼쪽" if m[2] == "오른쪽" else "오른쪽"))
                 elif m[0] == "rstat":
                     ses.log("rstat", *m[1:])
+                elif m[0] == "nores":              # 중간에 나갔거나 재시작한 판 (결과 화면이 없었음)
+                    ses.on_no_result(m[1])
                 elif m[0] == "rfail":              # 곡을 쳤는데 2분 동안 결과 화면을 못 읽음
                     ses.log("rfail", m[2])
-                    app.set_status(msg="방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). [기록 저장]이 켜져 있으면 "
-                                       "플레이 기록은 저장돼 있어요. 결과 화면은 디맥을 "
+                    app.set_status(msg="방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 결과 화면은 디맥을 "
                                        "보더리스 창(또는 전체 화면)으로 켜야 읽어요. 창 모드이거나 분석기 창이 결과 숫자를 "
                                        "가리면 못 읽고, 그러면 영점 추천도 안 나와요.")
                 elif m[0] == "lanes":              # 자동 판별: 곡 초반에 레인 수가 정해짐

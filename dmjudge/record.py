@@ -398,6 +398,55 @@ def list_songs(folder):
     return [x[2:] for x in out]
 
 
+def raw_span(path):
+    """기록 파일이 담고 있는 시각 범위 (처음, 끝). 통계의 '곡 시작'과 같은 시계. 못 읽으면 None"""
+    lo = hi = None
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            for ln in f:
+                try:
+                    t = float(ln.split(",", 1)[0])
+                except ValueError:
+                    continue
+                lo, hi = t if lo is None else min(lo, t), t if hi is None else max(hi, t)
+    except OSError:
+        return None
+    return None if lo is None else (lo, hi)
+
+
+def stats_of(path, hist, results):
+    """자동 저장한 기록 하나가 통계에 남긴 것: (습관 기록 또는 None, 영점 곡 기록 또는 None).
+    곡 시작 시각이 이 파일 안에 있고 저장한 때도 맞는 것만. 여러 곡이 든 직접 저장한 CSV는 짝을 짓지 않음"""
+    w, sp = when_of(path), raw_span(path)
+    if w is None or sp is None:
+        return None, None
+    inside = lambda t: t is not None and sp[0] - 1500.0 <= t <= sp[1]
+    hs = [h for h in hist if inside(h.get("start")) and -300 < h.get("ts", 0) - w < 3600]
+    if "_결과못읽음_" in path:                                 # 결과 화면을 못 읽은 판은 영점 곡에 안 들어감 (같은 때의 다른 판을 잘못 빼지 않게)
+        rs = []
+    else:                                                     # start는 v0.8.1부터 적음. 그 전 것은 저장한 분이 같은 것
+        rs = [r for r in results if (inside(r["start"]) if r.get("start") is not None else True) and -5 <= r.get("ts", 0) - w <= 65]
+    near = lambda xs: min(xs, key=lambda x: abs(x["ts"] - w)) if xs else None
+    return near(hs), near(rs)
+
+
+def trash(paths):
+    """파일들을 휴지통으로. 반환: 정말 없어졌는가 (휴지통이 없는 드라이브면 윈도우가 먼저 물어봄)"""
+    import ctypes
+    from ctypes import wintypes as W
+
+    class Op(ctypes.Structure):
+        _fields_ = [("hwnd", W.HWND), ("wFunc", W.UINT), ("pFrom", W.LPCWSTR), ("pTo", W.LPCWSTR), ("fFlags", ctypes.c_ushort),
+                    ("aborted", W.BOOL), ("maps", ctypes.c_void_p), ("title", W.LPCWSTR)]
+    ps = [os.path.abspath(p) for p in paths if os.path.exists(p)]
+    if ps:
+        buf = ctypes.create_unicode_buffer("\0".join(ps) + "\0\0")
+        # 되돌릴 수 있게(0x40) · 다시 묻지 않고(0x10) · 진행 창(0x4)과 오류 창(0x400) 없이 · 영영 지워질 때만 물음(0x4000)
+        op = Op(None, 3, ctypes.cast(buf, W.LPCWSTR), None, 0x4454, False, None, None)
+        ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    return not any(os.path.exists(p) for p in ps)
+
+
 def _unique(base):
     p, k = base, 2
     while os.path.exists(p + ".jpg") or os.path.exists(p + ".png") or os.path.exists(p + "_raw.csv"):
