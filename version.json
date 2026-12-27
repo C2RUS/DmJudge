@@ -6,18 +6,15 @@
   "영점은 SC 5 이하나 MX 12 이하 곡으로 빠르게 한 판, 늦게 한 판",
   "튜토리얼이 바꿀 자리만 밝게 짚고, 끝나면 그래프·오답노트·기록·설정도 보여 줘요"
  ],
- "bytes": 2107285,
+ "bytes": 2899057,
  "files": {
   "COACH.md": "52a8a48add08258c2e14789918c68727f828339e1baef237dbaf65b60ed76a1f",
   "INSTALL.bat": "c87e3e4f7abbc809cfdb8496c8f36732d0db7f1441d053416b2d40bb8c58970b",
-  "install.ps1": "b8721e470bf9cdb9727937668449b4dd5b73cd0f72ae64cbb221631bdeee6da3",
   "LICENSE": "1dc4079bd1829793a637fd0c2defd96cc651f8318813fabc8dbf32d63c9c0600",
-  "main.py": "2ec39809e698fc19ba819af69a943a64ac64c4948f81d59576269717a0969854",
   "MANUAL.txt": "e0db34c45703c5cb09fe32c82d7a768eed2e67ee753d4ad02e7797204bd2fd1e",
-  "README.md": "26a7956af438bbcaee651b3352624b461cf9c2312c6507cd6069382ce590f75c",
-  "requirements.txt": "f2813a1d9487512cd986123bea9998b15caf41725754df1916eb6c552eba3182",
-  "run_dev.bat": "94a0efbdb4a5e8814c307a634044589c237ab96ff5eace2a77fdc7308e269ddc",
+  "README.md": "728dba2fcc3d30f6cfb2c5664fafc2254ecc836d1c2d6639552318924f4780c2",
   "START.bat": "fef14a95771edaf7ad2d8be5f8c9a3c5b1255b073e533533b3c1f2af8a4e39f6",
+  "dmjudge/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "dmjudge/analysis.py": "069b1c08d8711d666f451243dce1a07627830c9c54847427d2e639b607e99f21",
   "dmjudge/autocenter.py": "d4fcae850ce16489023398b0b502be5d15a6a7961c62fc4d2ee494418eca2b81",
   "dmjudge/autoset.py": "ceaefe6193a8e16e5ecdea6bd1d04131b672059bf9d012e875ca4ef5e12212c8",
@@ -30,9 +27,9 @@
   "dmjudge/edition.py": "d651dc5f9e7cec9e156ba003c528ce45f9a15cf36eccfa075bb70ad7202a8093",
   "dmjudge/fade.py": "70e51306709916b19891c0bee81c1616cdd02ae62748fedc71247e0a3a679767",
   "dmjudge/gamewin.py": "01407c4260995ba0a5d0e1ed17956fb32fa58218b205a3e2f6e870cbe4076812",
-  "dmjudge/indicator.py": "dfbdc6917ca03ec816ce817230e17f6fa29f1461857768b8d69dd54fe4676f83",
   "dmjudge/ind_render.py": "8f8909927335f41aca73f11a7a487279f02cc8aa9499b04c23e19db26e067c82",
   "dmjudge/ind_state.py": "9080821d5c62620faad0ffd134b9f57bf008cc8f06b8b0304ac35bcd6e56d8f9",
+  "dmjudge/indicator.py": "dfbdc6917ca03ec816ce817230e17f6fa29f1461857768b8d69dd54fe4676f83",
   "dmjudge/keys_win.py": "62316bfa622a9f126ca72daff2b73a8d4eef2648e888e54024382146cf20021a",
   "dmjudge/look.py": "58cd532e6f8c14e9ef08cb85f3991294374829f43eea7b253e815f36a01f0863",
   "dmjudge/obs_server.py": "4447ab87c6ccdb51b9f62baa18e92826d7535d331a378ff0ae9ea0342e6161e2",
@@ -48,6 +45,9 @@
   "dmjudge/tutorial.py": "1420dc59c1d60cc709291d471984c8454cbca2372940661fc2f89d5da51d57e3",
   "dmjudge/ui.py": "9c7f54c13863cef7b9308199b37d07c77cc29110d1bc801a1f2567d3e38e5881",
   "dmjudge/update.py": "a0cd0ac7eb21d7934f7c2dc3b7e9289fdd704b35c1dceecb9eabe360f6782155",
-  "dmjudge/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  "install.ps1": "b8721e470bf9cdb9727937668449b4dd5b73cd0f72ae64cbb221631bdeee6da3",
+  "main.py": "2ec39809e698fc19ba819af69a943a64ac64c4948f81d59576269717a0969854",
+  "requirements.txt": "f2813a1d9487512cd986123bea9998b15caf41725754df1916eb6c552eba3182",
+  "run_dev.bat": "94a0efbdb4a5e8814c307a634044589c237ab96ff5eace2a77fdc7308e269ddc"
  }
 }

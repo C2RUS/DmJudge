@@ -23,8 +23,18 @@
 </p>
 
 <p align="center">
+  <img src="images/overview.png" width="100%" alt="한눈에 보기: 치는 순간 표시, 자동 중점, 판정 타이밍 추천, 튜토리얼, 오답노트, 습관 찾기, 그래프, 리플레이">
+</p>
+
+<details>
+<summary><b>프로그램 창 크게 보기</b></summary>
+<br>
+
+<p align="center">
   <img src="images/hero.png" width="100%" alt="기어 위 인디케이터와 분석기 창">
 </p>
+
+</details>
 
 > 비공식 팬 메이드 도구입니다. NEOWIZ / DJMAX 공식과 관련이 없습니다.
 >
