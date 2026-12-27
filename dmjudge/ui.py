@@ -3094,7 +3094,7 @@ class DeleteDialog:
             self.tv.insert("", "end", iid=str(id(r)), values=(
                 s["when"], s["mode"], s["title"] or "(곡 이름 없음) " + (s["gmode"] or ""),
                 (s["diff"] + (" %d" % s["lv"] if s["lv"] else "")) if s["title"] else "",
-                "%.1f" % (sum((x - avg) ** 2 for x in v) / n) ** 0.5, "%+.1f" % avg,
+                "%.1f" % (sum((x - avg) ** 2 for x in v) / n) ** 0.5, "%+.1f" % -avg,       # 표시는 빠름 +, 느림 -
                 "퍼펙트" if miss == 0 else "100%% 놓침 %d" % miss if miss is not None else
                 "%s점" % format(s["score"], ",") if s["score"] is not None else "-"))
         self._count(extra)

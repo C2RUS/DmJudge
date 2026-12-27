@@ -45,6 +45,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#000
 .pick .t button{all:unset;cursor:pointer}.pick .t button:focus-visible{outline:2px solid var(--in);outline-offset:2px}
 #ft{table-layout:fixed;min-width:720px}[hidden]{display:none!important}
 .pick .x{border:0;background:none;color:var(--sub);padding:0 8px}.pick .x:hover{color:var(--out)}
+#sure{width:min(420px,92vw);height:fit-content;padding:22px 24px}#sure p{margin:0 0 4px;font-weight:600}#sure .ctl{justify-content:flex-end;margin-top:18px}#yes{background:var(--out);border-color:var(--out);color:#fff}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:#303030;padding:10px 16px;border-radius:8px;box-shadow:0 4px 20px #000a;z-index:9;white-space:nowrap}
 #trend{display:block;width:100%;height:170px;margin:6px 0 10px}#trend circle{cursor:pointer}#trend text{fill:var(--sub);font-size:12px}
 .past{max-height:260px;overflow:auto}
@@ -77,7 +78,7 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
   </section>
   <section class="card">
     <h2>노트별 오차</h2>
-    <div class="legend"><span><i style="background:var(--in)"></i>100% 범위 안</span><span><i style="background:var(--out)"></i>범위 밖</span><span>위 = 느림(Late), 아래 = 빠름(Early)</span></div>
+    <div class="legend"><span><i style="background:var(--in)"></i>100% 범위 안</span><span><i style="background:var(--out)"></i>범위 밖</span><span>위(+) = 빠름(Early), 아래(−) = 느림(Late)</span></div>
     <div id="wrap"><canvas id="cv" role="img" aria-label="곡 진행에 따른 노트별 오차 점 그래프"></canvas><div id="tip"></div></div>
   </section>
   <section class="card wide">
@@ -103,6 +104,7 @@ tr.on th:first-child::after{content:" (채점 기준)";color:var(--sub);font-wei
   <div class="sub" id="cnt" aria-live="polite"></div>
   <div class="list"><table class="pick" id="ft"><colgroup><col style="width:120px"><col style="width:60px"><col><col style="width:80px"><col style="width:70px"><col style="width:70px"><col style="width:130px"><col style="width:52px"></colgroup><thead><tr><th>날짜</th><th>버튼</th><th>곡</th><th>난이도</th><th class="r">STD</th><th class="r">AVG</th><th class="r">결과</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 </dialog>
+<dialog id="sure" aria-labelledby="sq"><p id="sq">이 기록을 삭제할까요?</p><div class="sub" id="sn"></div><div class="ctl"><button id="no" autofocus>취소</button><button id="yes">삭제</button></div></dialog>
 <div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo">되돌리기</button></div>
 </main>
 <script>
@@ -127,14 +129,14 @@ function render(){
   $("file").replaceChildren(p.mode,nm,dif(p));
   $("meta").textContent=`${p.when}${p.title&&p.gmode?" · "+p.gmode:""} · 게임 판정: ${NAME[p.game_judge]}`;
   $("std").innerHTML=s.std.toFixed(1)+"<small>ms</small>";
-  const e=p.ms.filter(x=>x<-w).length,l=p.ms.filter(x=>x>w).length,rows=[["AVG",f1(s.avg)+"<small>ms</small>"],["|AVG|",s.abs.toFixed(1)+"<small>ms</small>"],["Early",e],["Late",l],["읽은 노트",(s.n+(p.drop||0)).toLocaleString()+(p.total?" / "+p.total.toLocaleString():"")]];
+  const e=p.ms.filter(x=>x>w).length,l=p.ms.filter(x=>x<-w).length,rows=[["AVG",f1(s.avg)+"<small>ms</small>"],["|AVG|",s.abs.toFixed(1)+"<small>ms</small>"],["Early",e],["Late",l],["읽은 노트",(s.n+(p.drop||0)).toLocaleString()+(p.total?" / "+p.total.toLocaleString():"")]];
   if(p.drop)rows.push(["측정 오류 (제외)",p.drop]);
   if(p.rate!=null)rows.push(["RATE (게임)",p.rate.toFixed(2)+"%"]);
   if(p.score!=null)rows.push(["점수 (게임)",p.score.toLocaleString()]);
   for(const c of p.counts)rows.push(c);
   $("stats").innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("");
   $("tb").innerHTML=Object.keys(W).map(j=>{const v=W[j],i=p.ms.filter(x=>Math.abs(x)<=v).length;
-    return `<tr class="${j===k?"on":""}"><th>${NAME[j]}</th><td>±${v}ms</td><td>${i.toLocaleString()}</td><td>${(i/s.n*100).toFixed(1)}%</td><td>${p.ms.filter(x=>x<-v).length}</td><td>${p.ms.filter(x=>x>v).length}</td></tr>`}).join("");
+    return `<tr class="${j===k?"on":""}"><th>${NAME[j]}</th><td>±${v}ms</td><td>${i.toLocaleString()}</td><td>${(i/s.n*100).toFixed(1)}%</td><td>${p.ms.filter(x=>x>v).length}</td><td>${p.ms.filter(x=>x<-v).length}</td></tr>`}).join("");
   $("note").textContent="Early와 Late는 채점 기준의 100% 범위를 벗어난 노트만 셉니다. 노트별 오차는 디맥냥이가 화면과 키 입력으로 잰 값이고, 판정 개수와 RATE는 게임 결과 화면에서 읽은 값입니다."+(p.drop?` 게임 결과로는 나올 수 없는 측정값 ${p.drop}개는 통계와 그래프에서 뺐습니다.`:"")+(p.t?"":" 이 곡은 노트 시각이 없어 그래프 가로축이 노트 순서입니다.");
   document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
   draw();same();
@@ -156,7 +158,7 @@ function draw(){
 $("cv").addEventListener("pointermove",e=>{const r=$("cv").getBoundingClientRect(),a=e.clientX-r.left,b=e.clientY-r.top,t=$("tip");let q=null,m=196;
   for(const p of pts){const d=(p[0]-a)**2+(p[1]-b)**2;if(d<m){m=d;q=p}}
   if(!q){t.style.display="none";return}
-  const p=R.plays[cur];t.textContent=`${p.t?clock(p.t[q[2]]):q[2]+1+"번째"}  ${f1(p.ms[q[2]])}ms ${p.ms[q[2]]<0?"빠름":"느림"}`;t.style.display="block";
+  const p=R.plays[cur];t.textContent=`${p.t?clock(p.t[q[2]]):q[2]+1+"번째"}  ${f1(p.ms[q[2]])}ms ${p.ms[q[2]]>0?"빠름":"느림"}`;t.style.display="block";
   t.style.left=Math.min(q[0]+10,r.width-t.offsetWidth)+"px";t.style.top=Math.max(0,q[1]-34)+"px"});
 $("cv").addEventListener("pointerleave",()=>$("tip").style.display="none");
 $("seg").addEventListener("click",e=>{if(e.target.dataset.k){judge=e.target.dataset.k;try{localStorage.setItem("dmjudge",judge)}catch(e){}render()}});
@@ -214,8 +216,11 @@ async function ask(o){
   catch(e){toast("디맥냥이와 연결되지 않았습니다. 디맥냥이를 켠 뒤 다시 눌러 주세요.");return null}
   finally{busy=false}
 }
+// 확인 창: [삭제]를 눌렀을 때만 true (취소, Esc, 바깥 클릭은 false)
+function sure(p){return new Promise(ok=>{const q=$("sure");$("sn").textContent=`${label(p)} · ${p.when} · STD ${st(p).std.toFixed(1)}ms`;q.returnValue="";q.onclose=()=>ok(q.returnValue==="yes");q.showModal()})}
+$("yes").onclick=()=>$("sure").close("yes");$("no").onclick=()=>$("sure").close("");$("sure").addEventListener("click",e=>{if(e.target===$("sure"))$("sure").close("")});
 async function del(i){
-  const p=R.plays[i];if(!p)return;
+  const p=R.plays[i];if(!p||$("sure").open||!await sure(p))return;
   const r=await ask({do:"del",id:p.id});if(!r)return;
   if(!r.n){toast("지우지 못했습니다. 디맥냥이의 [기록 골라 지우기]에서 지워 주세요.");return}
   const now=R.plays[cur],n=near(1)??near(-1),to=now&&now.id===p.id?R.plays[n]:now;
@@ -232,7 +237,7 @@ $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);$("unf").onclick=$(
 $("open").onclick=()=>{list();$("find").showModal();$("q").focus();const r=document.querySelector("#rows [aria-current]");if(r)r.scrollIntoView({block:"center"})};
 $("close").onclick=()=>$("find").close();$("find").addEventListener("click",e=>{if(e.target===$("find"))$("find").close()});
 for(const id of["q","fm","fd","fl","fp","so"])$(id).addEventListener("input",()=>{fit();list()});
-addEventListener("keydown",e=>{if($("find").open||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")step(-1);else if(e.key==="ArrowRight")step(1);else return;e.preventDefault()});
+addEventListener("keydown",e=>{if($("find").open||$("sure").open||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")step(-1);else if(e.key==="ArrowRight")step(1);else return;e.preventDefault()});
 addEventListener("resize",()=>{if(R.plays.length)same()});
 addEventListener("resize",draw);
 const G=["100%","90%","80%","70%","60%","50%","40%","30%","20%","10%","1%","BREAK"],P=[1,.9,.8,.7,.6,.5,.4,.3,.2,.1,0,0];
@@ -240,7 +245,8 @@ window.dmResult=songs=>{
   const id=songs.length+"|"+(songs.length?songs[songs.length-1].id:"")+"|"+songs.map(s=>s.title+s.diff+s.lv).join();if(id===last)return;last=id;
   const keep=R.plays[cur]&&R.plays[cur].id;
   R={plays:songs.map(s=>{const g=s.game,n=g?g.reduce((a,b)=>a+b,0):0,full=g&&g.length===12;
-    return{...s,game_judge:W[s.judge]?s.judge:"normal",length:s.t?Math.max(1,s.t[s.t.length-1]):Math.max(1,s.ms.length-1),total:n||null,
+    // 자료는 - 빠름, + 느림. 보여 줄 때는 디맥냥이 본체와 같게 + 빠름, - 느림
+    return{...s,ms:s.ms.map(x=>-x),game_judge:W[s.judge]?s.judge:"normal",length:s.t?Math.max(1,s.t[s.t.length-1]):Math.max(1,s.ms.length-1),total:n||null,
       rate:full&&n?100*g.reduce((a,c,i)=>a+c*P[i],0)/n:null,
       counts:full?g.map((c,i)=>["MAX "+G[i],c.toLocaleString()]).filter((r,i)=>g[i]||i===0||i===11).map(r=>[r[0].replace("MAX BREAK","BREAK"),r[1]]):g?[["MAX 100%",g[0]],["MAX 1~90%",g[1]],["BREAK",g[2]]]:[]}})};
   const j=R.plays.findIndex(p=>p.id===keep);if(follow||j<0){cur=Math.max(0,R.plays.length-1)}else cur=j;
