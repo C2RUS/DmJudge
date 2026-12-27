@@ -6,7 +6,7 @@
   "영점은 SC 5 이하나 MX 12 이하 곡으로 빠르게 한 판, 늦게 한 판",
   "튜토리얼이 바꿀 자리만 밝게 짚고, 끝나면 그래프·오답노트·기록·설정도 보여 줘요"
  ],
- "bytes": 2106913,
+ "bytes": 2107285,
  "files": {
   "COACH.md": "52a8a48add08258c2e14789918c68727f828339e1baef237dbaf65b60ed76a1f",
   "INSTALL.bat": "c87e3e4f7abbc809cfdb8496c8f36732d0db7f1441d053416b2d40bb8c58970b",
@@ -14,7 +14,7 @@
   "LICENSE": "1dc4079bd1829793a637fd0c2defd96cc651f8318813fabc8dbf32d63c9c0600",
   "main.py": "2ec39809e698fc19ba819af69a943a64ac64c4948f81d59576269717a0969854",
   "MANUAL.txt": "e0db34c45703c5cb09fe32c82d7a768eed2e67ee753d4ad02e7797204bd2fd1e",
-  "README.md": "9860400472e706788a22c937ceb96a7c00ad39814e72e2d13850b610c7a074b6",
+  "README.md": "26a7956af438bbcaee651b3352624b461cf9c2312c6507cd6069382ce590f75c",
   "requirements.txt": "f2813a1d9487512cd986123bea9998b15caf41725754df1916eb6c552eba3182",
   "run_dev.bat": "94a0efbdb4a5e8814c307a634044589c237ab96ff5eace2a77fdc7308e269ddc",
   "START.bat": "fef14a95771edaf7ad2d8be5f8c9a3c5b1255b073e533533b3c1f2af8a4e39f6",

@@ -13,8 +13,10 @@
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip">⬇️ 무설치 다운로드 (DmJudge.zip)</a></b>
-  &nbsp;·&nbsp; <a href="#빠른-시작">빠른 시작</a>
+  <b><a href="https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip">⬇️ 무설치판 다운로드</a></b>
+  &nbsp;·&nbsp; <b><a href="https://github.com/rne123/DmJudge/archive/refs/heads/main.zip">⬇️ 설치판 다운로드</a></b>
+  <br>
+  <a href="#빠른-시작">빠른 시작</a>
   &nbsp;·&nbsp; <a href="#핵심-기능">핵심 기능</a>
   &nbsp;·&nbsp; <a href="#안전한가요">안전한가요?</a>
   &nbsp;·&nbsp; <a href="#업데이트-내역">업데이트 내역</a>
@@ -332,11 +334,17 @@
 
 ## 빠른 시작
 
-| 1. 무설치 다운로드 | 2. 튜토리얼 | 3. 플레이 |
+| | 무설치판 (추천) | 설치판 |
 |---|---|---|
-| **[무설치 다운로드](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** → 압축 풀기 → **`START.bat`** 더블클릭 | 디맥을 **보더리스 창** 으로 켜고, 분석기의 **[튜토리얼 보기]** 를 눌러 차례로 따라 하기 | 평소처럼 치면 끝. 곡이 끝나면 분석이 나와요 |
+| **받기** | **[⬇️ 무설치판 다운로드](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** | **[⬇️ 설치판 다운로드](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)** |
+| **켜는 법** | 압축 풀기 → **`START.bat`** 더블클릭 | 압축 풀기 → **`INSTALL.bat`** 더블클릭 (처음 한 번 5~10분) → 다음부터는 바탕화면의 **`DmJudge`** |
+| **크기** | 약 63MB | 약 3MB (설치할 때 파이썬과 부품을 더 받아요) |
 
-설치할 것이 없어요. 다음부터도 **`START.bat`** 만 더블클릭하면 돼요.
+기능과 업데이트 방법은 둘 다 똑같아요.
+
+| 1. 켜기 | 2. 튜토리얼 | 3. 플레이 |
+|---|---|---|
+| 위에서 하나를 골라 받아서 켜기 | 디맥을 **보더리스 창** 으로 켜고, 분석기의 **[튜토리얼 보기]** 를 눌러 차례로 따라 하기 | 평소처럼 치면 끝. 곡이 끝나면 분석이 나와요 |
 
 <table>
 <tr>
@@ -358,7 +366,7 @@
 </table>
 
 <details>
-<summary><b>자세히 보기 — 무설치 다운로드</b></summary>
+<summary><b>자세히 보기 — 무설치판</b></summary>
 <br>
 
 1. **[여기를 눌러 무설치판 다운로드](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** (약 63MB. 파이썬과 필요한 부품이 같이 들어 있어요)
@@ -370,12 +378,12 @@
 </details>
 
 <details>
-<summary><b>다른 방법 — 작은 파일로 받아 직접 설치하기</b></summary>
+<summary><b>자세히 보기 — 설치판</b></summary>
 <br>
 
-파이썬과 부품을 공식 사이트에서 직접 받아 설치하는 방법이에요. 기능은 똑같아요.
+파이썬과 부품을 공식 사이트에서 받아 내 PC에 설치하는 판이에요. 기능은 무설치판과 똑같아요.
 
-1. **[소스 파일 다운로드](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)**
+1. **[여기를 눌러 설치판 다운로드](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)**
 2. 받은 zip 파일을 오른쪽 클릭 → **압축 풀기** → 원하는 곳(예: 바탕화면)에 풀기
 3. 풀린 폴더 안의 **`INSTALL.bat`** 더블클릭
    - 파란 창 "Windows의 PC 보호"가 뜨면 → **추가 정보** → **실행**
@@ -483,9 +491,9 @@
 <summary><b>자세히 보기 — 종이 없는 버전(v0.7.0까지)이거나 자동 업데이트가 안 될 때</b></summary>
 <br>
 
-1. **[무설치 다운로드 링크](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** 로 새로 받기
+1. 새로 받기: **[무설치판](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** 또는 **[설치판](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)**
 2. 압축을 푼 파일을 **원래 폴더에 덮어쓰기** (설정·기록은 그대로 남아요)
-3. **`START.bat`** 더블클릭
+3. 무설치판은 **`START.bat`**, 설치판은 **`INSTALL.bat`** 더블클릭
 
 </details>
 
