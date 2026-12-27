@@ -10,7 +10,7 @@ from collections import defaultdict, deque
 import numpy as np
 
 from .result_ocr import summary as _rsum
-from .analysis import Matcher, summarize, histogram, fit_zero, judge_ll, judge_probs, judge_score, signed
+from .analysis import Matcher, summarize, histogram, fit_zero, judge_ll, judge_probs, judge_score, score_from_counts, signed
 from .autocenter import AutoCenter
 from .config import MODES, mode_channels, load_json, save_json, log_error, FILE_MSGS
 
@@ -75,24 +75,31 @@ def _same_song(a, b, marks, gap=6000.0, res=None):
     return True
 
 
-def _join(a, b, tot):
+def _join(a, b, tot, seen=None):
     """앞 묶음 a를 b에 붙인 것, 안 붙이면 None. 게임 결과의 노트 합계는 거부권만: 붙여서 합계에서 더 멀어지면 붙이지 않음.
-    a 안에서 채보가 처음부터 다시 나왔으면(재시작) 버린 판을 뺀 것과도 견줘 합계에 더 가까운 쪽을 붙인다"""
+    a 안에서 채보가 처음부터 다시 나왔으면(재시작) 버린 판을 뺀 것과도 견줘 합계에 더 가까운 쪽을 붙인다.
+    seen(처음, 끝): 그 사이 화면에 나온 노트 수. 키와 맞은 수로만 보면, 많이 놓친 판 앞에 치다 나간 다른 곡이 붙어 버린다"""
     if tot <= 0:
         return a + b
     A, nb = [h for h in a if h[4] >= 1.0], sum(1 for h in b if h[4] >= 1.0)
-    st = 0
+    st, tight = 0, float("inf")
     for i in range(1, len(A)):
         if A[i][0] - A[i - 1][0] > RESTART_GAP:
             P, Q = (_chords([(h[0], h[2]) for h in x[:80]]) for x in (A[st:i], A[i:]))
             n = min(len(P), len(Q), 16)
             if n >= 8 and _same_begin(P, Q, n, 0.8, True):
                 st = i
-    off, i = min((abs(len(A) - i + nb - tot), i) for i in {0, st})
-    return None if off >= abs(nb - tot) else (a if i == 0 else [h for h in a if h[0] >= A[i][0]]) + b
+    na = lambda i: len(A) - i
+    if seen is not None:
+        nb = max(nb, seen(b[0][0] - 2000.0, b[-1][0] + 500.0))
+        if nb >= 0.95 * tot:                     # 뒤 묶음만으로 거의 한 곡: 붙여서 합계에 딱 맞을 때만 (첫머리 뒤에 길게 쉬는 곡)
+            tight = 0.005 * tot
+        na = lambda i: max(len(A) - i, seen(A[i][0] - 500.0, A[-1][0] + 500.0)) if i < len(A) else 0
+    off, i = min((abs(na(i) + nb - tot), i) for i in {0, st})
+    return None if off >= abs(nb - tot) or off > tight else (a if i == 0 else [h for h in a if h[0] >= A[i][0]]) + b
 
 
-def last_song(hits, marks, gap=6000.0, tot=0, res=()):
+def last_song(hits, marks, gap=6000.0, tot=0, res=(), seen=None):
     """마지막 곡의 기록: 마지막 묶음에, 쉬는 구간으로 끊겼을 뿐인 앞 묶음들을 붙임"""
     g = last_group(hits, gap)
     while g:
@@ -100,7 +107,7 @@ def last_song(hits, marks, gap=6000.0, tot=0, res=()):
         if not any(t0 - (PAUSE_MAX if tot > 0 else REST_MAX) <= h[0] < t0 for h in hits):
             break
         a = last_group([h for h in hits if h[0] < t0], gap)
-        j = _join(a, g, tot) if a and _same_song(a, g, marks, gap, res if tot > 0 else None) else None
+        j = _join(a, g, tot, seen) if a and _same_song(a, g, marks, gap, res if tot > 0 else None) else None
         if j is None:
             break
         g = j
@@ -223,7 +230,7 @@ class Session:
             self.results = load_results()   # 결과 화면으로 모은 곡들 (파일에 저장, 영점 추천용)
             self.zero = None
             self.zero_btn = {}
-            self._zero_dismissed = 0
+            self._zero_dismissed = -1.0
             self.update_zero()
         if not hasattr(self, "last_song"):
             self.last_song = None  # 마지막으로 끝난 곡의 화면 기준 오차 (게임 결과 보정용)
@@ -243,6 +250,15 @@ class Session:
         """게임에서 F5(다시 시작)·Esc(멈춤)를 누름. 이것만으로 판을 버리지 않는다: Esc는 이어 칠 수도 있고 결과 화면에서도 누름 (on_songend가 봄)"""
         if kid not in self._game_keys:
             self._quit_t = t
+            if kid == "3F":
+                self._f5_t = t
+
+    def _after_f5(self, hs):
+        """F5로 버린 판의 노트를 뺀다 (누른 뒤 1초는 화면이 어두워지는 동안). 다시 치기 시작하기 전에는 그대로 보여 준다"""
+        k = getattr(self, "_f5_t", None)
+        if k is None or not hs or hs[-1][0] <= k + 1000.0:
+            return hs
+        return [h for h in hs if h[0] > k + 1000.0]
 
     def on_key(self, kid, is_down, t):
         if kid not in self._game_keys:
@@ -325,7 +341,13 @@ class Session:
             if any(te - 100 <= u <= te + 10 for u in self.long_ups):
                 continue                            # 롱노트 뗄 때의 판정일 수 있음
             if hits is None:
-                hits = self.display_hits()
+                m = self.active_mode()               # 0.1초 앞까지만 보므로 끝부분만 (기록 전체를 만들면 오래 칠수록 무거워짐)
+                mt = self.matchers.get(m)
+                hits = self.past[-300:]
+                if mt is not None:
+                    fin = self._final_nids(mt)
+                    hits = sorted(hits + [(h[0], m, h[1], h[2], h[3]) for h in mt.hits[-300:] if h[0] >= self.seg_start]
+                                  + [v[:5] for k, v in self.instant.items() if k not in fin and v[1] == m], key=lambda h: h[0])
             best, bj = None, None
             for h in reversed(hits):
                 tp = h[0] + h[3]
@@ -351,7 +373,7 @@ class Session:
         self.suggest = None
 
     def dismiss_suggestion(self):
-        self._zero_dismissed = len(self.results)
+        self._zero_dismissed = float(self.results[-1].get("ts", 0.0)) if self.results else -1.0      # 이 곡 다음 곡부터 다시 알림
         self.suggest = None
 
     # ------------------------------------------------------------ 결과 화면 → 곡 기록 → 영점 추천
@@ -450,6 +472,8 @@ class Session:
         if tot_ > 0 and not (0.85 * tot_ <= len(hits) <= 1.10 * tot_):
             rec["use"], rec["excl"] = False, "노트 수 %+d%%" % round(100.0 * (len(hits) / tot_ - 1))
             self.log("excl", len(hits), tot_)
+            if hits and not self.read_ok({"game": vals, "n": len(hits)}):     # 판정 타이밍 추천에서도 뺌: 일부만 읽은 판의 평균은 내 평균이 아님
+                self._off = getattr(self, "_off", []) + [(hits[0][0] - 1.0, hits[-1][0] + 1.0)]
         elif self.unsure and button is None:     # 노트로도 게임 글자로도 버튼을 확인하지 못한 판: 틀린 값이 영점에 섞이지 않게
             rec["use"], rec["excl"] = False, "버튼을 확인하지 못함"
         if not mission:
@@ -485,7 +509,7 @@ class Session:
             return self.NO_KEYS
         return "노트 %d개 중 %d개만 키와 맞아서 이 판은 쓸 수 없어요. [설정]의 [키 설정]이 게임과 같은지 확인해 주세요." % (tot, n)
 
-    NO_KEYS = ("노트는 보이는데 키 입력이 안 들어와요. [설정]의 [키 설정]이 게임과 같은지 확인해 주세요. "
+    NO_KEYS = ("노트는 보이는데 키 입력이 안 들어와요. 키보드로 치고 있다면 [설정]의 [키 설정]이 게임과 같은지 확인해 주세요. 패드 입력은 읽지 못해요. "
                "게임을 관리자 권한으로 켰다면 디맥냥이도 관리자 권한으로 켜야 해요.")
     _no_key = 0                  # 마지막 키 입력 뒤에 지나간 확실한 노트 수
 
@@ -532,6 +556,8 @@ class Session:
         # 래더·버서스는 티어에 따라 노멀/하드: 플레이 화면의 HARD JUDGEMENT 띠를 봤으면 하드, 아니면 설정값 (jk, jw)
         rec = self._new_rec(m, hits, score=L, N=int(max(n_arr, len(hits))), round=int(info.get("round", 0)), opp=R,
                             judge=jk, win=jw, gmode=gm if gm in ("래더", "버서스 매치") else "래더", ladder=True)
+        if self.unsure:                          # 버튼을 노트로 확인하지 못한 판 (래더 화면에는 버튼 글자도 없음)
+            rec["use"], rec["excl"] = False, "버튼을 확인하지 못함"
         self._add_rec(rec)
         self.trust = self.trust_text(rec, n_arr)
         self.coach_after_song()
@@ -659,10 +685,11 @@ class Session:
         if len(easy) >= 30 and len(hard) >= 30:
             me, mh = float(np.median(easy)), float(np.median(hard))
             parts.append("쉬운 구간 %s / 어려운 구간 %s" % (signed(me), signed(mh)))
-            if abs(mh - me) >= 4.0:
-                tips.append("어려운 구간에서만 %s 쪽으로 %.0f ms 밀려요: 싱크보다 손 문제라, 판정 타이밍은 쉬운 구간 값을 "
-                            "기준으로 맞추세요" % ("늦은" if mh > me else "빠른", abs(mh - me)))
-        if abs(med) <= 3.0 and not tips:
+            se = 1.25 * sd * float(np.hypot(len(easy) ** -0.5, len(hard) ** -0.5))      # 두 중앙값 차이가 우연히 흔들리는 폭
+            if abs(mh - me) >= max(4.0, 2.5 * se):
+                tips.append("어려운 구간에서는 쉬운 구간보다 %.0f ms %s 쳐요. 판정 타이밍은 쉬운 구간 값을 기준으로 맞추세요" % (
+                    abs(mh - me), "늦게" if mh > me else "빠르게"))
+        if abs(med) <= 3.0 and not tips and self.zero_known():
             if sd > fs * 0.5:
                 tips.append("평균은 맞아요. 흔들림이 커서 설정을 바꾸기보다 연습이 효과적이에요")
             elif max(nf, ns) >= 10 and max(nf, ns) >= 2.5 * max(1, min(nf, ns)):
@@ -705,7 +732,7 @@ class Session:
         if not rec or not rec.get("env"):
             return None
         prev = [r.get("env") for r in self.results if r is not rec and r.get("env")]
-        if prev and prev[-1] != rec["env"]:
+        if prev and not env_eq(prev[-1], rec["env"]):
             return ("화면 환경이 바뀌었어요 (%s → %s). 영점이 밀렸을 수 있으니 [영점 조절하기]로 한 번 확인해 보세요"
                     % (prev[-1], rec["env"]))
         return None
@@ -729,7 +756,7 @@ class Session:
         if abs(d) > far:
             if abs(d) > 4.0:
                 return ("판정 타이밍 확인: 이번 곡만 보면 영점이 %+.1f ms로, 지금까지(%+.1f)와 %.0f ms 달라요. 게임의 판정 "
-                        "타이밍을 바꾸셨다면 분석기 [판정·영점] 탭의 판정 타이밍(지금 %d)도 같은 값으로 바꿔 주세요"
+                        "타이밍을 바꾸셨다면 분석기 [판정·영점] 탭의 판정 타이밍(지금 %d)도 같은 값으로 바꿔 주세요. 수직동기나 프레임 제한을 바꾸셨다면 영점을 다시 맞춰 주세요"
                         % (z1["best"], zp["best"], abs(d), int(rec.get("js", 0))))
         return None
 
@@ -783,6 +810,11 @@ class Session:
         pc = 1000 * sum(min(a, b) for a, b in zip(mine, game)) // tot / 10.0       # 내림: 하나라도 다르면 100%라고 하지 않음
         return "게임 결과와 %.1f%% 일치 · 100%% 아닌 노트: 게임 %d개, 디맥냥이 %d개" % (
             pc, sum(game) - game[0], sum(mine) - mine[0])
+
+    def _seen(self, m):
+        """(처음, 끝) 사이에 화면에 나온 노트 수를 세는 함수"""
+        ln = LANES_OF.get(m, 6)
+        return lambda t0, t1: sum(1 for a_, l_ in self.arr_log if l_ == ln and t0 <= a_ <= t1)
 
     def _n_arr(self, g, m):
         lanes = LANES_OF.get(m, 6)
@@ -842,6 +874,7 @@ class Session:
             base = record.store(frame, rows, cfg, button, when)
             try:
                 for e in old:                            # 결과를 읽어 제대로 저장됨 → 먼저 써 둔 파일은 지움
+                    e["done"] = True                     # (아직 못 써서 다시 쓰려던 것도 그만둠)
                     e["th"].join()                       # (앞에 버린 판이 같이 들었어도 그 부분은 남기지 않음)
                     if e["path"] and os.path.exists(base + "_raw.csv"):
                         os.remove(e["path"])
@@ -989,28 +1022,33 @@ class Session:
                 best = max(best, g[2][-1][0] - g[2][0][0])
         return best
 
-    def on_no_result(self, t):
+    def on_no_result(self, t, last=None):
         """캡처: 앞 판이 끝난 뒤 게임 화면을 계속 봤는데 결과 화면이 없었음 = 중간에 나갔거나 재시작한 판 → 저장하지 않고, 먼저 써 둔 파일도 지움.
-        이 화면 환경에서 결과를 한 번도 읽은 적이 없으면 읽기가 안 되는 것일 수 있어 그대로 둔다"""
-        env = display_env(self.cfg)
-        if any(r.get("env") == env for r in self.results):
+        이번에 켠 뒤로 결과를 화면에서 읽은 적이 없으면 읽기가 안 되는 것(게임 패치·창 모드 등)일 수 있어 그대로 둔다"""
+        if getattr(self, "_last_result_t", None) is not None:
+            if last is not None:                 # 이 소식보다 다음 판 시작이 먼저 적혔을 수 있음(키로 되살린 시작): 버릴 판은 그 앞에서 끝남
+                t = min([t] + [s - 1.0 for s in getattr(self, "_starts", []) if s > last])
             self._drop_play(t)
 
     def _drop_play(self, t):
-        """t까지 친 판을 저장하지 않음"""
-        import os
+        """t에 끝난 판만 저장하지 않음. 그 앞 판들(끝까지 쳤는데 결과를 못 읽어 남겨 둔 것)은 건드리지 않는다"""
         import threading
+        from . import record
+        s0 = max([s for s in getattr(self, "_starts", []) if s <= t], default=-1e18)      # 이 판이 시작된 때
         self.log("nores", round(t, 2))
+        old = [h[0] for h in self.all_hits() if getattr(self, "_saved_t", -1.0) < h[0] < s0]
+        if old and self.cfg.get("record_save"):
+            self._save_unread(max(old), s0)              # 앞 판이 아직 저장 전이면 그것부터
         self._saved_t = max([getattr(self, "_saved_t", -1.0)] + [h[0] for h in self.all_hits() if h[0] <= t])
-        es = [e for e in getattr(self, "_earlies", []) if e["b"] <= t and not e.get("done") and getattr(self, "_last_result_t", -1e18) < e["b"]]
+        es = [e for e in getattr(self, "_earlies", []) if s0 <= e["b"] <= t and not e.get("done") and getattr(self, "_last_result_t", -1e18) < e["b"]]
 
         def work():
             for e in es:
                 e["th"].join()
                 try:
                     if e["path"]:
-                        os.remove(e["path"])
-                except OSError:
+                        record.trash([e["path"]])        # 잘못 버렸어도 되살릴 수 있게 휴지통으로
+                except Exception:
                     log_error("중간에 나간 판 지우기")
                 e["path"] = None
         for e in es:
@@ -1060,7 +1098,8 @@ class Session:
             cfg = json.loads(json.dumps(self.cfg))
             cfg["mode"], cfg["auto_mode"] = m, self.auto      # 설정을 방금 바꿨어도 친 버튼 그대로
             rows = record.raw_slice(self.raw, beg, end, back=False)
-            e = {"a": r[0][0], "b": r[-1][0], "m": m, "ts": [h[0] for h in r if h[4] >= 1.0] if i else
+            when = time.time() - max(0.0, self._pc() - r[-1][0] / 1000.0)        # 파일 이름은 저장한 때가 아니라 판이 끝난 때
+            e = {"when": when, "a": r[0][0], "b": r[-1][0], "m": m, "ts": [h[0] for h in r if h[4] >= 1.0] if i else
                  [h[0] for h in hs if h[4] >= 1.0 and h[0] <= r[-1][0]], "rows": rows, "cfg": cfg, "path": None,
                  "done": not ended or self._play_ms(r) < self.MIN_PLAY_MS}      # done: 파일로 남기지 않음 (결과를 늦게 읽으면 이 내용으로 저장)
             jobs.append((rows, cfg, m, e))
@@ -1068,7 +1107,7 @@ class Session:
         def work():
             for rows, cfg, m, e in jobs:
                 if e["path"] is None and not e["done"]:  # (다시 시도할 때 이미 쓴 것은 건너뜀)
-                    e["path"] = record.save_unread(rows, cfg, m)
+                    e["path"] = record.save_unread(rows, cfg, m, e["when"])
         th = self._write(work)
         for j_ in jobs:
             j_[3]["th"] = th
@@ -1084,7 +1123,8 @@ class Session:
         self._mark(t)
         k, last = getattr(self, "_quit_t", None), self._last_hit_t()
         self._quit_t = None
-        if k is not None and last is not None and last - 1000.0 <= k <= t:      # F5·Esc를 누른 뒤 더 치지 않고 끝남 (화면이 어두워지는 동안의 노트는 봐줌)
+        s0 = max(getattr(self, "_starts", []), default=-1e18)
+        if k is not None and last is not None and s0 <= last and last - 1000.0 <= k <= t:      # F5·Esc를 누른 뒤 더 치지 않고 끝남 (화면이 어두워지는 동안의 노트는 봐줌)
             self._drop_play(t)
         if any(e[0] > t for e in self._ev68):    # 판정선이 사라진 뒤 메뉴 그림에 키를 누른 것은 증거가 아님 (6B 판이 8B로 저장되던 문제)
             self._ev68 = [e for e in self._ev68 if e[0] <= t]
@@ -1138,10 +1178,12 @@ class Session:
             if rep is not None:
                 adv = coach.advise(rep, self.cfg)
                 if getattr(self, "coach_hist", None) is None:
-                    self.coach_hist = coach.load_history()
+                    self.coach_hist = coach.mark_partial(coach.load_history(), list(self.results), self.read_ok)
                 hist = self.coach_hist
-                if st is None or not any(abs(st - d) < 3000.0 for d in self.deleted):     # 지운 판은 오답노트를 다시 열어도 통계에 안 넣음
-                    coach.record(hist, rep, judge=self.judge_kind(), start_t=st)
+                gone = st is not None and any(abs(st - d) < 3000.0 for d in self.deleted)     # 지운 판은 오답노트를 다시 열어도 통계에 안 넣음
+                zr = st is not None and (self._in_zero(st) or self.zero_busy() and st >= self._zspan_a)     # 영점용으로 일부러 어긋나게 친 판도
+                if not gone and not zr and not coach.read_note(rep):
+                    coach.record(hist, rep, judge=coach.judge_of(rep) if rep.get("own_win") else self.judge_kind(), start_t=st)
                     coach.save_history(hist)
             out = (rep, adv, st)
             self._coach_memo = (key, out)
@@ -1157,7 +1199,7 @@ class Session:
         ok, bad, res = [], [], []
         with self._coach_lock:
             if getattr(self, "coach_hist", None) is None:
-                self.coach_hist = coach.load_history()
+                self.coach_hist = coach.mark_partial(coach.load_history(), list(self.results), self.read_ok)
             out = []
             for p in paths:
                 h, r = record.stats_of(p, self.coach_hist, self.results)      # 파일이 있을 때 먼저 짝을 찾음
@@ -1188,7 +1230,6 @@ class Session:
             self._title_job = self.title_ask = None
         if res:
             self.results = [r for r in self.results if not any(r is x for x in res)]
-            self._zero_dismissed = min(self._zero_dismissed, len(self.results))
             save_results_later(self.results)
             self.update_zero()
 
@@ -1346,6 +1387,17 @@ class Session:
         else:
             self.cfg["calib_common"] = v
         self.cfg["calib_ms"] = v
+        lb, env = self.calib_label(m), self.cfg.setdefault("zero_env", {})
+        if not self._same_env({"env": env.get(lb)}):      # 화면이 바뀐 뒤 새로 넣은 값: 예전 화면에서 맞췄다는 표시는 지움
+            (self.cfg.get("zero_ok") or {}).pop(lb, None)
+        env[lb] = self._env_now()
+
+    def clear_calib(self):
+        """[보정 해제(0)]: 맞췄다는 표시도 같이 지움"""
+        self.set_calib(0.0)
+        lb = self.calib_label(self.active_mode() or self.cfg.get("mode"))
+        for k in ("zero_ok", "zero_env"):
+            (self.cfg.get(k) or {}).pop(lb, None)
 
     def sync_calib(self):
         """지금 버튼 모드에 맞는 영점으로 맞춤 (모드가 바뀌었을 때). 바꿨으면 True"""
@@ -1372,7 +1424,7 @@ class Session:
         g = self.cfg.get("game_mode") or GAME_MODES[0]
         pre = self.preset_on()
         normal = [r for r in self.results if r.get("use", True) and r.get("judge", "normal") in ("normal", "hard", "max")
-                  and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r)]
+                  and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r) and self._same_env(r)]
         # 공통 영점: '따로 쓰기'를 켠 버튼의 곡은 뺌
         use = [r for r in normal if not self.calib_split_on(r.get("mode"))][-30:]
         self.zero = self._fit_songs("공통", use) if use else None
@@ -1388,6 +1440,23 @@ class Session:
             if z is not None:
                 z["n"] = len(rs)
                 self.zero_btn[m] = z
+
+    def _env_now(self):
+        """지금 화면 환경 = 마지막으로 친 곡의 것. 전용 전체 화면은 게임에서 나오면 바탕 화면 값으로 바뀌므로 지금 물어보면 틀림.
+        아직 친 곡이 없으면 지금 화면 (화면 갱신마다 불리므로 3초에 한 번만 물어봄)"""
+        for r in reversed(self.results):
+            if r.get("env"):
+                return r["env"]
+        n, v = getattr(self, "_env_memo", (-1e18, None))
+        now = time.monotonic()
+        if now - n > 3.0:
+            v = display_env(self.cfg)
+            self._env_memo = (now, v)
+        return v
+
+    def _same_env(self, r):
+        """지금과 같은 화면(해상도·주사율)에서 친 곡인가. 화면이 바뀌면 영점도 달라지므로 옛 곡을 섞지 않는다 (모르면 같은 것으로 봄)"""
+        return env_eq(r.get("env"), self._env_now()) if r.get("env") else True
 
     def _fit_songs(self, name, rs):
         """fit_zero와 같은 값. 곡 목록이 지난번과 같으면 다시 계산하지 않음 (곡이 끝나면 방금 친 버튼의 목록만 바뀜)"""
@@ -1425,23 +1494,37 @@ class Session:
 
     def start_zero_run(self):
         self.cfg["zero_run"] = {"start": time.time()}
+        self._zspan_a = self._pc() * 1000.0
         self.suggest = None
 
     def stop_zero_run(self):
         """[그만두기]: 지금 영점 그대로. 범위가 충분히 좁고 지금 값이 그 안이면 '맞춤'으로 기록"""
         if self.zero_run_on():
+            # 영점을 맞추느라 일부러 빠르게·늦게 친 동안: 판정 타이밍 추천과 습관에서 뺌 (_in_zero)
+            a = getattr(self, "_zspan_a", None)      # 지난번에 켜 둔 채 끈 것이면 언제부터 일부러 어긋나게 쳤는지 모름: 아무것도 안 뺌
+            if a is not None:
+                self._zspans = getattr(self, "_zspans", []) + [(a, self._pc() * 1000.0)]
+            self._zspan_a = None
             st = self.zero_run_state()
             if st.get("done") and st.get("inside"):
                 self.mark_zero_ok(st["mode"])
         self.cfg.pop("zero_run", None)
         self._check_zero()
 
+    def zero_busy(self):
+        """이번에 켠 뒤로 [영점 조절하기]를 눌러 지금 맞추는 중인가 (지난번에 켜 둔 채 끈 것은 아님)"""
+        return self.zero_run_on() and getattr(self, "_zspan_a", None) is not None
+
+    def _in_zero(self, t):
+        """영점을 맞추던 동안의 시각인가 (끝난 것만)"""
+        return any(a <= t <= b for a, b in getattr(self, "_zspans", []))
+
     def _zero_songs(self, m, since=None):
         """영점 추천에 쓸 곡 (update_zero와 같은 기준: 판정 종류·프리셋·버튼별 따로 쓰기) + since 이후에 친 곡만"""
         g = self.cfg.get("game_mode") or GAME_MODES[0]
         pre = self.preset_on()
         rs = [r for r in self.results if r.get("use", True) and r.get("judge", "normal") in ("normal", "hard", "max")
-              and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r)
+              and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r) and self._same_env(r)
               and (since is None or float(r.get("ts", 0.0)) >= since)]
         if self.calib_split_on(m):
             return [r for r in rs if r.get("mode") == m]
@@ -1454,7 +1537,7 @@ class Session:
         cur = round(self.calib_for(m), 1)
         # 화면 갱신마다 불리므로 결과가 새로 들어오거나 영점·모드가 바뀔 때만 다시 계산 (치는 중 부하 없음)
         key = (len(self.results), self.results[-1].get("ts") if self.results else None, cur, m,
-               self.cur_preset(), run.get("start"), bool(self.calib_split_on(m)),
+               self.cur_preset(), run.get("start"), bool(self.calib_split_on(m)), self._env_now(),
                tuple(bool(r.get("use", True)) for r in self.results))     # 영점 창에서 곡을 빼고 넣은 것도 반영
         if getattr(self, "_zrun_key", None) == key:
             return dict(self._zrun_val)
@@ -1501,7 +1584,7 @@ class Session:
             return "영점 조절 중 · %d판째 · 아직 계산할 노트가 모자라요" % n
         if st.get("at_end"):
             return ("영점 조절 중 · %d판째 · 맞는 값이 %+.0f ms보다 더 %s에 있을 수 있어요\n"
-                    "게임의 판정 종류(노멀·하드)와 판정 타이밍을 디맥냥이에도 똑같이 넣었는지 확인해 주세요") % (
+                    "게임의 판정 종류(노멀·하드)와 판정 타이밍을 디맥냥이에도 똑같이 넣었는지 확인해 주세요. 맞는데도 그러면 게임의 수직동기를 끄고 다시 해 보세요") % (
                         n, st["best"], "위" if st["best"] > 0 else "아래")
         head = "영점 조절 중 · %d판째 · 추천 %+.1f ms (맞는 범위 ±%.1f)" % (n, st["best"], st["half"])
         if st.get("amb"):
@@ -1548,19 +1631,35 @@ class Session:
     def mark_zero_ok(self, m=None):
         m = m or self.active_mode() or self.cfg.get("mode")
         self.cfg.setdefault("zero_ok", {})[self.calib_label(m)] = time.strftime("%m-%d")
+        self.cfg.setdefault("zero_env", {})[self.calib_label(m)] = self._env_now()
 
     def zero_status(self, m=None):
-        """짧은 영점 상태: '영점 맞추는 중 (N판)' / '영점 맞춤 (날짜)' / '영점 안 맞춤'"""
+        """짧은 영점 상태: '영점 맞추는 중 (N판)' / '영점 맞춤 (날짜)' / '영점 다시 맞추기 (화면이 바뀜)' / '영점 안 맞춤'"""
         m = m or self.active_mode() or self.cfg.get("mode")
         if self.zero_run_on():
             return "영점 맞추는 중 (%d판)" % len(self._zero_songs(m, float(self.cfg["zero_run"].get("start", 0.0))))
         d = (self.cfg.get("zero_ok") or {}).get(self.calib_label(m))
+        if d and not self._same_env({"env": (self.cfg.get("zero_env") or {}).get(self.calib_label(m))}):
+            return "영점 다시 맞추기 (화면이 바뀜)"
         return ("영점 맞춤 (%s)" % d) if d else "영점 안 맞춤"
+
+    def zero_known(self, m=None):
+        """판정 타이밍을 얼마로 바꾸라고 말해도 되는가: 영점을 맞췄거나 직접 넣었고 그 뒤로 화면이 그대로일 때,
+        또는 지금 화면에서 친 세 곡 이상이 지금 영점이 맞다고 할 때 (영점이 원래 0인 사람)"""
+        m = m or self.active_mode() or self.cfg.get("mode")
+        z = self.zero_for(m)
+        if (z is not None and z.get("n", 0) >= 3 and not z.get("ambiguous") and not z.get("edge")
+                and z["lo"] <= float(self.cfg.get("calib_ms", 0.0)) <= z["hi"]):
+            return True
+        lb = self.calib_label(m)
+        if not self._same_env({"env": (self.cfg.get("zero_env") or {}).get(lb)}):
+            return False
+        return bool((self.cfg.get("zero_ok") or {}).get(lb)) or abs(float(self.cfg.get("calib_ms", 0.0))) > 1e-9
 
     def _check_zero(self):
         """결과 화면 3곡 이상 모였고, 지금 영점 보정이 95% 범위 밖이면 추천 알림"""
         z = self.zero_for(self.active_mode())
-        if self.zero_run_on() or z is None or z.get("n", 0) < 3 or len(self.results) <= self._zero_dismissed:
+        if self.zero_run_on() or z is None or z.get("n", 0) < 3 or not self.results or float(self.results[-1].get("ts", 0.0)) <= self._zero_dismissed:
             self.suggest = None
             return
         if z.get("ambiguous") or z.get("edge"):       # (edge: 맞는 값이 찾는 범위 밖일 수 있음 = 못 구한 것) FAST 쪽 값과 SLOW 쪽 값이 비슷하게 맞음: 곡이 더 모일 때까지 추천 안 함
@@ -1624,6 +1723,16 @@ class Session:
         tot = float(sum(g))
         return tot <= 0 or 0.85 * tot <= float(r.get("n", tot)) <= 1.10 * tot
 
+    @staticmethod
+    def read_ok(r):
+        """노트를 제대로 읽은 판인가 (통계·판정 타이밍 추천용). BREAK는 기록에 안 들어가니 빼고 견줌: 많이 놓친 사람의 판은 덜 읽은 판이 아님"""
+        g = r.get("game")
+        if not g or r.get("ladder"):
+            return True
+        g = [int(v) for v in g]
+        tot = float(sum(g))
+        return tot <= 0 or 0.85 * (tot - _rsum(g)[2]) <= float(r.get("n", tot)) <= 1.10 * tot
+
     def _last_song_hits(self, t=None):
         """마지막 곡의 (시작, 끝, 확실한 기록들): 실제로 키를 눌러 짝지어진 기록이 6초 넘게 끊긴 곳을 곡 경계로 본다.
         (곡이 끝나고 결과 화면으로 넘어갈 때 전환 그림이 노트처럼 잠깐 잡혀도 키를 안 누르니 곡으로 안 잡힘)
@@ -1633,7 +1742,7 @@ class Session:
         hs = hs if t is None else [h for h in hs if h[0] <= t]
         rt, tot = getattr(self, "_song_tot", (-1e18, 0))        # 마지막 노트 뒤에 읽은 게임 결과가 있으면 그 합계
         g = last_song(hs, getattr(self, "_marks", []), self.SONG_GAP_MS, tot if hs and hs[-1][0] <= rt else 0,
-                      getattr(self, "_res_marks", []))
+                      getattr(self, "_res_marks", []), self._seen(hs[-1][1]) if hs else None)
         if g is None:
             return None
         return g[0][0] - 1000.0, g[-1][0], [h for h in g if h[4] >= 1.0]
@@ -1653,20 +1762,26 @@ class Session:
         js = float(self.cfg.get("judge_setting_ms", 0))
         cb = float(self.cfg.get("calib_ms", 0.0))
         fs = self.fs_range()
-        key = (len(self.past), len(cur), cur[-1][0] if cur else None, m, js, cb, fs, self.seg_start)
+        key = (len(self.past), len(cur), cur[-1][0] if cur else None, m, js, cb, fs, self.seg_start,
+               getattr(self, "_f5_t", None), getattr(self, "_last_result_t", None), len(self.results))
         if getattr(self, "_song_fs_key", None) == key:
             return self._song_fs_val
         TAIL = 6000                                  # 한 곡 노트 수보다 넉넉히
         tail = self.past[-TAIL:]
         if m is not None:
             tail = tail + [(h[0], m, h[1], h[2], h[3]) for h in cur[-TAIL:] if h[0] >= self.seg_start]
-        g = last_song(tail, getattr(self, "_marks", []), self.SONG_GAP_MS)
+        g = last_song(self._after_f5(tail), getattr(self, "_marks", []), self.SONG_GAP_MS)
         val = None
         if g:
             e = np.array([h[3] for h in g if h[4] >= 1.0], dtype=float)
             if len(e):
                 j = e + js + cb
                 sc = judge_score(j, float(self.cfg.get("window_ms", 125.0 / 3.0)))
+                r = self.results[-1] if self.results else None
+                if (r and r.get("game") and r.get("start") is not None and getattr(self, "_last_result_t", -1e18) >= g[-1][0]
+                        and g[0][0] - 3000.0 <= r["start"] <= g[-1][0]):       # 결과 화면을 읽었으면 짐작(BREAK를 모름) 대신 게임 숫자로
+                    real = score_from_counts(r["game"])
+                    sc = dict(real, real=True) if real else sc
                 val = (int((j < -fs).sum()), int((j > fs).sum()), len(j), sc)
         self._song_fs_key, self._song_fs_val = key, val
         return val
@@ -2244,7 +2359,7 @@ class Session:
                         self.log("unflash", h[1], h[4], round(h[2] + js_c, 1))
                 if len(self._inst_flash) > 200:
                     self._inst_flash = dict(list(self._inst_flash.items())[-50:])
-            if self.cfg.get("auto_center"):
+            if self.cfg.get("auto_center") and not self.zero_busy():        # 영점 맞추느라 일부러 어긋나게 친 것은 안 모음
                 for h in mt.hits[self._hit_idx.get(m, 0):]:
                     if h[3] >= 1.0:
                         self.autoc.add(h[2], c, fw)
@@ -2447,12 +2562,16 @@ class Session:
                self.past[-1][0] if self.past else None, self.seg_start,
                cfg.get("judge_setting_ms"), cfg.get("output_setting_ms"), cfg.get("window_ms"), cfg.get("calib_ms"),
                self.fs_range(), cfg.get("measure"), m, len(mi), sum(mi.values()),
-               len(self.out_hist), self.playing())
+               getattr(self, "_f5_t", None), len(getattr(self, "_zspans", [])), len(getattr(self, "_off", ())), len(self.out_hist), self.playing())
         if getattr(self, "_stats_key", None) == key:
             return self._stats_val
         self._stats_key = key
         play = key[-1]
         hits = [h for h in self.all_hits() if h[4] >= 1.0]
+        if getattr(self, "_zspans", None):                # 영점을 맞추느라 일부러 어긋나게 친 판은 내 버릇이 아님
+            hits = [h for h in hits if not self._in_zero(h[0])]
+        for a, b in getattr(self, "_off", ()):            # 노트를 다 못 읽은 판
+            hits = [h for h in hits if not a <= h[0] <= b]
         # 치는 중에는 무거운 추천 계산(판정 타이밍을 1ms씩 다 바꿔 보는 것)만 쉬고, 곡이 끝나면 다시 계산
         out = self._stats(hits, rec=not play)
         o = out["overall"]
@@ -2469,8 +2588,9 @@ class Session:
         out["song"] = None
         if not play:
             g = self._last_song_hits()
-            if g is not None and len(g[2]) >= 50:
-                sh = self._ear_adjust(list(g[2]))
+            gh = self._after_f5(list(g[2])) if g is not None and not self._in_zero(g[1]) else []
+            if len(gh) >= 50:
+                sh = self._ear_adjust(gh)
                 e_ = np.array([h[3] for h in sh], dtype=float)
                 out["song"] = summarize(e_, float(cfg.get("judge_setting_ms", 0)), float(cfg.get("window_ms", 42)),
                                         float(cfg.get("calib_ms", 0.0)), self.fs_range())
@@ -2522,7 +2642,7 @@ class Session:
         """진단용: 키 입력 / 노트 도달 / 게임 글자 원본 + 설정 요약"""
         import json
         from .config import TRACK_VER
-        keys = {k: v for k, v in self.cfg.items() if k not in ("colors",)}
+        keys = {k: v for k, v in self.cfg.items() if k not in ("colors", "record_dir")}
         keys["track_ver"] = TRACK_VER
         with open(path, "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
@@ -2820,7 +2940,7 @@ def replay_raw(path):
     ses.results = []
     ses.zero = None
     ses.zero_btn = {}
-    ses._zero_dismissed = 0
+    ses._zero_dismissed = -1.0
     Session.__init__(ses, cfg)
     if track_ver < 3 and not head.get("precise") and not (head.get("precise_8b") and head.get("mode") in ("6B", "8B")):
         ses.old_offsets = Session.OLD_OFFSETS
@@ -2835,7 +2955,7 @@ def replay_raw(path):
         gs = []
         for g in split_songs(ses.all_hits(), Session.SONG_GAP_MS):
             tot = next((sum(v) for rt, v in res_rows if g[-1][0] <= rt < g[-1][0] + 120000.0), 0)
-            j = _join(gs[-1], g, tot) if gs and _same_song(gs[-1], g, marks, res=[rt for rt, _ in res_rows] if tot > 0 else None) else None
+            j = _join(gs[-1], g, tot, lambda a, b, ln=LANES_OF.get(g[0][1], 6): sum(1 for x in arr_full if x[3] == ln and a <= x[0] <= b)) if gs and _same_song(gs[-1], g, marks, res=[rt for rt, _ in res_rows] if tot > 0 else None) else None
             if j is not None:
                 gs[-1] = j
             else:
@@ -2934,6 +3054,17 @@ def replay_raw(path):
     return cfg, songs
 
 
+def env_eq(a, b):
+    """화면 환경 글자 둘이 같은가. 모르면 같은 것으로. 주사율은 144가 143으로 읽히기도 해서 1까지는 같은 것"""
+    if not a or not b or a == b:
+        return True
+    (ra, _, ha), (rb, _, hb) = str(a).partition("@"), str(b).partition("@")
+    try:
+        return ra == rb and abs(int(ha) - int(hb)) <= 1
+    except ValueError:
+        return False
+
+
 def display_env(cfg=None):
     """게임 화면 모니터의 해상도·주사율 문자열 (예: '1920x1080@144'). 윈도우가 아니거나 못 읽으면 None.
     결과 화면을 읽은 뒤에만 불리므로 플레이 중 부하 없음"""
@@ -2962,7 +3093,7 @@ def display_env(cfg=None):
                         ("dmPanningWidth", wt.DWORD), ("dmPanningHeight", wt.DWORD)]
         u = ctypes.windll.user32
         want = int((cfg or {}).get("monitor", 0) or 0)
-        names, i = [], 0
+        names, i, prim = [], 0, None
         while True:                                   # 바탕화면에 붙은 모니터만, 순서대로
             dd = DISPLAY_DEVICEW()
             dd.cb = ctypes.sizeof(dd)
@@ -2970,8 +3101,11 @@ def display_env(cfg=None):
                 break
             if dd.StateFlags & 0x1:                   # DISPLAY_DEVICE_ATTACHED_TO_DESKTOP
                 names.append(dd.DeviceName)
+                if dd.StateFlags & 0x4:               # DISPLAY_DEVICE_PRIMARY_DEVICE
+                    prim = dd.DeviceName
             i += 1
-        dev = names[want] if 0 <= want < len(names) else None
+        # 0번 = 주 모니터 (첫 번째 이름이 주 모니터가 아닌 PC가 있음). None을 주면 윈도우가 지금 화면을 알려 줌
+        dev = prim if want == 0 else names[want] if 0 <= want < len(names) else None
         dm = DEVMODEW()
         dm.dmSize = ctypes.sizeof(dm)
         if not u.EnumDisplaySettingsW(dev, -1, ctypes.byref(dm)):    # ENUM_CURRENT_SETTINGS

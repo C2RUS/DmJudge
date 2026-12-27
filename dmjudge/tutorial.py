@@ -115,6 +115,7 @@ class Tutorial:
         self.v_sel = None               # 게임 설정 값: 바꾼 적 없음 "zero" / 직접 넣음 "own"
         self.seen = {}                  # 키 확인: 버튼 → 눌러 본 자리들
         self.l_ok, self.l_marks = set(), []
+        self.no_geo = False
         self.shown = set()              # 이번에 열고 나서 이미 짚어 준 자리
         fr = self.frame = tk.Frame(app.root, bg=pal.BG)
         fr.place(x=0, y=0, relwidth=1, relheight=1)
@@ -139,6 +140,7 @@ class Tutorial:
         self.btn_prev = app._btn(r, "이전", lambda: self.move(-1))
         self.lbl_s = app._para(hd, "", 11, fg=pal.FG)
         self.lbl_s.pack(fill="x", pady=(4, 0))
+        self.lbl_alert = app._para(fr, "", 10, fg=pal.WARN)      # 창이 숫자를 가림·키가 안 들어옴 같은 안내 (본 화면의 안내 줄은 이 화면에 덮임)
         self.mid = tk.Frame(fr, bg=pal.BG)
         self.mid.pack(fill="both", expand=True, padx=14, pady=(2, 4))
         self.go(step or "home")
@@ -161,6 +163,11 @@ class Tutorial:
         j = self.jobs.pop(name, None)
         if j is not None:
             self.app.root.after_cancel(j)
+
+    def show_alert(self, txt):
+        self.app._cfg(self.lbl_alert, text=("⚠ " + txt) if txt else "")
+        if bool(txt) != bool(self.lbl_alert.winfo_manager()):
+            self.lbl_alert.pack(side="bottom", fill="x", padx=18, pady=(2, 10), before=self.mid) if txt else self.lbl_alert.pack_forget()
 
     def say(self, txt):
         self.app._cfg(self.lbl_s, text=txt)
@@ -209,9 +216,8 @@ class Tutorial:
             self.stop_job("fall")
             for k in ("<KeyPress>", "<KeyRelease>"):
                 self.frame.unbind(k)
-        if old == "zero" and self.step != "zero" and getattr(self, "z_auto", False) and self.ses.zero_run_on():
-            if not self.ses.zero_run_state().get("n"):      # 들어와서 구경만 하고 나감: 저절로 시작한 것은 저절로 끔
-                self.ses.stop_zero_run()
+        if old == "zero" and self.step != "zero":
+            self._zero_leave()
         self.fwd, fwd = False, self.fwd
         self.ready = None
         for w in self.mid.winfo_children():
@@ -240,6 +246,12 @@ class Tutorial:
             self.ctrl.save_cfg()
         self.frame.focus_set()
         self.tick()
+
+    def _zero_leave(self):
+        """영점 단계에 들어와서 구경만 하고 나감: 저절로 시작한 것은 저절로 끔"""
+        if getattr(self, "z_auto", False) and self.ses.zero_run_on() and not self.ses.zero_run_state().get("n"):
+            self.ses.stop_zero_run()
+        self.z_auto = False
 
     def move(self, d):
         i = IDS.index(self.step) if self.step in IDS else -1
@@ -299,6 +311,7 @@ class Tutorial:
     def close(self):
         a = self.app
         self._stop_auto()
+        self._zero_leave()
         if self.jump_job is not None:
             a.root.after_cancel(self.jump_job)
         for k in list(self.jobs):
@@ -509,7 +522,7 @@ class Tutorial:
     def t_game(self):
         from .gamewin import game_info
         g = game_info()
-        self.set_ready(bool(g and not g["min"]))
+        self.set_ready(bool(g and not g["min"] and g["full"] and g["main"]))
         if g is None:
             self.set_line("g_on", None, "아직 안 보여요. 디맥을 켜 주세요.")
             self.set_line("g_full", None, "게임을 켜면 확인해요")
@@ -1022,8 +1035,12 @@ class Tutorial:
 
     def n_check(self):
         if not self.cfg.get("geometry"):
-            self.lbl_c.configure(text="아직 영역이 없어요. 위에서 기어 위치를 고르거나 한 판 쳐 주세요.")
-            return False
+            if not self.no_geo:                  # 한 번은 알려 주고, 또 누르면 다음으로 (여기 갇히지 않게)
+                self.no_geo = True
+                self.lbl_c.configure(text="아직 영역이 없어요. 위에서 기어 위치를 고르거나 한 판 쳐 주세요. 나중에 하려면 한 번 더 누르세요.")
+                self.set_ready(False)
+                return False
+            return
         new = {k: bool(v.get()) for k, v in self.sk.items()}
         self.skin_same = new == {k: bool(self.cfg.get(k)) for k in new}
         if not self.skin_same:
@@ -1474,12 +1491,17 @@ class Tutorial:
                 t += " 그러면 귀판정 유지도 켜져서, 나중에 판정 타이밍을 바꿔도 소리가 같이 따라와요."
         elif at == "eye":
             big, t, bt = "", "게임의 FAST/SLOW 표시를 끈 다음 눌러 주세요.", "자동 중점 켜기"
+            if not self.ses.zero_known():
+                t, bt = "얼마로 바꿀지는 영점을 맞춰야 알 수 있어요. 영점부터 맞춰 주세요.", "영점 맞추러 가기"
         else:
             a._show_auto()                       # [판정선]의 자동 중점과 똑같은 값과 글
             v, t = a._auto_v, a.lbl_auto.cget("text").replace("[게임에서 바꿨어요]를 누르세요", "아래 버튼을 누르세요")
             fit = v is None and "딱 맞아요" in t
+            lost = not self.ses.zero_known()
             big, fg = ("추천 판정 타이밍 %+d" % v[1], pal.OKC) if v else ("딱 맞아요", pal.GREEN) if fit else ("재는 중", pal.DIM)
-            bt = "게임에서 바꿨어요" if v else "자동 중점 끄고 끝내기" if fit else None
+            bt = "게임에서 바꿨어요" if v else "자동 중점 끄고 끝내기" if fit else "영점 맞추러 가기" if lost else None
+            if lost:
+                big = ""
         a._cfg(self.m_big, text=big, fg=fg)
         if bool(big) != bool(self.m_big.winfo_manager()):            # 숫자가 없을 때 빈 줄이 안 생기게
             self.m_big.pack(fill="x", pady=(8, 0), before=self.m_txt) if big else self.m_big.pack_forget()
@@ -1491,7 +1513,11 @@ class Tutorial:
 
     def m_click(self):
         a, at = self.app, self.m_at()
-        if at is None:
+        if at in ("eye", "auto") and not self.ses.zero_known():
+            self.m_auto(False)
+            state(self.cfg)["mine"] = "eye"
+            self.go("zero")
+        elif at is None:
             self.m_ear()
         elif at == "ear" and self.m_v is not None:
             a.var_out.set(self.m_v)
@@ -1518,7 +1544,9 @@ class Tutorial:
                 a._btn(c, n, lambda s=s: self.go(s)).pack(anchor="w", pady=2)
         self.table()
         c = self.card("같이 켜 두면 좋은 것", "필요 없으면 꺼 주세요. [완료]를 누르면 적용돼요.")
-        self.d_rec, self.d_gr = tk.IntVar(value=1), tk.IntVar(value=1)
+        again = bool(state(c0).get("done"))      # 이미 끝낸 적이 있으면 지금 설정 그대로 보여 줌 (꺼 둔 것이 다시 켜지지 않게)
+        self.d_rec = tk.IntVar(value=1 if not again or c0.get("record_save") else 0)
+        self.d_gr = tk.IntVar(value=1 if not again or str(c0.get("graph") or "").startswith(GRAPH_BEST) else 0)
         self.d_det = tk.IntVar(value=1 if c0.get("detail_view") else 0)
         for txt, v, sub in (("곡마다 기록 저장", self.d_rec, "나중에 리플레이와 오답노트를 볼 수 있어요"),
                             ("그래프를 추천 보기로", self.d_gr, "곡 흐름 · 패턴 · 밀도를 한 화면에서"),

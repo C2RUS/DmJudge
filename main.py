@@ -1,6 +1,7 @@
 """디맥 판정 분석기 - 실행 진입점 (Windows)."""
 import multiprocessing as mp
 import os
+import sys
 import threading
 import time
 from collections import deque
@@ -9,13 +10,20 @@ from collections import deque
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 
+OTHER_MON = "게임이 다른 모니터에 있어요. 주 모니터로 옮겨 주세요."
+
+
 def only_one():
     """같은 폴더의 디맥냥이가 이미 켜져 있으면 False. 두 개를 켜면 나중에 저장한 쪽이 다른 쪽 곡 기록을 지운다"""
     try:
         import ctypes
         import hashlib
         import os
-        from dmjudge.config import app_dir
+        try:
+            from dmjudge.config import app_dir
+        except Exception:                               # 업데이트가 중간에 멈춰 파일이 반쪽이어도 여기서 막히지 않고 되돌리기(startup)까지 감
+            def app_dir():
+                return os.path.dirname(os.path.abspath(__file__))
         k32 = ctypes.WinDLL("kernel32", use_last_error=True)
         k32.CreateMutexW.restype = ctypes.c_void_p
         k32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
@@ -70,6 +78,11 @@ def free_one():
 
 
 def save_unread_pics(pics):
+    """파일 쓰기가 느려도 측정이 멈칫하지 않게 따로"""
+    threading.Thread(target=_save_pics, args=(pics,)).start()
+
+
+def _save_pics(pics):
     """결과를 끝내 못 읽은 판의 화면(JPEG)들을 dumps\\unread_*.jpg로. 이 이름의 옛 파일은 최근 18장만 남김"""
     import glob
     from dmjudge.config import app_dir
@@ -110,6 +123,7 @@ def main():
         ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x8000)
     except Exception:
         pass
+    sys.setswitchinterval(0.0005)        # 다른 스레드(그림·저장)가 돌고 있어도 키 입력을 5ms까지 기다리지 않게
     from dmjudge.power import no_throttle
     no_throttle()                        # 윈도우 11 효율 모드·타이머 제한에서 빼 달라고 (게임이 앞에 있어도 제 속도)
     import tkinter as tk
@@ -130,6 +144,7 @@ def main():
     cmd_q.cancel_join_thread()               # 캡처가 안 읽은 명령이 남으면 끌 때 끝없이 기다려 '이미 켜져 있어요'가 뜨던 것: 버리고 끝냄
     key_stop, cap_stop = mp.Event(), mp.Event()
     procs = {"key": None, "cap": None}
+    cap_hb = [0.0, True]                     # 캡처 프로세스가 마지막으로 살아 있다고 알린 때, 켠 뒤 아직 한 번도 안 알렸는지
     nid_base = [-10000000]
     fs_seen, fs_last = [0], [None]           # 이번 곡에서 읽은 게임 글자 수, 자리 찾기에 넘긴 마지막 글자
     unread_t = [0.0]
@@ -168,6 +183,7 @@ def main():
             p = mp.Process(target=capture_process_main, args=(cap_q, cap_stop, cfg, cmd_q, nid_base[0]), daemon=True)
             p.start()
             procs["cap"] = p
+            cap_hb[:] = [time.perf_counter(), True]
             cap_new[0] = True                    # 새 캡처는 아무것도 모름: 곡 끝을 기다리던 중인지와 창 위치를 step에서 알려 줌
 
         area_was = None                          # 마지막으로 영역을 맞춰 본 게임 화면
@@ -187,7 +203,7 @@ def main():
                 if i and i["min"]:
                     return False
                 if i and not i["main"]:
-                    app.set_status(msg="게임이 다른 모니터에 있어요. 주 모니터로 옮겨 주세요.")
+                    app.set_status(alert=True, msg=OTHER_MON)
                     return False
                 view = view_of(w, h, i["rect"] if i else None)
                 self.area_was = view
@@ -195,7 +211,7 @@ def main():
                 g, pos, moved = snap(g0, view, old if i else None)
                 if pos is None:
                     if i:
-                        app.set_status(msg="영역이 게임의 기어 자리와 달라요. 기어가 보일 때 [영역 보정]을 다시 해 주세요.")
+                        app.set_status(alert=True, msg="영역이 게임의 기어 자리와 달라요. 기어가 보일 때 [영역 보정]을 다시 해 주세요.")
                     return False
                 if i:
                     cfg["geom_view"] = list(view)      # 이 영역이 맞는 게임 화면 (게임 창이 보일 때만 적음)
@@ -219,6 +235,8 @@ def main():
 
         def area_watch(self):
             """켜 둔 채 해상도나 게임 창 자리를 바꾼 것 알아채기 (치지 않을 때만)"""
+            if int(cfg.get("monitor", 0) or 0) != 0:      # 다른 모니터를 보도록 직접 정함
+                return
             if procs.get("cap") is None or self.auto is not None or not cfg.get("geometry"):
                 return
             if ses._last_arr is not None and time.perf_counter() * 1000.0 - ses._last_arr < 8000.0:
@@ -227,8 +245,14 @@ def main():
             from dmjudge.gamewin import game_info
             import ctypes
             i = game_info()
-            if not i or i["min"] or not i["main"] or not i["front"]:
+            if not i or i["min"] or not i["front"]:
                 return
+            if not i["main"]:
+                if app.alert != OTHER_MON:
+                    app.set_status(alert=True, msg=OTHER_MON)
+                return
+            if app.alert == OTHER_MON:             # 옮겼음
+                app.set_status(msg="")
             u = ctypes.windll.user32
             if view_of(u.GetSystemMetrics(0), u.GetSystemMetrics(1), i["rect"]) != self.area_was and self.snap_area():
                 self.restart_capture()
@@ -314,6 +338,8 @@ def main():
             if (cfg.get("fs_pos") or {}).get("key") != fs_key(cfg):
                 cfg["fs_seek"] = True
             C.save(cfg)
+            if str(app.status.get("msg") or "").startswith(("'영역 보정'으로", "영역이 게임의 기어")):      # 이제 맞춤
+                app.set_status(msg="")
             ind.update(force=True)
             self.restart_capture()
 
@@ -340,6 +366,13 @@ def main():
                             ses.save_record(m[3], m[2], cover=m[5])
                     except Exception:
                         log_error("결과 처리")
+                elif m[0] == "lresult":
+                    try:
+                        ses.on_ladder_result(m[1], m[2])
+                        if len(m) > 3 and m[3] is not None and cfg.get("record_save"):
+                            ses.save_record(m[3], m[2], cover=m[5], ladder=m[1])
+                    except Exception:
+                        log_error("래더 결과 처리")
             if cfg.get("record_save"):
                 try:
                     ses.check_unread(time.perf_counter() * 1000.0, close=True)       # 아직 저장 안 된 판
@@ -463,7 +496,7 @@ def main():
     rec_sent = [bool(cfg.get("record_save"))]
     cover_sent = [None, 0.0]
     cap_stage = ["", 0.0]   # 결과 화면용 전체 캡처 단계 (full = dxcam 전체, gdi = GDI) 와 그 시각
-    cap_hb = [0.0]          # 캡처 프로세스가 마지막으로 살아 있다고 알린 때           # (마지막으로 캡처에 알린 분석기 창 위치, 알린 시각)
+                            # (마지막으로 캡처에 알린 분석기 창 위치, 알린 시각)
     diag_sent = [bool(cfg.get("diag_8b"))]
 
     # 화면 캡처가 끊기면(게임 창 전환·전체 화면 전환·해상도 변경·모니터 절전·UAC 창 등에서 Desktop Duplication이
@@ -477,7 +510,12 @@ def main():
         delay = 1.5 if len(h) <= 5 else 10.0            # 1분 안에 계속 끊기면 천천히 다시 시도
         cap_retry["at"] = now + delay
         cap_retry["n"] += 1
+        cap_retry["gpu"] = "887a0004" in msg.lower() or "2005270524" in msg      # 다른 그래픽카드에 붙은 화면이라 못 받음 (DXGI_ERROR_UNSUPPORTED)
         ses.log("capretry", cap_retry["n"], msg[:120].replace("\n", " "))
+
+    def gpu_msg():
+        return ("그래픽카드가 두 개인 PC라 화면을 못 받고 있어요. 윈도우 설정 → 디스플레이 → 그래픽 설정에서 아래 프로그램을 추가하고 "
+                "'절전'으로 바꾼 다음 디맥냥이를 다시 켜 주세요.\n" + str(getattr(sys, "_base_executable", None) or sys.executable))
 
     def cap_retry_tick():
         at = cap_retry["at"]
@@ -486,7 +524,10 @@ def main():
         cap_retry["at"] = None
         if not cfg.get("geometry"):
             return
-        app.set_status(msg="화면 캡처가 끊겨서 다시 연결하는 중… (%d번째)" % cap_retry["n"])
+        if cap_retry.get("gpu"):
+            app.set_status(alert=True, msg=gpu_msg())
+        else:
+            app.set_status(msg="화면 캡처가 끊겨서 다시 연결하는 중… (%d번째)" % cap_retry["n"])
         try:
             ctrl.restart_capture()
         except Exception as e:
@@ -620,8 +661,9 @@ def main():
                             cmd_q.put(("fsseek",))
                         fs_seen[0] = 0
                         z = ses.zero
+                        n_ok = sum(1 for r in ses.results if r.get("use", True) and ses._same_env(r))      # 영점에 쓰는 곡만
                         zt = ("  · 영점 보정 추천 %+.1f (%d곡)" % (z["best"], z["n"])) if z and z.get("n", 0) >= 3 else \
-                             ("  · 영점 추천까지 %d곡 더" % (3 - len(ses.results))) if len(ses.results) < 3 else ""
+                             ("  · 영점 추천까지 %d곡 더" % (3 - n_ok)) if n_ok < 3 else ""
                         if ses.zero_run_on():          # 영점 조절 중: 이번 판까지의 추천 (자세한 안내는 위 막대)
                             zt = "  · " + ses.zero_run_text(ses.zero_run_state()).split("\n")[0]
                         mt = "  · 미션 곡(하드 판정)으로 저장" if rec.get("mission") else ""
@@ -689,23 +731,23 @@ def main():
                 elif m[0] == "cstage":
                     cap_stage[0], cap_stage[1] = m[1], time.perf_counter()
                 elif m[0] == "hb":                 # 캡처 프로세스 살아 있음
-                    cap_hb[0] = time.perf_counter()
+                    cap_hb[:] = [time.perf_counter(), False]
                 elif m[0] == "caphang":            # 캡처 장치가 멈춤 → 캡처를 다시 시작
                     ses.log("caphang", m[1], m[2])
                     cap_hb[0] = time.perf_counter()
-                    app.set_status(msg="화면 캡처가 멈춰서 다시 시작했어요.")
+                    app.set_status(alert=True, msg="화면 캡처가 멈춰서 다시 시작했어요.")
                     root.after(300, ctrl.restart_capture)
                 elif m[0] == "rhid":               # 분석기 창이 결과 숫자 자리를 가려서 못 읽는 중
                     ses.log("rhid", m[2])
-                    app.set_status(msg="분석기 창이 결과 화면의 %s 숫자를 가려서 못 읽고 있어요. 결과 화면이 떠 있는 동안 "
+                    app.set_status(alert=True, msg="분석기 창이 결과 화면의 %s 숫자를 가려서 못 읽고 있어요. 결과 화면이 떠 있는 동안 "
                                        "창을 %s으로 옮기면 바로 읽어요." % (m[2], "왼쪽" if m[2] == "오른쪽" else "오른쪽"))
                 elif m[0] == "rstat":
                     ses.log("rstat", *m[1:])
                 elif m[0] == "nores":              # 중간에 나갔거나 재시작한 판 (결과 화면이 없었음)
-                    ses.on_no_result(m[1])
+                    ses.on_no_result(*m[1:3])
                 elif m[0] == "rfail":              # 곡을 쳤는데 2분 동안 결과 화면을 못 읽음
                     ses.log("rfail", m[2])
-                    app.set_status(msg="방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 결과 화면은 디맥을 "
+                    app.set_status(alert=True, msg="방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 결과 화면은 디맥을 "
                                        "보더리스 창(또는 전체 화면)으로 켜야 읽어요. 창 모드이거나 분석기 창이 결과 숫자를 "
                                        "가리면 못 읽고, 그러면 영점 추천도 안 나와요.")
                 elif m[0] == "lanes":              # 자동 판별: 곡 초반에 레인 수가 정해짐
@@ -736,16 +778,18 @@ def main():
                                    skip=(sk / (fps * 0.5)) if fps > 0 else 0.0)
                     nk = ses.no_keys()
                     if nk:
-                        app.set_status(msg=nk)
+                        app.set_status(alert=True, msg=nk)
                     ses.log("cap", round(fps, 1), round(m[4] if len(m) > 4 else 0.0, 2), sk, *m[6:8])
                 elif m[0] == "error":
-                    app.set_status(msg=m[1][:300])
+                    app.set_status(alert=True, msg=m[1][:300])
                     if m[1].startswith("캡처 오류") or m[1].startswith("화면 캡처 장치"):
                         cap_retry_later(m[1])
+                        if cap_retry.get("gpu"):
+                            app.set_status(alert=True, msg=gpu_msg())      # 오류 글 대신 할 일
                 elif m[0] == "info":
                     if cap_retry["n"] and cap_retry["at"] is None:
                         app.set_status(msg="화면 캡처가 끊겨서 다시 연결했어요 (%d번째)" % cap_retry["n"])
-                    else:
+                    elif str(app.status.get("msg") or "").startswith(("화면 캡처", "캡처 오류")):      # 캡처 안내만 지움 (방금 띄운 다른 안내는 그대로)
                         app.set_status(msg="")
         except Exception as e:                   # 이 소식 하나만 버리고, 아래의 측정·저장은 계속
             if log_error("소식 처리"):
@@ -778,9 +822,9 @@ def main():
         while RESULTS_MSGS:
             app.set_status(msg=RESULTS_MSGS.pop(0))
         nowc = time.perf_counter()
-        # 캡처 프로세스가 통째로 멈춤(1초마다 오는 신호가 8초 넘게 없음) → 다시 시작
+        # 캡처 프로세스가 통째로 멈춤(1초마다 오는 신호가 8초 넘게 없음. 막 켰을 때는 느린 PC에서 오래 걸려 25초) → 다시 시작
         pc = procs.get("cap")
-        if pc is not None and cap_hb[0] and nowc - cap_hb[0] > 8.0 and pc.is_alive():
+        if pc is not None and cap_hb[0] and nowc - cap_hb[0] > (25.0 if cap_hb[1] else 8.0) and pc.is_alive():
             cap_hb[0] = nowc
             ses.log("caphang", "proc", 8)
             app.set_status(msg="화면 캡처가 멈춰서 다시 시작했어요.")
@@ -792,7 +836,13 @@ def main():
             st_age = round(nowc - cap_stage[1], 2) if cap_stage[1] else None
             ses.log("capdead", pc.exitcode, cap_stage[0], st_age)      # 어느 단계에서 죽었는지 (full/gdi, 몇 초 전)
             app.set_status(msg="화면 캡처가 꺼져서 다시 시작했어요 (코드 %s)." % (pc.exitcode,))
-            root.after(10, ctrl.restart_capture)
+            now_ = time.time()
+            cap_retry["hist"] = [x for x in cap_retry["hist"] if now_ - x < 60.0]
+            if len(cap_retry["hist"]) < 5:
+                cap_retry["hist"].append(now_)
+                root.after(10, ctrl.restart_capture)
+            else:                              # 켜자마자 꺼지기를 되풀이함: 천천히
+                cap_retry_later("capdead")
         if cap_new[0]:                         # 캡처를 (어떤 이유로든) 새로 켬
             cap_new[0] = False
             cover_sent[:] = [None, 0.0]
@@ -865,7 +915,15 @@ def main():
             p.join(timeout=1)
         except Exception:
             pass
-    if app.upd.finish():                 # 새 버전으로 바꾸거나 이전 버전으로 되돌린 뒤 다시 켬
+    try:
+        again = app.upd.finish()
+    except Exception:                    # 디스크가 가득 참 등: 다시 켜면 startup이 이어서 되돌림
+        log_error("업데이트")
+        again = True
+    if again:                            # 새 버전으로 바꾸거나 이전 버전으로 되돌린 뒤 다시 켬
+        for th in threading.enumerate():      # 저장이 끝난 뒤에 새 것을 켬 (새 것이 덜 쓴 파일을 읽지 않게)
+            if th is not threading.current_thread() and not th.daemon:
+                th.join(timeout=10)
         free_one()
         update.relaunch()
 
@@ -880,7 +938,8 @@ def _run_logged():
         import traceback
         txt = traceback.format_exc()
         try:
-            from dmjudge.config import app_dir
+            from dmjudge.config import app_dir, hide_home
+            txt = hide_home(txt)
             path = os.path.join(app_dir(), "error_log.txt")
             with open(path, "a", encoding="utf-8") as f:        # 앞서 남긴 오류를 지우지 않게 덧붙임
                 f.write("[%s] 종료\n%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), txt))
@@ -889,7 +948,7 @@ def _run_logged():
         try:
             ctypes.windll.user32.MessageBoxW(
                 None, "오류로 종료됐어요.\n\n" + txt[-1500:] +
-                ("\n\n자세한 내용: " + path if path else "") +
+                ("\n\n자세한 내용: 디맥냥이 폴더의 error_log.txt" if path else "") +
                 "\n\nGitHub Issues에 이 내용을 올려 주세요.", "DmJudge 오류", 0x10)
         except Exception:
             pass

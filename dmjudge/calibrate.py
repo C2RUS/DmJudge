@@ -148,7 +148,18 @@ CAL_TIPS2 = ["② 선 맞추기  ·  Enter = 저장,  Esc 또는 창 닫기 = �
              "보라 선 = 추적 한계선 (판정 이펙트에 가려 노트를 더 못 따라가는 곳): E 위로 / D 아래로"]
 
 
+def _room():
+    """안내 띠·제목 표시줄·작업 표시줄을 빼고 그림을 놓을 수 있는 크기 (작은 노트북 화면에서 아래가 잘리지 않게)"""
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        return max(600, u.GetSystemMetrics(0) - 40), max(360, u.GetSystemMetrics(1) - 190)
+    except Exception:
+        return 1500, 850
+
+
 def _fit(img, max_w=1500, max_h=850):
+    max_w, max_h = (min(a, b) for a, b in zip((max_w, max_h), _room()))
     h, w = img.shape[:2]
     s = min(max_w / w, max_h / h, 1.0)
     return s
@@ -185,18 +196,21 @@ def run_calibration(cfg, grab_fn):
         return None
     s = _fit(img)
     view = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-    view, bh = _with_banner(view, CAL_TIPS1)
+    pic, tips = view, CAL_TIPS1
     win = "dmjudge - area 1/2"
-    cv2.namedWindow(win, cv2.WINDOW_AUTOSIZE)
-    r = _select(win, view)
-    _destroy(win)
-    if r is None or r[2] < 20 or r[3] < 50:
-        return None
-    rx, ry, rw, rh = r
-    if ry < bh:                       # 안내 띠 위에서부터 끌었으면 화면 시작까지 잘라냄
-        rh, ry = rh - (bh - ry), bh
-    if rh < 50:
-        return None
+    while True:
+        view, bh = _with_banner(pic, tips)
+        cv2.namedWindow(win, cv2.WINDOW_AUTOSIZE)
+        r = _select(win, view)
+        _destroy(win)
+        if r is None:
+            return None
+        rx, ry, rw, rh = r
+        if ry < bh:                   # 안내 띠 위에서부터 끌었으면 화면 시작까지 잘라냄
+            rh, ry = rh - (bh - ry), bh
+        if rw >= 20 and rh >= 50:
+            break
+        tips = ["너무 작게 끌었어요. 노트가 내려오는 곳 전체를 다시 끌어 주세요"] + CAL_TIPS1[1:]
     x0, top, w, h = [v / s for v in (rx, ry - bh, rw, rh)]
     x1, bottom = x0 + w, top + h
     jy = auto_judge_line(img, x0, x1, top, bottom) or bottom
@@ -211,7 +225,7 @@ def run_calibration(cfg, grab_fn):
         ya, yb = int(max(0, top - pad)), int(min(img.shape[0], jy + 120))
         xa, xb = int(max(0, x0 - pad)), int(min(img.shape[1], x1 + pad))
         crop = img[ya:yb, xa:xb].copy()
-        sc = min(1.0, 820 / crop.shape[0])
+        sc = min(1.0, min(820, _room()[1]) / crop.shape[0])
         disp = cv2.resize(crop, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
         def Y(y): return int((y - ya) * sc)
         def X(x): return int((x - xa) * sc)
@@ -268,12 +282,11 @@ def run_calibration(cfg, grab_fn):
 
 def run_preview(cfg, seconds=600):
     """실시간 인식 미리보기: 초록=레인 노트, 주황=트리거, 하늘=사이드, 빨강선=판정선 정중앙"""
-    import dxcam
-    from .capture import _region_and_geom, colors_of
+    from .capture import _region_and_geom, colors_of, open_cam
     from .tracker import NoteTracker
 
     region, geom = _region_and_geom(cfg)
-    cam = dxcam.create(output_idx=int(cfg.get("monitor", 0)), output_color="BGR")
+    cam = open_cam(cfg.get("monitor", 0))
     mode = cfg.get("mode")
     lanes = int(cfg["modes"][mode]["lanes"]) if mode in cfg.get("modes", {}) else 6
     tr = NoteTracker(geom, colors_of(cfg), lanes=lanes)

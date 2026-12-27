@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.8.1"
+VERSION = "0.8.2"
 MAX_BYTES = 40 * 1024 * 1024
 _BUSY = ("check", "down", "test")
 
@@ -61,8 +61,11 @@ def zip_url():
 
 
 def root():
-    from .config import app_dir
-    return app_dir()
+    try:
+        from .config import app_dir
+        return app_dir()
+    except Exception:                        # 바꾸다 멈춰서 config.py가 깨져 있어도 되돌릴 수 있게
+        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def work(*p):
@@ -160,6 +163,10 @@ def fetch_info():
     return d
 
 
+class Parts(Exception):
+    """새 버전에 다른 부품이 필요함: 지금 켜져 있는 프로그램의 부품을 바꾸다 실패하면 둘 다 못 쓰게 되므로 새로 받게 함"""
+
+
 class Mixed(Exception):
     """받은 파일이 버전 정보와 다름 (올리는 중이거나 받다가 깨짐)"""
 
@@ -203,7 +210,7 @@ def _run(args, cwd, timeout):
 
 
 def try_new():
-    """새 파일들만으로 프로그램이 불러와지는지 따로 켜서 봄 (새로 필요한 부품이 있으면 먼저 설치)"""
+    """새 파일들만으로 프로그램이 불러와지는지 따로 켜서 봄. 부품은 건드리지 않음"""
     try:
         with open(os.path.join(root(), "requirements.txt"), "rb") as f:
             old = digest(f.read())
@@ -214,9 +221,9 @@ def try_new():
         with open(q, "rb") as f:
             same = digest(f.read()) == old
         if not same:
-            rc, out = _run(["-m", "pip", "install", "--disable-pip-version-check", "-r", q], work("new"), 600)
-            if rc:
-                raise RuntimeError("부품 설치 실패\n" + out)
+            rc, out = _run(["-m", "pip", "install", "--dry-run", "--disable-pip-version-check", "-r", q], work("new"), 300)
+            if rc or "Would install" in out:
+                raise Parts(out)
     code = ("import sys,os;sys.path.insert(0,os.getcwd());import importlib,main;"
             "[importlib.import_module('dmjudge.'+f[:-3]) for f in sorted(os.listdir('dmjudge')) if f.endswith('.py') and f[0]!='_']")
     rc, out = _run(["-B", "-c", code], work("new"), 90)
@@ -256,6 +263,8 @@ def apply_new():
                 q = work("old", *p.split("/"))
                 os.makedirs(os.path.dirname(q), exist_ok=True)
                 shutil.copy2(src, q)
+                with open(q, "rb+") as f:                     # 정전이 나도 되돌릴 파일이 비어 있지 않게 디스크까지 씀
+                    os.fsync(f.fileno())
             else:
                 j["added"].append(p)
         _save(work("journal.json"), j)                        # 여기부터 멈추면 다음에 켤 때 되돌림
@@ -276,8 +285,11 @@ def apply_new():
                 log_error("업데이트 되돌리기")                 # 파일이 아직 잡혀 있음: 다시 켤 때 startup이 이어서 되돌림
                 return True
             _drop("journal.json")
-        _drop("old", "old.json", "trial.json")
-        _save(work("result.json"), {"ok": False, "why": str(e)[:200]})
+        _drop("old", "old.json", "trial.json", "new", "ready.json")       # 먼저 지움: 디스크가 가득 찼으면 자리가 나야 결과를 적음
+        try:
+            _save(work("result.json"), {"ok": False, "why": str(e)[:200]})
+        except OSError:
+            pass
     _drop("new", "ready.json")
     return True
 
@@ -363,6 +375,8 @@ class Updater:
                 import urllib.error
                 if isinstance(e, Mixed):
                     self.why = "새 버전이 아직 다 올라오지 않았어요. 잠시 뒤에 다시 해 주세요."
+                elif isinstance(e, Parts):
+                    self.why = "이번 버전은 필요한 부품이 달라서 새로 받아야 해요. [깃허브로 가기]에서 받아 주세요."
                 elif isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError)):
                     self.why = "새 버전 정보를 받지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요."
                 else:

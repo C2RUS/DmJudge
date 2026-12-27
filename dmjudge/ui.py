@@ -535,6 +535,8 @@ class App(GraphDraw):
         self.root, self.cfg, self.ses, self.ctrl = root, cfg, session, ctrl
         self.bind_req = None
         self.tut = None                # 튜토리얼 화면 (떠 있을 때만)
+        self.alert = ""                # 지금 해결해야 하는 안내 (튜토리얼 화면에도 보여 줌)
+        self.deleting = None           # 친 곡을 지우는 중이면 그 뒷일
         from .update import Updater
         self.upd, self.upd_box, self._upd_seen, self._upd_wait = Updater(cfg), None, None, False
         self.indicator = None          # 게임 위 오버레이 (일반판만)
@@ -571,8 +573,9 @@ class App(GraphDraw):
             x = int(m.group(3).lstrip("+")) if m.group(3) else None
             y = int(m.group(4).lstrip("+")) if m.group(4) else None
             if x is not None and y is not None:
-                x = max(0, min(x, sw - w))
-                y = max(0, min(y, sh - h - 60))
+                vx, vy, vw, vh = self._desk(x + w // 2, y + 20, sw, sh)
+                x = max(vx, min(x, vx + vw - w))
+                y = max(vy, min(y, vy + vh - h - 60))
                 geo = "%dx%d+%d+%d" % (w, h, x, y)
             else:
                 geo = "%dx%d" % (w, h)
@@ -597,10 +600,24 @@ class App(GraphDraw):
                             "새 버전이 제대로 안 켜져서 이전 버전 v%s(으)로 되돌렸어요." % r["to"] if r.get("auto") else
                             "이전 버전 v%s(으)로 돌아왔어요." % r["to"] if r.get("back") else "v%s(으)로 업데이트했어요." % r["to"])
 
+    @staticmethod
+    def _desk(x, y, sw, sh):
+        """창을 놓을 수 있는 곳 (왼쪽, 위, 폭, 높이). 저장한 자리가 다른 모니터이고 그 모니터가 지금도 있으면 모든 모니터, 아니면 주 모니터"""
+        try:
+            import ctypes
+            from ctypes import wintypes as wt
+            u = ctypes.windll.user32
+            if u.MonitorFromPoint(wt.POINT(int(x), int(y)), 0):
+                return tuple(u.GetSystemMetrics(k) for k in (76, 77, 78, 79))
+        except Exception:
+            pass
+        return 0, 0, sw, sh
+
     def _style(self):
         """표·고르는 칸·스크롤 막대의 색 (색 조합을 바꾸면 다시 부름)"""
         root, st = self.root, ttk.Style()
         root.configure(bg=pal.BG)
+        root.unbind_class("TCombobox", "<MouseWheel>")            # 화면을 굴리다가 마우스 밑에 온 칸의 설정이 바뀌던 것
         st.configure("Treeview", background=pal.CARD, fieldbackground=pal.CARD, foreground=pal.FG, font=(FONT, 9), rowheight=22,
                      borderwidth=0, bordercolor=pal.LINE, lightcolor=pal.CARD, darkcolor=pal.CARD)
         st.configure("Treeview.Heading", background=pal.BTN, foreground=pal.FG, font=(FONT, 9, "bold"), relief="flat",
@@ -785,7 +802,7 @@ class App(GraphDraw):
         self.btn_pause = self._btn(ln, "일시정지", self.on_pause)
         self.btn_pause.configure(width=8)
         self.btn_pause.pack(side="right", padx=(6, 0))
-        self._btn(ln, "초기화", self.on_reset).pack(side="right")
+        self._btn(ln, "초기화", lambda: self.on_reset(ask=True)).pack(side="right")
         self._paint_mode()
 
         # ---- 처음 설정이 얼마나 됐는지 (다 되거나 [숨기기]를 누르면 안 보임)
@@ -1587,8 +1604,11 @@ class App(GraphDraw):
                 self.cfg["timing_set"] = True          # 체크리스트 ④: 게임 판정·출력 타이밍을 넣어 봄
             self.cfg["judge_setting_ms"] = js_
             self.cfg["output_setting_ms"] = os_
-            self.cfg["window_ms"] = round(float(self.var_win.get()), 2)
-            self.cfg["fs_ms"] = round(float(self.var_fs.get()), 2)
+            w_, f_ = round(float(self.var_win.get()), 2), round(float(self.var_fs.get()), 2)
+            if w_ >= 1.0:                              # 0이나 음수면 계산을 못 함: 앞 값 그대로
+                self.cfg["window_ms"] = w_
+            if f_ >= 1.0:
+                self.cfg["fs_ms"] = f_
         except (tk.TclError, ValueError):
             return
         try:
@@ -1905,11 +1925,15 @@ class App(GraphDraw):
             tx = "꺼져 있어요."
         elif self.ses.in_song():                    # 곡 중간 숫자는 아직 움직이는 중이라, 바꾸라는 말은 곡이 끝난 뒤에만
             tx = "재는 중이에요. 편하게 치세요. (판정선 %s ms 옮김 · %d노트)" % (fmt_ms(-a.off(self.ses._center())), a.n)
+        elif not self.ses.zero_known():
+            tx = "판정선은 옮기고 있어요. 게임에 넣을 숫자는 영점을 맞춘 뒤에 알려드려요."
         else:
             base, eye = self.ses._center(), cfg.get("measure", "eye") == "eye"
             d, n, sd = a.advice(base, float(cfg.get("window_ms", 125.0 / 3.0)))
             off = a.off(base)
-            if d is None:
+            if d is None and self.ses.zero_busy():
+                tx = "영점 조절을 끝내면 재기 시작해요."
+            elif d is None:
                 tx = ("치는 자리가 많이 흔들려서 아직 정하지 못했어요. 쉬운 곡으로 더 쳐 보세요. (판정선 %s ms 옮김 · %d노트)" % (fmt_ms(-off), n)
                       if n >= 100 else "켜졌어요. 쉬운 곡을 한 판 쳐 보세요. (지금 %d노트, 100노트부터 알려드려요)" % n)
             elif abs(d) <= 2:
@@ -2118,8 +2142,12 @@ class App(GraphDraw):
         self.ctrl.save_cfg()
         self.refresh()
 
-    def on_reset(self):
+    def on_reset(self, ask=False):
+        """ask: 사람이 [초기화]를 직접 누름 (튜토리얼은 누르기 전에 이미 비운다고 알려 줌)"""
+        if ask and self.ses.all_hits() and not messagebox.askokcancel("초기화", "지금까지 모은 분석을 비울까요?\n\n저장한 기록 파일과 설정은 그대로 있어요.", parent=self.root):
+            return
         self.ses.reset()
+        self.set_status(msg="모은 분석을 비웠어요.")
         self.refresh()
 
     def on_pause(self):
@@ -2294,8 +2322,13 @@ class App(GraphDraw):
         if self._closed:
             return
         self._closed = True
-        self.cfg["ui"]["geometry"] = self.root.geometry()
-        self.ctrl.save_cfg()
+        try:                                     # 여기서 오류가 나도 창은 닫히고 기록은 저장되게
+            self.cfg["ui"]["geometry"] = self.root.geometry()
+            self.ctrl.save_cfg()
+            if self.deleting is not None:        # 곡을 지우는 중에 끔: 영점 곡에서 빼는 것까지 끝내고
+                self.deleting()
+        except Exception:
+            C.log_error("닫기")
         try:                                     # 창부터 바로 감추고, 정리와 저장은 그다음에
             for w in [self.root] + [x for x in self.root.winfo_children() if isinstance(x, tk.Toplevel)]:
                 w.withdraw()
@@ -2414,7 +2447,7 @@ class App(GraphDraw):
                  "얼마나 바꿀지는 한 노트로는 몰라요 (위 예라면 적어도 +1.3 ms). 정확한 값은 [영점 조절하기]로.\n\n"
                  "빨리 맞추려면: 게임 FAST/SLOW 표시를 켜고 SC 5 이하나 MX 12 이하 곡을 두 판 치세요. 한 판은 일부러 빠르게(FAST와 90%가 많이), "
                  "한 판은 일부러 늦게(SLOW와 90%가 많이) 치면 돼요. 판정 종류와 판정 타이밍은 게임과 디맥냥이에 똑같이 넣어야 해요. "
-                 "끝나면 [초기화]를 눌러야 판정 타이밍 추천에 안 섞여요.\n\n"
+                 "맞추는 동안 친 판은 판정 타이밍 추천에 안 넣어요.\n\n"
                  "모니터·주사율·해상도·창 모드를 바꾸면 다시 맞춰 주세요. 배속이나 버튼, 키보드를 바꾼 것은 괜찮아요.")
 
     def on_zero_help(self):
@@ -2698,7 +2731,10 @@ class App(GraphDraw):
         return False
 
     # ------------------------------------------------------------ 표시
-    def set_status(self, **kw):
+    def set_status(self, alert=False, **kw):
+        """alert: 사람이 지금 뭔가 해야 하는 안내"""
+        if "msg" in kw:
+            self.alert = kw["msg"] if alert else ""
         self.status.update(kw)
 
     def _cfg(self, w, **kw):
@@ -2799,7 +2835,7 @@ class App(GraphDraw):
         self._cfg(big["fast"], text=str(sf[0]) if sf else "-")
         self._cfg(big["slow"], text=str(sf[1]) if sf else "-")
         self._cfg(big["rate"], text="%.2f%%" % sc["rate"] if sc else "-")
-        self._cfg(big["rate_n"], text="예상 정확도" + (" · %s점" % format(sc["score"], ",") if sc and not playing else ""))
+        self._cfg(big["rate_n"], text=("정확도" if sc and sc.get("real") else "예상 정확도") + (" · %s점" % format(sc["score"], ",") if sc and not playing else ""))
         self._cfg(self.lbl_in, text="%d노트 · ±%.1f ms 밖만 셈" % (sf[2], self.ses.fs_range()) if sf else "")
         if playing:
             self.ses.trust = None                       # 앞 곡 것
@@ -2843,8 +2879,10 @@ class App(GraphDraw):
         mj = o["median_j"]                 # 판정 기준 중심 (보정값 포함)
         self._cfg(self.lbl_line, text="%s ms" % fmt_ms(mj), font=(FONT, 30, "bold"),
                   fg=pal.EARLY if mj < -2 else pal.LATE if mj > 2 else pal.FG)
-        self._cfg(self.lbl_side, text="빠르게 쳐요" if mj < -2 else "늦게 쳐요" if mj > 2 else "딱 맞아요",
-                  fg=pal.EARLY if mj < -2 else pal.LATE if mj > 2 else pal.GREEN)
+        busy = self.ses.zero_busy()        # 영점을 맞추느라 일부러 어긋나게 치는 중
+        known = self.ses.zero_known() and not busy      # 영점을 모르면 이 숫자가 내 버릇인지 PC 지연인지 가를 수 없음
+        self._cfg(self.lbl_side, text="영점 맞추는 중" if busy else "영점 맞추기 전" if not known else "빠르게 쳐요" if mj < -2 else "늦게 쳐요" if mj > 2 else "딱 맞아요",
+                  fg=pal.DIM if not known else pal.EARLY if mj < -2 else pal.LATE if mj > 2 else pal.GREEN)
         self._cfg(self.lbl_spread, text="흔들림 ±%.1f ms" % o["robust_std"])
         lv = (round(mj, 1), round(o["robust_std"], 1), win)
         if self._line_v is None or lv != self._line_k:
@@ -2857,12 +2895,13 @@ class App(GraphDraw):
             return (oo["best_setting"], d_) if eye else (out - d_, d_)
         so = s.get("song")
         so = so if so and so.get("n") and "best_setting" in so else None
-        for k, oo, nm in (("song", so, "이 곡만 보면"), ("all", o, "모은 기록 전체")):
+        for k, oo, nm in (("song", so, "이 곡만 보면"), ("all", o, "모은 기록 전체" if o["n"] <= 3000 else "최근 3,000노트")):
+            oo = oo if known else None
             self._cfg(big["rec_" + k], text="%+d" % rec_of(oo)[0] if oo else "-")
             self._cfg(big["rec_%s_n" % k], text=nm + (" · 예상 %.2f%%" % oo.get("rate_best", 0.0) if oo else ""))
         v, d = rec_of(o)
         near = abs(d) <= 2                 # 판정선의 '딱 맞아요'와 같은 기준
-        self._show_rec(None if near else ("judge" if eye else "out", v))
+        self._show_rec(None if near or not known else ("judge" if eye else "out", v))
         good = "지금 설정이 잘 맞아요. 그대로 두면 돼요."
         def way(v, js):
             o_ = self._keep_out(v) if eye else None
@@ -2871,7 +2910,9 @@ class App(GraphDraw):
                     "게임과 디맥냥이의 출력 타이밍을 둘 다 %+d로 바꾸면 돼요 (판정 타이밍 %+d %s %d)" % (
                         v, js, "+" if v - js >= 0 else "−", abs(v - js)))
         more = "\n흔들림이 큰 편이라 설정만으로는 다 못 줄여요. 오답노트도 같이 봐 주세요." if o["robust_std"] > win / 2 else ""
-        self._cfg(self.lbl_rec, text=(good if near else way(v, js)) + more)
+        self._cfg(self.lbl_rec, text="영점을 맞추는 중이에요. 끝나면 판정 타이밍을 얼마로 바꿀지 알려드려요." if busy else
+                  "영점부터 맞춰 주세요. 그래야 얼마로 바꿀지 정확히 알려드려요.\n[튜토리얼 보기]의 영점 단계에서 할 수 있어요." if not known else
+                  (good if near else way(v, js)) + more)
         self._hold(self.lbl_rec, good + more, way(-100, 100) + more)      # 화살표를 누르는 동안 줄 수가 바뀌지 않게
         lat = self.ses.lat[-50:]
         self._cfg(self.lbl_margin, text="모은 기록 %d노트 · 지금 설정 예상 %.2f%% · 추천값일 때 여유: 빠른 쪽 %.0f / 느린 쪽 %.0f ms" % (
@@ -2901,10 +2942,17 @@ class App(GraphDraw):
                 warn = "노트가 둘로 쪼개져 보여요. 동그란 노트 스킨이면 [설정]에서 '동그란 노트'를 켜 주세요"
         except Exception:
             pass
+        if self.tut is not None:
+            self.tut.show_alert(self.alert)
         no_geo = not self.cfg.get("geometry")
-        bad = no_geo or st["keys"] in ("꺼짐", "오류")
+        bad = no_geo or self.ses.paused or st["keys"] in ("꺼짐", "오류")
+        tx = "다시 시작" if self.ses.paused else "일시정지"          # [초기화]·버튼 바꾸기로 다시 재기 시작해도 글이 맞게
+        if self.btn_pause.cget("text") != tx:
+            self.btn_pause.configure(text=tx)
         if no_geo:
             t = "아직 게임 화면을 안 맞췄어요"
+        elif self.ses.paused:
+            t = "일시정지 중이라 재지 않고 있어요. 위의 [다시 시작]을 눌러 주세요."
         else:
             t = "%s 분석 중 · 화면 %.0f fps · 키 입력 %s" % (mode, st["fps"], st["keys"])
             if self.cfg.get("detail_view") and st["speed"] > 0.05:
@@ -3049,6 +3097,7 @@ class KeyDialog:
         self.lbl_seq = tk.Label(f2, text="", bg=pal.BG, fg=pal.OKC, font=(FONT, 10, "bold"))
         self.lbl_seq.pack(side="left", padx=4)
         self.seq = None
+        self.wait, self.labs = None, {}                # 키를 기다리는 레인
         app.key_watch = self.on_any_key
         top.protocol("WM_DELETE_WINDOW", self.close)
         self.body = tk.Frame(top, bg=pal.BG)
@@ -3119,6 +3168,7 @@ class KeyDialog:
             lab = tk.Label(self.body, text=" / ".join(key_name(k) for k in keys) or "(없음)", bg=pal.BTN,
                            fg=pal.FG, font=(FONT, 10), width=16, anchor="w")
             lab.grid(row=i, column=1, padx=4)
+            self.labs[ch] = lab
             Btn(self.body, text="추가", command=lambda ch=ch, lab=lab: self.listen(m, ch, lab),
                       bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9)).grid(row=i, column=2, padx=2)
             Btn(self.body, text="지우기", command=lambda ch=ch: self.clear(m, ch),
@@ -3133,9 +3183,18 @@ class KeyDialog:
                  font=(FONT, 9)).grid(row=99, column=0, columnspan=5, sticky="w", pady=(6, 0))
 
     def listen(self, m, ch, lab):
+        old, self.wait = self.wait, None
+        if old is not None:                           # 기다리던 것은 그만둠. 같은 [추가]를 또 누르면 취소
+            self.app.bind_req = None
+            self.draw()
+            if old == ch:
+                return
+            lab = self.labs[ch]
+        self.wait = ch
         lab.configure(text="키를 누르세요…", fg=pal.OKC)
 
         def done(kid):
+            self.wait = None
             km = self.app.cfg["modes"][m]["keymap"]
             cur = km.get(ch, [])
             if isinstance(cur, str):
@@ -3182,7 +3241,7 @@ class GameCalibDialog:
         cols = ("when", "mode", "n", "game", "brk", "now", "rec", "use")
         tv = self.tv = ttk.Treeview(top, columns=cols, show="headings", height=9)
         for c, t, w in zip(cols, ("시각", "모드", "노트", "게임 100%아님(래더=점수)", "BREAK", "분석기(지금)", "분석기(추천)", "계산"),
-                           (88, 96, 52, 150, 54, 96, 96, 44)):
+                           (88, 96, 52, 150, 54, 96, 96, 72)):
             tv.heading(c, text=t)
             tv.column(c, width=w, anchor="center")
         tv.pack(padx=12, pady=4, fill="x")
@@ -3241,7 +3300,8 @@ class GameCalibDialog:
                 r.get("when", ""), r.get("mode", "") + {"래더": " 래더", "버서스 매치": " 버서스", "미션": " 미션"}.get(
                     r.get("gmode"), "") + {"hard": " 하드", "max": " 맥스", "custom": " 사용자"}.get(
                     r.get("judge", "normal"), ""), r.get("n", ""), g_,
-                "-" if r.get("brk") is None else r["brk"], now_, rec_, "O" if r.get("use", True) else "-"))
+                "-" if r.get("brk") is None else r["brk"], now_, rec_,
+                "뺌" if not r.get("use", True) else "O" if ses._same_env(r) else "화면 다름"))
         cb = float(cfg.get("calib_ms", 0.0))
         src = ses.calib_label(m)
         if z is None or z.get("n", 0) < 1:
@@ -3326,6 +3386,9 @@ class GameCalibDialog:
         self._show("추가했어요." if rec else "방금 친 곡 기록이 없어요 (노트 100개 이상인 곡을 끝까지 쳐주세요).")
 
     def forget(self):
+        if self.app.ses.results and not messagebox.askokcancel("모은 곡 비우기", "영점 추천에 쓰는 곡 %d개를 비울까요? 되돌릴 수 없어요.\n\n저장한 기록 파일과 지금 영점은 그대로예요." % len(
+                self.app.ses.results), parent=self.top):
+            return
         from .session import save_results_later
         self.app.ses.results = []
         save_results_later([])
@@ -3333,7 +3396,9 @@ class GameCalibDialog:
         self._show("모은 곡을 비웠어요.")
 
     def clear(self):
-        self._set(0.0)
+        self.app.ses.clear_calib()
+        self.app.ctrl.save_cfg()
+        self.app.refresh()
         self._show("보정을 해제했어요.")
 
 
@@ -3437,16 +3502,25 @@ class DeleteDialog:
                 C.log_error("친 곡 지우기")
         th = threading.Thread(target=work)                      # daemon 아님: 바로 꺼도 통계까지 다 고치고 끝남
 
+        def finish():
+            th.join()
+            self.app.deleting = None
+            ok, bad, rs = res.get("r", ([], sel, []))
+            ses.drop_results(ok, rs)
+            return ok, bad
+
         def wait():
+            if self.app.deleting is None:
+                return
             if th.is_alive():
                 self.app.root.after(30, wait)
                 return
             self.busy = False
-            ok, bad, rs = res.get("r", ([], sel, []))
-            ses.drop_results(ok, rs)
+            ok, bad = finish()
             self.app.refresh()
             if self.top.winfo_exists():
                 self.fill("%d곡을 지웠어요." % len(ok) + (" %d곡은 지우지 못했어요. 파일이 다른 곳에서 열려 있는지 봐 주세요." % len(bad) if bad else ""))
+        self.app.deleting = finish
         th.start()
         self.app.root.after(30, wait)
 
@@ -3674,6 +3748,10 @@ class CoachWindow:
         threading.Thread(target=self._work, args=(title,), daemon=True).start()
         self._wait()
 
+    def _hist(self):
+        ses = self.app.ses
+        return getattr(ses, "coach_hist", None) or self.coach.mark_partial(self.coach.load_history(), list(ses.results), ses.read_ok)
+
     def _work(self, title):
         """보고서를 만들어 글로 (별도 스레드: 여기서 화면을 건드리지 않음)"""
         coach, hist, trend, habit = self.coach, None, None, (None, None)
@@ -3682,7 +3760,7 @@ class CoachWindow:
                 rep = self.make()
                 adv = coach.advise(rep, self.cfg) if rep else []
                 if rep and self.at:
-                    hist = getattr(self.app.ses, "coach_hist", None) or coach.load_history()
+                    hist = self._hist()
             else:
                 ses = self.app.ses
                 rep, adv, st = ses.coach_make()
@@ -3700,7 +3778,7 @@ class CoachWindow:
                     C.log_error("내 습관")
             if rep:
                 try:
-                    self.bars = coach.pattern_bars(rep, getattr(self.app.ses, "coach_hist", None) or coach.load_history())
+                    self.bars = coach.pattern_bars(rep, self._hist())
                 except Exception:
                     C.log_error("패턴 막대그래프")
             if not rep:

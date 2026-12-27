@@ -1566,15 +1566,19 @@ def _an_keys(H, N, dw_pairs, key2ch, keys):
     t0, t1 = N[0]["t"] - 300.0, N[-1]["t"] + 300.0
     kd = [(t, k) for t, k, dn in keys if dn and k in gkeys and t0 <= t <= t1]
     lastup, chat = {}, 0
+    used = {(x["ch"], round(x["press"], 1)) for x in H if x.get("press") is not None}      # 노트를 친 누름
+    lastdn = {}
     chat_k = defaultdict(int)
     for t, k, dn in keys:
         if k not in gkeys:
             continue
         if dn:
             u = lastup.get(k)
-            if u is not None and t - u < 25.0:
+            two = all((key2ch[k], round(v, 1)) in used for v in (lastdn.get(k, -1e9), t))      # 둘 다 노트를 맞힘 = 진짜 빠른 연타
+            if u is not None and t - u < 25.0 and not two:
                 chat += 1
                 chat_k[k] += 1
+            lastdn[k] = t
         else:
             lastup[k] = t
     extra = max(0, len(kd) - len(H))
@@ -1923,6 +1927,9 @@ def out_counts(rep):
     return dict(cnt), len(O), len(H), O
 
 
+NORM_WIN = 125.0 / 3.0       # 노멀 100% 범위
+
+
 def _batchim(w):
     """단어 끝 받침 있나 (조사 고르기용) — 끝의 '(…)'는 빼고 봄"""
     w = re.sub(r"\s*\([^)]*\)\s*$", "", w or "").strip()
@@ -1955,18 +1962,29 @@ def out_name(k, mode=None, cfg=None):
     return v
 
 
+CHORD_SAME = 12.0      # 앞 노트와 이 안(ms)이면 같이 친 것 (화면에서 잰 도달은 동시여도 몇 ms 어긋남)
+
+
 def out_groups(rep):
     """100% 밖으로 나간 노트가 어느 칸에 곡 전체 비율보다 우연으론 보기 어려울 만큼 몰렸나 (이항 검정, 칸 수로 본페로니)"""
     cnt, nO, nH, O = out_counts(rep)
     if nO < 2 or nH < 30:
         return []
     M = max(1, sum(1 for v in cnt.values() if v[1] > 0))
+    # 우연인지 따질 때는 한 번에 같이 놓친 동시치기를 여러 번의 실수로 세지 않게, 한 번에 몇 개씩 몰려 나갔는지로 수를 줄여 봄
+    outk, prev, i = defaultdict(lambda: defaultdict(int)), None, 0
+    for x in sorted(O, key=lambda x: x["t"]):
+        i += prev is not None and x["t"] - prev > CHORD_SAME
+        prev = x["t"]
+        for k in _out_keys(x):
+            outk[k][i] += 1
     res = []
     for k, (ko, nn) in cnt.items():
-        if ko < 2 or nn <= 0 or nn >= nH:
+        if ko < 2 or nn <= 0 or nn >= nH or len(outk[k]) < 2:
             continue
         p0 = nn / nH
-        pv = _binom_sf(ko, nO, p0)
+        d = sum(c * c for c in outk[k].values()) / float(ko)          # 1 = 모두 따로 나감, 2 = 늘 두 개씩 같이
+        pv = _binom_sf(int(round(ko / d)), int(round(nO / d)), p0)
         if pv < SIG_ALPHA / M:
             res.append({"key": k, "k": ko, "n": nn, "exp": p0 * nO, "p": pv, "nO": nO,
                         "notes": [x for x in O if k in _out_keys(x)]})
@@ -2057,17 +2075,31 @@ def out_items(rep, cfg=None):
     return out
 
 
+def read_note(rep):
+    """노트를 다 못 읽었거나 노트 아닌 것이 많이 섞인 판이면 그 안내 글, 아니면 None. 이런 판은 분석도 통계도 안 함.
+    기준은 영점 추천(session.count_ok)과 같게: 게임 노트 수의 85~110%"""
+    g = rep.get("game")
+    tot = int(sum(g)) if g else 0
+    if tot <= 0 or 0.85 * tot <= rep["n"] <= 1.10 * tot:
+        return None
+    if rep["n"] < tot:
+        return "게임 노트 %s개 중 %s개만 읽은 판이라 분석하지 않았어요. 인디케이터나 디맥냥이 창이 기어를 가리지 않는지, [설정]의 노트 스킨이 게임과 맞는지 봐 주세요." % (
+            format(tot, ","), format(rep["n"], ","))
+    return "노트가 아닌 그림이 섞여 읽힌 판이라 분석하지 않았어요 (게임 %s개, 디맥냥이 %s개). [설정]의 노트 스킨이 게임과 맞는지 봐 주세요." % (
+        format(tot, ","), format(rep["n"], ","))
+
+
 def miss_trust(rep):
     """분석기 놓침을 믿어도 되는지: 게임 결과 BREAK와 비교 (None = 결과 없음, False = 분석기 놓침이 BREAK의 2배 넘게 많음
-    → 화면 효과 등을 노트로 잘못 본 가짜 노트가 섞였다는 뜻)"""
+    → 화면 효과 등을 노트로 잘못 본 가짜 노트가 섞였다는 뜻). BREAK가 0이면 놓친 노트는 없었던 것"""
     g = rep.get("game")
     brk = int(g[11]) if g and len(g) > 11 else int(g[2]) if g and len(g) == 3 else None
-    return None if brk is None else (rep["all"]["miss"] <= max(3, 2 * brk))
+    return None if brk is None else rep["all"]["miss"] == 0 if brk == 0 else rep["all"]["miss"] <= max(3, 2 * brk)
 
 
 def advise(rep, cfg=None):
     """보고서 → 오답 목록 (중요한 순서). kind: fix(오답) / good(잘한 점) / info(참고)"""
-    if not rep:
+    if not rep or read_note(rep):
         return []
     out = []
     mode = rep["mode"]
@@ -2112,25 +2144,25 @@ def advise(rep, cfg=None):
         out.append(_adv("bias_pattern", abs(m), "평균 치우침은 패턴 탓 (영점은 그대로)", "곡 전체",
                         "전체 평균 %s ms인데 느린 단타는 %s ms." % (fmt(m), fmt(ref)),
                         "쉬운 곳은 정확한데 특정 패턴에서 한쪽으로 몰려서 평균이 끌려갔어요.",
-                        ["아래 패턴별 오답을 고치세요. 이럴 때 영점을 옮기면 잘 치던 곳이 틀어져요."],
+                        ["아래 패턴별 오답을 고치세요. 이럴 때 영점을 옮기면 잘 치던 곳이 틀어져요.",
+                         "[판정선] 탭이 바꾸라고 해도, 이 곡 때문일 수 있으니 다른 곡을 두세 판 더 친 뒤에 정하세요."],
                         "", ["bandori", "etterna", "iidx_fasttrap"], "info"))
 
     # 2) 흔들림 수준
     sd = a["sd"]
     if a["n"] >= 100:
-        r = sd / max(1.0, win)
+        r = sd / NORM_WIN                # 손의 흔들림은 게임 판정 종류와 상관없음: 하드·맥스라고 '넓게 흩어짐'이라 하지 않게 노멀 폭으로 잼
         if r <= 0.25:
             out.append(_adv("sd_good", 3, "흔들림이 아주 작아요", "곡 전체",
-                            "흔들림 ±%.1f ms (100%% 범위 ±%.1f의 %.0f%%)." % (sd, win, r * 100), "",
+                            "흔들림 ±%.1f ms." % sd, "",
                             ["이제는 치우침과 패턴별 약점을 다듬는 단계예요."], "", ["sms", "ur"], "good"))
         elif r >= 0.45:
             out.append(_adv("sd_high", 6 + (r - 0.45) * 30, "판정이 넓게 흩어짐", "곡 전체",
-                            "흔들림 ±%.1f ms (100%% 범위 ±%.1f의 %.0f%%), 100%% 밖 %.0f%%."
-                            % (sd, win, r * 100, a["out"] * 100),
+                            "흔들림 ±%.1f ms, 100%% 밖 %.0f%%." % (sd, a["out"] * 100),
                             "흔들림은 영점으로 못 고쳐요. 곡이 실력보다 어려워 처리에 급급하거나, 박자를 '보고 반응'해서 치는 비중이 커요.",
                             ["정확도 연습은 풀콤이 여유 있는 한두 단계 낮은 곡, BPM이 일정한 곡으로 하세요.",
-                             "화면만 보지 말고 음악 박자에도 맞추세요.",
-                             "가끔 게임 판정을 하드로 바꿔 쉬운 곡을 치면 대충 치는 버릇이 줄어요."],
+                             "화면만 보지 말고 음악 박자에도 맞추세요."] +
+                            (["가끔 게임 판정을 하드로 바꿔 쉬운 곡을 치면 대충 치는 버릇이 줄어요."] if judge_of(rep) == "normal" else []),
                             "흔들림 ±%.0f ms 이하 (지금 ±%.1f)" % (sd * 0.9, sd), ["sms", "challenge", "oh_acc", "visual", "dc_lowlv",
                                                                          "bms_uya", "bms_tight"],
                             metric=round(sd, 1)))
@@ -2138,8 +2170,10 @@ def advise(rep, cfg=None):
     # 3) 곡 난이도
     miss_n = brk if brk is not None else a["miss"]
     miss_r = miss_n / max(1, rep["n"])
-    if (miss_r >= 0.03 and (miss_ok is not False)) or a["out"] >= 0.25:
-        out.append(_adv("too_hard", 5 + miss_r * 60 + a["out"] * 10, "정확도 연습용으로는 어려운 곡", "곡 전체",
+    er_ = [abs(x.get("er", x["e"])) for x in rep.get("notes") or [] if x["e"] is not None]
+    wide = sum(v > NORM_WIN for v in er_) / max(1, len(er_)) if win < NORM_WIN else a["out"]      # 노멀이었다면 100% 밖이었을 비율
+    if (miss_r >= 0.03 and (miss_ok is not False)) or wide >= 0.25:
+        out.append(_adv("too_hard", 5 + miss_r * 60 + wide * 10, "정확도 연습용으로는 어려운 곡", "곡 전체",
                         "%s %d개 (%.1f%%), 100%% 밖 %.0f%%." % ("게임 BREAK" if brk is not None else "놓침", miss_n,
                                                             miss_r * 100, a["out"] * 100),
                         "처리하기 바쁜 곡에서는 '일단 누르기'가 먼저라 판정 습관이 망가지기 쉬워요.",
@@ -2208,7 +2242,8 @@ def advise(rep, cfg=None):
             if tag == "bpm":
                 sc *= 0.6
                 lack += " (분석기도 변속 지점에선 측정이 몇 ms 덜 정확해요.)"
-            out.append(_adv("pat_%s_%s" % (tag, k), sc, "%s %s 침" % (josa(name, "을를"), "늦게" if d > 0 else "일찍"), name,
+            out.append(_adv("pat_%s_%s" % (tag, k), sc, "%s %s%s 침" % (josa(name, "을를"), "다른 노트보다 " if s["mean"] * d <= 0 else "",
+                                                                     "늦게" if d > 0 else "일찍"), name,
                             "평균 %s ms, 이 곡 나머지 노트 %s ms → %.1f ms %s (노트 %d개)."
                             % (fmt(s["mean"]), fmt(r["mean"]), abs(d), "늦게" if d > 0 else "일찍", s["n"]),
                             lack, todo, "다음 곡에서 나머지와 차이 ±3 ms 안 (지금 %s)" % fmt(d), PAT_SRC[tag],
@@ -2392,7 +2427,7 @@ def advise(rep, cfg=None):
         s["mean"] = sn["mean"]
         se = math.sqrt(sn["sd"] ** 2 / sn["n"] + hs["sd"] ** 2 / no) or 1e-9
         if abs(d) >= 6.0 and abs(d / se) / IF >= 3.0 and s["hand"] in ("왼손", "오른손", "가운데"):
-            out.append(_adv("lane_" + ch, abs(d) * 1.1, "%s %s 침" % (josa(lab, "을를"), "늦게" if d > 0 else "일찍"),
+            out.append(_adv("lane_" + ch, abs(d) * 1.1, "%s %s%s 침" % (josa(lab, "을를"), "다른 버튼보다 " if s["mean"] * d <= 0 else "", "늦게" if d > 0 else "일찍"),
                             "%s (%s)" % (lab, s["hand"]),
                             "동치 밖 노트에서 이 레인 %s ms, %s 다른 레인 %s ms → %.1f ms %s." % (fmt(s["mean"]), s["hand"], fmt(mo),
                                                                           abs(d), "늦게" if d > 0 else "일찍"),
@@ -2668,7 +2703,8 @@ def advise(rep, cfg=None):
     good = []
     for tag in ("jack", "trill", "stair", "chord2", "chord3", "stream", "side", "burst"):
         s = T.get(tag)
-        if s and s["n"] >= 40 and abs(s["d"]) <= 2.0 and s["sd"] <= s["rest"]["sd"] * 1.1:
+        if (s and s["n"] >= 40 and abs(s["d"]) <= 2.0 and s["sd"] <= s["rest"]["sd"] * 1.1
+                and s["sd"] <= 0.25 * NORM_WIN and (miss_ok is False or s["miss"] <= 0.01 * s["n_all"])):      # 나머지만큼 흔들리는 것은 칭찬할 일이 아님
             good.append(TAG_NAME[tag])
     if good:
         out.append(_adv("good_pat", 2, "흔들리지 않는 패턴: " + ", ".join(good), "",
@@ -2977,6 +3013,15 @@ def load_history():
     return load_json(history_path(), lambda d: isinstance(d, list)) or []
 
 
+def mark_partial(hist, results, ok):
+    """노트를 다 못 읽은 판이 통계에 들어가 있으면 빼 두는 표시만 함 (지우지는 않음). ok(기록): 노트 수가 맞는지"""
+    bad = [r for r in results if r.get("ts") and not ok(r)]
+    for h in hist:
+        if not h.get("skip") and h.get("ts") and any(r.get("mode") == h.get("mode") and abs(r["ts"] - h["ts"]) < 60.0 for r in bad):
+            h["skip"] = "노트를 다 못 읽음"
+    return hist
+
+
 def save_history(h):
     from .config import save_json
     save_json(history_path(), h[-400:])
@@ -3001,8 +3046,8 @@ def pattern_bars(rep, hist):
         n = sum(v[1] for v in sm.values())
         out = [(PAT_SHORT[k], v[0] / v[1], v[0], v[1]) for k, v in sm.items() if k in PAT_SHORT and v[1] >= least]
         return sum(v[0] for v in sm.values()) / max(1, n), sorted(out, key=lambda r: (-r[1], -r[3]))
-    res = [("이 곡", 1) + rows([{k[1]: v for k, v in out_counts(rep)[0].items() if k[0] == "pat"}], MIN_N)]
-    H = [h for h in hist if h.get("mode") == rep["mode"] and h.get("oc")]
+    res = [] if read_note(rep) else [("이 곡", 1) + rows([{k[1]: v for k, v in out_counts(rep)[0].items() if k[0] == "pat"}], MIN_N)]
+    H = [h for h in hist if h.get("mode") == rep["mode"] and h.get("oc") and not h.get("skip")]
     kind = judge_of(rep)                               # 지금 보는 곡의 판정 종류
     H = [{k[4:]: v for k, v in h["oc"].items() if k.startswith("pat|")} for h in H if h.get("judge", "normal") == kind]
     if len(H) > 1:
@@ -3026,6 +3071,7 @@ def summary(rep, judge="normal", start_t=None):
             "out": round(rep["all"]["out"], 4), "miss": rep["all"]["miss"],
             "tags": {t: [T[t]["n"], round(T[t]["mean"], 1), round(T[t]["sd"], 1), T[t]["miss"]]
                      for t in TAG_ORDER if T[t]["n_all"] > 0},
+            "len": round((max(x["t"] for x in rep["notes"]) - min(x["t"] for x in rep["notes"])) / 1000.0, 1) if rep.get("notes") else None,
             "ms": measures(rep),
             "hb": coach_habit.measure(rep),
             "oc": {"%s|%s" % k: v for k, v in oc[0].items()},
@@ -3040,8 +3086,9 @@ def judge_of(rep):
 def record(hist, rep, judge="normal", start_t=None):
     s = summary(rep, judge, start_t)
     if start_t is not None:
+        boot = time.time() - time.perf_counter() - 60.0      # 곡 시작 시각은 컴퓨터를 켠 뒤로 잰 것: 다시 켜기 전의 곡과 우연히 같을 수 있음
         for i, h in enumerate(hist):
-            if h.get("start") is not None and abs(h["start"] - start_t) < 3000.0 and h.get("mode") == s["mode"]:
+            if h.get("ts", 0.0) > boot and h.get("start") is not None and abs(h["start"] - start_t) < 3000.0 and h.get("mode") == s["mode"]:
                 hist[i] = s
                 return hist
     hist.append(s)
@@ -3050,7 +3097,7 @@ def record(hist, rep, judge="normal", start_t=None):
 
 def trend_advice(hist, mode=None):
     """최근 기록 흐름: 흔들림 추이, 오래 칠 때 나빠지는지 (되풀이되는 버릇은 coach_habit)"""
-    H = [h for h in hist if (mode is None or h.get("mode") == mode)]
+    H = [h for h in hist if (mode is None or h.get("mode") == mode) and not h.get("skip")]
     out = []
     if len(H) < 3:
         return out, H
@@ -3124,14 +3171,24 @@ def loss_sections(rep):
     if total <= 0 or nb < 2:
         return []
     p0 = nb / len(notes)
+    # 우연인지는 동시치기를 한 번으로 세어 따짐 (한 번 어긋난 3동치가 '세 번 몰아서 틀림'이 되지 않게)
+    gid, g0 = np.zeros(len(notes), int), 0
+    for i in range(1, len(notes)):
+        if ts[i] - ts[g0] > CHORD_TOL:
+            g0 = i
+            gid[i:] += 1
+    gbad = np.zeros(int(gid[-1]) + 1, bool)
+    gbad[gid[badv]] = True
+    pg = float(gbad.mean())
     W = bar_ms(rep)
     M = max(1.0, (ts[-1] - ts[0]) / W)
     hitbad = np.asarray([x.get("er", x["e"]) is not None for x in notes]) & badv
     win_ = []
     for i in np.nonzero(badv)[0]:
         j = int(np.searchsorted(ts, ts[i] + W))
-        k = int(badv[i:j].sum())
-        if k >= 2 and _binom_sf(k, j - i, p0) < SIG_ALPHA / M:
+        a_, b_ = int(gid[i]), int(gid[j - 1]) + 1
+        k = int(gbad[a_:b_].sum())
+        if k >= 2 and _binom_sf(k, b_ - a_, pg) < SIG_ALPHA / M:
             win_.append([int(i), j])
     merged = []
     for i, j in win_:
@@ -3179,7 +3236,7 @@ def loss_sections(rep):
             hand[x["hand"]].append(x["e"])
         hand_txt = ""
         hm = {h: float(np.mean(v)) for h, v in hand.items() if len(v) >= 4 and h in ("왼손", "오른손")}
-        if len(hm) == 2 and abs(hm["왼손"] - hm["오른손"]) >= 5.0:
+        if len(hm) == 2 and abs(hm["왼손"] - hm["오른손"]) >= 5.0 and _differ(hand["왼손"], hand["오른손"]):
             lt = max(hm, key=hm.get)
             hand_txt = " · %s이 %.1f ms 더 늦음" % (lt, abs(hm["왼손"] - hm["오른손"]))
         rel = mu - mu_all
@@ -3212,6 +3269,19 @@ def _runs_of(xs, gap=300.0):
     return out
 
 
+def _differ(a, b):
+    """두 묶음의 평균 차이가 우연히 흔들리는 폭(표준오차)의 2.5배를 넘는가: 노트 서너 개로 버릇을 말하지 않게"""
+    se = math.sqrt(np.var(a, ddof=1) / len(a) + np.var(b, ddof=1) / len(b)) if min(len(a), len(b)) >= 2 else 1e9
+    return abs(float(np.mean(a)) - float(np.mean(b))) >= 2.5 * se
+
+
+def _sec_text(s_):
+    """구간에 붙일 지침 묶음. 단타라도 빽빽한 곳이면 '노트가 드문 곳' 글이 아니라 빠른 흐름 글"""
+    if s_["key"] == "single" and 2 * sum("burst" in x["tags"] for x in s_["notes"]) >= len(s_["notes"]):
+        return PAT_TEXT["stream"]
+    return PAT_TEXT.get(s_["key"]) or PAT_TEXT["single"]
+
+
 def _section_detail(sec_notes, key, rep):
     """구간 안 주된 패턴을 '어떻게' 잘못 쳤는지: 패턴마다 따로 재는 값들 → (설명 줄들, 고르는 지침 방향 또는 None, 덧붙일 지침)"""
     win = float(rep["win"])
@@ -3242,7 +3312,7 @@ def _section_detail(sec_notes, key, rep):
         if rs:
             lines.append("계단 %d덩어리 분석:" % len(rs))
             me = float(np.mean(ent))
-            if abs(me) >= 6:
+            if abs(me) >= 6 and len(ent) >= 2 and abs(me) >= 2.5 * float(np.std(ent, ddof=1)) / math.sqrt(len(ent)):
                 lines.append("· 진입(첫 노트)이 나머지보다 %s ms %s" % (fmt(me), "늦음 — 계단 시작을 보고 나서 출발" if me > 0 else "빠름 — 첫 노트를 덮침"))
             if ratio:
                 rr = float(np.median(ratio))
@@ -3277,13 +3347,13 @@ def _section_detail(sec_notes, key, rep):
         if rs:
             lines.append("트릴 %d덩어리 분석:" % len(rs))
             hm = {h: float(np.mean(v)) for h, v in hand.items() if len(v) >= 4}
-            if "왼손" in hm and "오른손" in hm and abs(hm["왼손"] - hm["오른손"]) >= 4:
+            if "왼손" in hm and "오른손" in hm and abs(hm["왼손"] - hm["오른손"]) >= 4 and _differ(hand["왼손"], hand["오른손"]):
                 late = "왼손" if hm["왼손"] > hm["오른손"] else "오른손"
                 lines.append("· %s이 %.1f ms 늦게 따라옴 (왼손 %s · 오른손 %s ms)" % (
                     late, abs(hm["왼손"] - hm["오른손"]), fmt(hm["왼손"]), fmt(hm["오른손"])))
                 pick = "late"
             pairs = sorted(((k_, float(np.mean(v))) for k_, v in res.items() if len(v) >= 3), key=lambda kv: kv[1])
-            if len(pairs) >= 2 and pairs[-1][1] - pairs[0][1] >= 8:
+            if len(pairs) >= 2 and pairs[-1][1] - pairs[0][1] >= 8 and _differ(res[pairs[0][0]], res[pairs[-1][0]]):
                 (a1, b1), s1 = pairs[0]
                 lines.append("· 간격이 고르지 않음(절뚝임): %s→%s는 %.0f ms 짧게, %s→%s는 %.0f ms 길게" % (
                     a1, b1, -s1, pairs[-1][0][0], pairs[-1][0][1], pairs[-1][1]))
@@ -3303,10 +3373,11 @@ def _section_detail(sec_notes, key, rep):
             d = float(np.mean(rep_)) - float(np.mean(first))
             lines.append("연타: 첫 노트 평균 %s ms, 다시 누르는 노트 평균 %s ms (차이 %s)" % (
                 fmt(float(np.mean(first))), fmt(float(np.mean(rep_))), fmt(d)))
-            if d >= 5:
+            sure = _differ(rep_, first)
+            if d >= 5 and sure:
                 lines.append("· 연타가 이어질수록 손가락이 늦게 돌아옴")
                 pick = "late"
-            elif d <= -5:
+            elif d <= -5 and sure:
                 lines.append("· 연타를 뭉개서 앞당겨 누름")
                 pick = "early"
             sd_r = float(np.std(rep_))
@@ -3344,10 +3415,11 @@ def _section_detail(sec_notes, key, rep):
             d = float(np.mean(hb)) - float(np.mean(ha))
             lines.append("폭타 %d덩어리: 앞쪽 절반 평균 %s ms → 뒤쪽 절반 %s ms" % (
                 len(rs), fmt(float(np.mean(ha))), fmt(float(np.mean(hb)))))
-            if d <= -5:
+            sure = _differ(hb, ha)
+            if d <= -5 and sure:
                 lines.append("· 뒤로 갈수록 앞당겨짐 (달림)")
                 pick = "early"
-            elif d >= 5:
+            elif d >= 5 and sure:
                 lines.append("· 뒤로 갈수록 밀림 (따라가기 바쁨)")
                 pick = "late"
     elif key in ("long", "hold"):
@@ -3373,7 +3445,7 @@ def _section_lines(rep, secs=None):
     L.append(("dim", "1마디 안에 100%% 밖·놓친 노트가 곡 전체 비율(%.1f%%)보다 우연으론 보기 어려울 만큼 몰린 곳을 모두, 손해 큰 순서로. "
                      "점수 손해 = 노트마다 100%%에서 깎인 만큼(놓친 노트는 1개 몫)을 점수로 바꾼 값." % secs.p0))
     if getattr(secs, "miss_off", False):
-        L.append(("dim", "분석기 놓침이 게임 BREAK보다 훨씬 많아서(화면 효과를 노트로 잘못 본 가짜 노트가 섞임) 놓침은 빼고 친 노트만으로 찾았어요."))
+        L.append(("dim", "분석기 놓침이 게임 BREAK보다 많아서(화면 효과를 노트로 잘못 봤을 수 있음) 놓침은 빼고 친 노트만으로 찾았어요."))
     for k, s_ in enumerate(secs):
         when = ("%s~%s" % (mmss(s_["t0"]), mmss(s_["t1"]))) if s_["t1"] - s_["t0"] >= 1000 else ("%s 부근" % mmss(s_["t0"]))
         L.append(("t", "구간 %d. %s · %s" % (k + 1, when, s_["pat"])))
@@ -3399,7 +3471,7 @@ def _section_lines(rep, secs=None):
             L.append(("k", "어떻게" if j_ == 0 else "", d))
         if s_["others"]:
             L.append(("k", "같이 나온 패턴", ", ".join("%s (손해의 %.0f%%)" % (n_, v * 100) for n_, v in s_["others"])))
-        pt = PAT_TEXT.get(s_["key"]) or PAT_TEXT["single"]
+        pt = _sec_text(s_)
         if pick and s_["dir"] == "spread":
             s_["dir"] = pick
         if s_["dir"] == "spread":
@@ -3424,6 +3496,8 @@ def brief_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
     if not rep:
         return [("h", "분석할 곡이 없어요"), ("p", "곡을 끝까지 친 뒤에 다시 눌러 주세요.")]
     said, L = set(), list(habit or [])
+    if read_note(rep):
+        return L + [("h", "%s · %s" % (title, rep["mode"])), ("p", read_note(rep))]
 
     def how(todo, n=2):
         """할 일을 n개까지. 위에서 이미 한 말은 건너뜀"""
@@ -3440,8 +3514,9 @@ def brief_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
     g = rep.get("game")
     nout = _game_nb(g)[0] if g else sum(1 for x in rep.get("notes") or [] if x["e"] is not None and abs(x.get("er", x["e"])) > win)
     L.append(("h", "%s · %s" % (title, rep["mode"])))
-    head = "MAX 100%%가 아닌 노트 %d개%s" % (nout, " · BREAK %d개" % _game_nb(g)[1] if g else "")
-    if fixes or secs:
+    head = "MAX 100%%가 아닌 노트 %d개%s" % (nout, " · BREAK %d개" % _game_nb(g)[1] if g else " · 놓침 %d개" % rep["all"]["miss"] if rep["all"]["miss"] else "")
+    lost = _game_nb(g)[1] if g else rep["all"]["miss"]
+    if fixes or secs or (lost and not nout):
         L.append(("p", head))
     else:
         L.append(("p", head + ("\n따로 고칠 버릇은 안 보여요. 틀린 노트는 그때그때 나온 실수예요." if nout else "\n완벽해요! 고칠 게 없어요.")))
@@ -3463,7 +3538,7 @@ def brief_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
             except Exception:
                 pass
             d_ = pick if s_["dir"] == "spread" and pick else s_["dir"]
-            pt = PAT_TEXT.get(s_["key"]) or PAT_TEXT["single"]
+            pt = _sec_text(s_)
             how(list(extra[:1]) + (["이 구간만 연습 모드에서 느린 속도로 반복하세요."] if d_ == "spread" else (pt.get(d_) or pt["late"])[1]), 1)
     if not fixes and not secs:
         deep = sorted([x for x in adv if x["kind"] == "deep" and (x.get("cost") or (0, 0))[1] >= TIER_DEEP], key=lambda x: -x["cost"][1])[:2]
@@ -3483,6 +3558,8 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
     if not rep:
         return [("h", "분석할 곡이 없어요"),
                 ("p", "곡을 끝까지 친 뒤(노트 30개 이상)에 다시 눌러 주세요. 기록 보기 창에서는 고른 곡을 분석해요.")]
+    if read_note(rep):
+        return list(habit or []) + [("h", "%s · %s" % (title, rep["mode"])), ("p", read_note(rep))]
     a = rep["all"]
     mode = rep["mode"]
     L.append(("h", "오답노트 · %s · %s · %d노트 · %s" % (title, mode, rep["n"], mmss(rep["dur"] * 1000))))
@@ -3671,11 +3748,15 @@ def from_session(ses, start=None, end=None):
     arrs = [x for x in arrs if start - 1500 <= x[0] <= end + 500]
     low = [x for x in low if start - 1500 <= x[0] <= end + 500]
     arrs, hits, nres = clean_chart(arrs, low, keys, hits, ses.cfg, m, TRACK_VER)
-    js_c = float(ses.cfg.get("judge_setting_ms", 0)) + float(ses.cfg.get("calib_ms", 0.0))
-    rep = analyze(arrs, hits, keys, vch, ses.cfg, m, js_c)
+    # 그 판을 친 때의 판정 종류와 판정 타이밍으로 (래더 하드 판이 끝나면 설정은 되돌아가고, 나중에 설정을 바꿀 수도 있음)
+    rt, js, win = getattr(ses, "_last_result_t", None), float(ses.cfg.get("judge_setting_ms", 0)), None
+    r = ses.results[-1] if ses.results and rt is not None and end <= rt <= end + 120000.0 else None
+    if r is not None and r.get("mode") == m and r.get("start") is not None and start - 3000.0 <= r["start"] <= end:
+        js, win = float(r.get("js", js)), float(ses._rec_win(r))
+    rep = analyze(arrs, hits, keys, vch, ses.cfg, m, js + float(ses.cfg.get("calib_ms", 0.0)), win=win)
     if rep is not None:
         rep["rescued"] = nres
-        rt = getattr(ses, "_last_result_t", None)
+        rep["own_win"] = win is not None
         if rt is not None and end <= rt <= end + 120000.0 and ses.results:
             rep["game"] = ses.results[-1].get("game")
     return rep, start

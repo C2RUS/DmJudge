@@ -141,6 +141,9 @@ def _make_handler(hub):
             path = self.path.split("?", 1)[0]
             if path in ("/", "/index.html"):
                 return self._send(PAGE, "text/html; charset=utf-8")
+            if (self.headers.get("Sec-Fetch-Site") or "").lower() == "cross-site":      # 다른 웹페이지가 몰래 붙어 자리를 차지하지 않게
+                self.send_error(403)
+                return
             if path == "/frame.png":
                 with hub.cond:
                     b = hub.b64
@@ -199,6 +202,7 @@ class ObsIndicator:
         self._job = None
         self._stop = False
         self._wthread = None
+        self._again = 0.0                         # 이때까지는 다시 열어 보지 않음
 
     # ------------------------------------------------------------ 서버
     @property
@@ -212,18 +216,28 @@ class ObsIndicator:
     def start(self):
         if self.httpd is not None:
             return True
+        import time
+        if time.monotonic() < self._again:       # 방금 못 열었음: 화면을 그릴 때마다 다시 열어 보지 않음
+            return False
         from http.server import ThreadingHTTPServer
-        base = int(obs_opts(self.cfg).get("port", DEFAULT_PORT))
+
+        class Server(ThreadingHTTPServer):
+            allow_reuse_address = False          # 윈도우에서는 켜 두면 다른 프로그램이 쓰는 번호도 열려서 엉뚱한 쪽이 받음
+        try:
+            base = max(1024, min(65525, int(obs_opts(self.cfg).get("port", DEFAULT_PORT))))
+        except (TypeError, ValueError):
+            base = DEFAULT_PORT
         hub = _Hub()
         last_err = None
         for port in range(base, base + 10):     # 다른 프로그램이 쓰고 있으면 다음 번호
             try:
-                httpd = ThreadingHTTPServer(("127.0.0.1", port), _make_handler(hub))
+                httpd = Server(("127.0.0.1", port), _make_handler(hub))
                 break
             except OSError as e:
                 last_err = e
         else:
             self.error = "OBS 서버를 열 수 없어요 (포트 %d~%d 사용 중): %s" % (base, base + 9, last_err)
+            self._again = time.monotonic() + 5.0
             return False
         httpd.daemon_threads = True
         self.hub, self.httpd, self.port, self.error = hub, httpd, port, None

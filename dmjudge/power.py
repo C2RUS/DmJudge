@@ -8,6 +8,19 @@
 from __future__ import annotations
 
 
+def follow_parent():
+    """본체가 강제로 꺼지면(작업 관리자 등) 같이 꺼짐: 캡처·키 입력이 혼자 남아 계속 돌던 것"""
+    import multiprocessing as mp
+    import os
+    import threading
+    p = mp.parent_process()
+    if p is not None:
+        def w():
+            p.join()
+            os._exit(0)
+        threading.Thread(target=w, daemon=True).start()
+
+
 def no_throttle():
     try:
         import ctypes

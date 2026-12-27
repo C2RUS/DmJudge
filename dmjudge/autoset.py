@@ -328,6 +328,8 @@ def _shot(frame, geom, s):
 def auto_process_main(q, stop_evt, cfg, cmd_q):
     """튜토리얼에서만 도는 프로세스. 보내는 소식은 ("auto", 종류, 내용), 받는 것은 ("key", 키, 시각) / ("cfg", 설정) / ("over",)"""
     import ctypes
+    from .power import follow_parent
+    follow_parent()
     cam = None
     try:
         try:
@@ -337,10 +339,9 @@ def auto_process_main(q, stop_evt, cfg, cmd_q):
         except Exception:
             pass
         cv2.setNumThreads(1)
-        import dxcam
-        from .capture import fix_dxcam
+        from .capture import fix_dxcam, open_cam
         fix_dxcam()
-        cam = dxcam.create(output_idx=int(cfg.get("monitor", 0) or 0), output_color="BGR")
+        cam = open_cam(cfg.get("monitor", 0))
         if cam is None:
             q.put(("auto", "error", "화면 캡처 장치를 만들 수 없어요"))
             return

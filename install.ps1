@@ -52,7 +52,14 @@ $venvPyw = Join-Path $root '.venv\Scripts\pythonw.exe'
 # 파이썬이 같이 든 압축판(runtime 폴더)이면 받을 것이 없음: 바로가기만 만듦
 $ready = Test-Path -LiteralPath (Join-Path $root 'runtime\pythonw.exe')
 if ($ready) { $venvPy = Join-Path $root 'runtime\python.exe'; $venvPyw = Join-Path $root 'runtime\pythonw.exe' }
-if (-not (Test-Path -LiteralPath $venvPy)) {
+$have = Test-Path -LiteralPath $venvPy
+if ($have -and -not $ready) {
+    # 파이썬을 지우거나 폴더를 옮겨서 못 쓰게 된 전용 공간이면 다시 만듦
+    $global:LASTEXITCODE = 1
+    try { & $venvPy -c 'import pip' 2>$null } catch {}
+    if ($LASTEXITCODE -ne 0) { Say '전용 공간(.venv)이 망가져 있어서 다시 만들게요.' 'Yellow'; $have = $false }
+}
+if (-not $have) {
     Say '[1/4] 파이썬 찾는 중...' 'Cyan'
     $py = Find-Py
     if (-not $py) {
@@ -74,8 +81,8 @@ if (-not (Test-Path -LiteralPath $venvPy)) {
     # ------------------------------------------------------------ 2. 전용 공간
     Say '[2/4] 전용 공간(.venv) 만드는 중...' 'Cyan'
     $pyExe = $py.exe; $pyPre = $py.pre
-    & $pyExe @pyPre -m venv .venv
-    if (-not (Test-Path -LiteralPath $venvPy)) { Fail '전용 공간(.venv)을 만들지 못했어요.' }
+    & $pyExe @pyPre -m venv --clear .venv
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $venvPy)) { Fail '전용 공간(.venv)을 만들지 못했어요.' }
 } else {
     Say '[1/4] 파이썬: 이미 준비돼 있어요' 'Green'
     Say '[2/4] 전용 공간: 이미 있어요' 'Green'
@@ -89,7 +96,8 @@ if (-not $ready) {
 }
 if (-not $ready -and $LASTEXITCODE -ne 0) { Fail '부품을 받지 못했어요. 인터넷 연결을 확인하고 INSTALL.bat 을 다시 실행해 주세요.' }
 & $venvPy -c 'import numpy, cv2, dxcam, PIL' 2>$null
-if ($LASTEXITCODE -ne 0) { Fail '부품은 받았는데 불러오지 못했어요.' }
+if ($LASTEXITCODE -ne 0) { Fail ('부품은 받았는데 불러오지 못했어요.' + "`n" +
+                                   '   윈도우 N 또는 KN 에디션이면 [설정 - 앱 - 선택적 기능]에서 [미디어 기능 팩]을 추가하고 다시 해 주세요.') }
 Say '      부품 준비 완료' 'Green'
 
 # ---------------------------------------------------------------- 4. 바로가기

@@ -136,10 +136,20 @@ def app_dir():
 _ERR = {}                    # 이미 남긴 오류 → 횟수
 
 
+def hide_home(txt):
+    """오류 글을 이슈에 올려도 윈도우 사용자 이름이 안 보이게: 내 폴더 경로를 ~ 로"""
+    import re
+    h = os.path.expanduser("~")
+    if len(h) > 3:
+        for p in (h.replace("\\", "\\\\"), h, h.replace("\\", "/")):
+            txt = re.sub(re.escape(p), "~", txt, flags=re.I)
+    return txt
+
+
 def log_error(where, tb=None):
     """오류를 error_log.txt에 남긴다. 같은 오류는 한 번만(횟수는 셈), 종류도 30개까지만 → 매 ms 나는 오류로 파일이 커지지 않게"""
     import traceback
-    txt = tb or traceback.format_exc()
+    txt = hide_home(tb or traceback.format_exc())
     k = _ERR.get(txt, 0)
     _ERR[txt] = k + 1
     if k or len(_ERR) > 30:
@@ -198,13 +208,14 @@ def load_json(p, ok=lambda d: True):
             os.replace(p, bad)
             kept = " (원래 파일은 %s 로 남겨 둠)" % os.path.basename(bad)
         except OSError:
-            pass
+            LOCKED.add(os.path.abspath(p))       # 옮겨 두지 못함: 덮어써서 없애지 않게 이번에는 저장하지 않음
         try:
             with open(p + ".bak", "rb") as f:
                 raw = f.read()
             d = json.loads(raw.decode("utf-8-sig"))
             if ok(d):
-                _replace_with(p, raw)            # 되살린 내용을 제자리에도 (안 그러면 다음에 켤 때 '파일 없음'이 됨)
+                if os.path.abspath(p) not in LOCKED:
+                    _replace_with(p, raw)        # 되살린 내용을 제자리에도 (안 그러면 다음에 켤 때 '파일 없음'이 됨)
                 FILE_MSGS.append("%s 파일이 깨져서 지난번 사본으로 되살렸어요%s" % (nm, kept))
                 return d
         except (OSError, ValueError):
@@ -235,18 +246,25 @@ def _replace_with(p, raw):
     except OSError:
         pass
     tmp = p + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(raw)
-        f.flush()
-        os.fsync(f.fileno())
-    for k in range(6):
+    try:
+        with open(tmp, "wb") as f:
+            f.write(raw)
+            f.flush()
+            os.fsync(f.fileno())
+        for k in range(12):
+            try:
+                os.replace(tmp, p)
+                return
+            except PermissionError:              # 다른 프로그램이 잠깐 잡고 있음
+                if k == 11:
+                    raise
+                time.sleep(0.05)
+    except OSError:
         try:
-            os.replace(tmp, p)
-            return
-        except PermissionError:                  # 다른 프로그램이 잠깐 잡고 있음
-            if k == 5:
-                raise
-            time.sleep(0.03)
+            os.remove(tmp)                       # 디스크가 가득 찼을 때 반쪽 파일을 남기지 않음
+        except OSError:
+            pass
+        raise
 
 
 def save_json(p, d, indent=None):

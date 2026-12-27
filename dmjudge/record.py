@@ -158,7 +158,9 @@ def ocr_windows(images, timeout=20.0):
     try:
         for i, im in enumerate(images):
             p = os.path.join(tmp, "t%d.png" % i)
-            cv2.imwrite(p, im)
+            ok, buf = cv2.imencode(".png", im)       # cv2.imwrite는 윈도우 사용자 이름이 한글이면(임시 폴더 경로) 못 씀
+            with open(p, "wb") as f:
+                f.write(buf.tobytes())
             paths.append(p)
         # 명령 글을 그대로 넘김 (스크립트 파일을 만들지 않으므로 실행 정책을 건너뛰는 옵션이 필요 없음)
         r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _PS], capture_output=True,
@@ -321,18 +323,36 @@ def raw_slice(raw, t0, t1, back=True):
     return out
 
 
+def _retry(f, n, wait):
+    """백신이나 동기화 프로그램이 새 파일을 잠깐 잡고 있으면 기다렸다가 다시"""
+    for k in range(n):
+        try:
+            return f()
+        except PermissionError:
+            if k == n - 1:
+                raise
+            time.sleep(wait)
+
+
 def write_raw(path, cfg, rows):
     from .config import TRACK_VER
-    keys = {k: v for k, v in cfg.items() if k not in ("colors",)}
+    keys = {k: v for k, v in cfg.items() if k not in ("colors", "record_dir")}       # 폴더 경로에는 사용자 이름이 들어 있을 수 있음
     keys["track_ver"] = TRACK_VER
     tmp = path + ".tmp"                      # 다 쓴 뒤 이름을 붙임: 쓰다가 꺼져도 반쪽 기록이 진짜처럼 남지 않음
-    with open(tmp, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.writer(f)
-        w.writerow(["#cfg", json.dumps(keys, ensure_ascii=False)])
-        w.writerow(["#colors", json.dumps(cfg.get("colors", {}), ensure_ascii=False)])
-        for ev in rows:
-            w.writerow(ev)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.writer(f)
+            w.writerow(["#cfg", json.dumps(keys, ensure_ascii=False)])
+            w.writerow(["#colors", json.dumps(cfg.get("colors", {}), ensure_ascii=False)])
+            for ev in rows:
+                w.writerow(ev)
+        _retry(lambda: os.replace(tmp, path), 10, 0.05)
+    except OSError:
+        try:
+            os.remove(tmp)                   # 디스크가 가득 찼을 때 반쪽 파일이 쌓이지 않게
+        except OSError:
+            pass
+        raise
 
 
 def record_dir(cfg):
@@ -470,10 +490,10 @@ def blank_cover(frame, cover, monitor=0):
     return out
 
 
-def save_unread(rows, cfg, button):
-    """결과 화면을 못 읽은 판의 기록만 저장 (사진·곡 이름 없음). 반환: 저장한 파일 경로"""
+def save_unread(rows, cfg, button, when=None):
+    """결과 화면을 못 읽은 판의 기록만 저장 (사진·곡 이름 없음). when: 판이 끝난 때(초). 반환: 저장한 파일 경로"""
     return _write_new(cfg, rows, "_".join(["확인필요_곡이름모름", button or "모드모름", "결과못읽음",
-                                           time.strftime("%Y%m%d_%H%M")])) + "_raw.csv"
+                                           time.strftime("%Y%m%d_%H%M", time.localtime(when or time.time()))])) + "_raw.csv"
 
 
 def store(frame, rows, cfg, button, when=None):
@@ -495,13 +515,13 @@ def store(frame, rows, cfg, button, when=None):
 
 def _move(base, new):
     """기록과 사진의 이름을 같이 바꿈. 하나라도 안 되면 둘 다 원래 이름으로"""
-    os.rename(base + "_raw.csv", new + "_raw.csv")
+    _retry(lambda: os.rename(base + "_raw.csv", new + "_raw.csv"), 20, 0.1)
     try:
-        os.rename(base + ".jpg", new + ".jpg")
+        _retry(lambda: os.rename(base + ".jpg", new + ".jpg"), 20, 0.1)
     except FileNotFoundError:
         pass
     except OSError:
-        os.rename(new + "_raw.csv", base + "_raw.csv")
+        _retry(lambda: os.rename(new + "_raw.csv", base + "_raw.csv"), 20, 0.1)
         raise
 
 

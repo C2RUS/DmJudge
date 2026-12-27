@@ -89,6 +89,8 @@ def capture_process_main(q, stop_evt, cfg, cmd_q=None, nid_base=0):
     """nid_base: 노트 번호 시작값. 캡처를 다시 켤 때마다 겹치지 않게 본체가 올려 준다
     (예전엔 늘 1부터라, 앞에서 이미 FAST/SLOW 글자를 띄운 번호와 겹쳐 글자가 안 떴음)"""
     keep_log = _crash_log()
+    from .power import follow_parent
+    follow_parent()
     try:
         from . import tracker
         import itertools
@@ -432,9 +434,21 @@ class FrameDump:
         threading.Thread(target=w, daemon=True).start()
 
 
+def open_cam(monitor=0):
+    """화면 캡처 열기. 0 = 주 모니터: 그래픽카드가 둘이거나 첫 번째 출력이 주 모니터가 아닌 PC에서도 주 모니터를 찾아 연다"""
+    import dxcam
+    m = int(monitor or 0)
+    if m == 0:
+        for d in range(4):
+            try:
+                return dxcam.create(device_idx=d, output_idx=None, output_color="BGR")
+            except (IndexError, RuntimeError):      # 이 그래픽카드에는 주 모니터가 없음 / 그래픽카드가 더 없음
+                continue
+    return dxcam.create(output_idx=m, output_color="BGR")
+
+
 def _run(q, stop_evt, cfg, cmd_q=None):
     import cv2
-    import dxcam
     cv2.setNumThreads(1)       # 그림이 작아 나눠 해도 빨라지지 않고, 스레드를 깨우고 기다리는 데 CPU만 더 씀
     fix_dxcam()
     from queue import Empty
@@ -442,7 +456,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     from .tracker import FastSlowText, FastSlowFinder, JudgeLineWatch, LaneFinder
 
     region, geom = _region_and_geom(cfg)
-    cam = dxcam.create(output_idx=int(cfg.get("monitor", 0)), output_color="BGR")
+    cam = open_cam(cfg.get("monitor", 0))
     if cam is None:
         q.put(("error", "화면 캡처 장치를 만들 수 없어요 (모니터 번호 확인)"))
         return
@@ -477,7 +491,12 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     proc = []
     import sys
     sys.setswitchinterval(0.0005)            # 분석 중에도 캡처 스레드가 바로 깨어나게
-    grabber = Grabber(lambda: cam.grab(region=region))
+
+    def grab_new():
+        """새로 그려진 기어 화면만. 마우스만 움직여도 윈도우가 '바뀜'이라며 옛 그림을 다시 주는데, 거기에 지금 시각을 붙이면 노트가 늦게 온 것처럼 보임"""
+        f = cam.grab(region=region)
+        return None if getattr(getattr(cam, "_duplicator", None), "accumulated_frames", 1) == 0 else f
+    grabber = Grabber(grab_new)
     grabber.full_fn = lambda: cam.grab()
     dup_ = getattr(cam, "_duplicator", None)
     if getattr(dup_, "performance_frequency", 0) and hasattr(dup_, "latest_frame_ticks"):      # dxcam 0.3부터
@@ -588,6 +607,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                         if not use_mid(time.perf_counter() * 1000.0, late=True):
                             drop_pics(True)
                             no_result(time.perf_counter() * 1000.0)
+                            rs["btn"] = None              # 앞 곡 화면에서 읽은 버튼 글자를 새 곡 결과에 쓰지 않음
                         q.put(("songstart", cmd[1] if len(cmd) > 1 else 0.0, "keys"))
                         det["sent"], det["new"] = None, True
                         rs["jtry"], rs["jwait"] = 0, False
@@ -658,7 +678,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         else:
             ok = max(rs["wg"], now - rs["w"]) <= 1500.0
         if ok:
-            q.put(("nores", now))
+            q.put(("nores", now, rs["last"]))
 
     def new_song():
         """곡이 끝남: 다음 곡의 버튼을 새로 알아내서 알림"""
@@ -800,7 +820,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     q.put(("rhid", now, "오른쪽"))
                 rs["m100"] = m100
             return
-        if kind == "lresult" and (vals["round"], vals["L"], vals["R"]) == rs["lad"]:
+        if kind == "lresult" and (vals["round"], vals["L"]) == rs["lad"]:       # (상대 점수는 늦게 나오기도 해서 안 견줌)
             return                                # 앞 라운드 점수 줄이 그대로 보임: 이번 라운드 점수가 아직 안 나옴
         # 확정: 표와 가운데 숫자가 서로 맞으면 한 화면으로 충분, 하나만 보이면 두 번 연속 같을 때.
         # 서로 다르면 합이 작은 쪽이 틀린 것 (올라가는 중이거나 다른 창에 앞자리가 잘린 값은 늘 작음)
@@ -808,7 +828,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if (ref is not None and ref == [vals[0], sum(vals[1:11]), vals[11]]) or (
                 vals == rs["prev"] and (ref is None or sum(ref) <= sum(vals))):
             if kind == "lresult":
-                rs["lad"] = (vals["round"], vals["L"], vals["R"])
+                rs["lad"] = (vals["round"], vals["L"])
             done(kind, vals, full, opened, now, cover_now())
         else:
             rs["mids"] = now
@@ -957,9 +977,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
 
 def grab_fullscreen(monitor=0):
     """보정 도구용 전체 화면 1장."""
-    import dxcam
     fix_dxcam()
-    cam = dxcam.create(output_idx=int(monitor), output_color="BGR")
+    cam = open_cam(monitor)
     img = None
     for _ in range(50):
         img = cam.grab()

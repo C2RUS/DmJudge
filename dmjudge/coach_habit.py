@@ -218,11 +218,22 @@ def _rate_test(v):
 
 def songs(hist, mode):
     """습관 값을 재 둔 같은 버튼 곡들"""
-    return [h for h in hist or [] if h.get("mode") == mode and h.get("hb")]
+    return [h for h in hist or [] if h.get("mode") == mode and h.get("hb") and not h.get("skip")]
+
+
+def _one_each(H):
+    """같은 곡을 여러 번 친 것은 마지막 판만: 한 곡을 다섯 번 친 것은 '여러 곡에서 나오는 습관'이 아님.
+    곡 이름은 나중에 읽혀 여기에 없으므로 노트 수와 길이가 거의 같으면 같은 곡으로 본다 (길이를 안 적어 둔 옛 기록은 그대로)"""
+    out = []
+    for h in reversed(H):
+        if h.get("len") and any(g.get("len") and abs(g["len"] - h["len"]) <= 1.0 and abs(g["n"] - h["n"]) <= 0.01 * h["n"] for g in out):
+            continue
+        out.append(h)
+    return out[::-1]
 
 
 def _gather(hist, mode):
-    H = songs(hist, mode)
+    H = _one_each(songs(hist, mode))
     V = {"ms": defaultdict(list), "sd": defaultdict(list), "rt": defaultdict(list)}
     for h in H:
         for k, v in (h.get("ms") or {}).items():             # [차이, 오차, 개수]
@@ -391,10 +402,10 @@ def _obj(p):
 
 def lines(hist, mode, cfg=None, full=False):
     """오답노트에 넣을 글. 첫 화면은 5개까지 할 일 하나씩, 자세히는 모두"""
-    H = songs(hist, mode)
+    H = _one_each(songs(hist, mode))                         # find와 같게 센다
     L = [("h", "내 습관 · %s %d곡" % (mode, len(H)))]
     if len(H) < MIN_SONGS:
-        return L + [("p", "%s %d곡만 더 치면 습관을 알려 드려요." % (mode, MIN_SONGS - len(H)))]
+        return L + [("p", "%s 다른 곡을 %d개만 더 치면 습관을 알려 드려요." % (mode, MIN_SONGS - len(H)))]
     F = find(hist, mode, cfg)
     if not F:
         return L + [("p", "여러 곡에서 꾸준히 되풀이되는 버릇은 안 보여요.")]

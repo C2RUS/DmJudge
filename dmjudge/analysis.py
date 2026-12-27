@@ -310,7 +310,13 @@ def summarize(e: np.ndarray, judge_setting: float, win: float, bias: float = 0.0
     }
     if rec:
         # 계산량 제한: 최근 3000개로 추천값 계산 (화면 반응이 끊기지 않게)
-        res.update(recommend(e[-3000:], win, bias))
+        q = e[-3000:]
+        res.update(recommend(q, win, bias))
+        a = np.abs(q + judge_setting + bias)
+        now = float(judge_score(a, win)["rate"])
+        if judge_setting == int(judge_setting) and res["rate_best"] < now:      # 바꾸면 오히려 떨어진다고 나오면 지금 그대로가 추천
+            res.update(best_setting=int(judge_setting), rate_best=now, in_best=float((a <= win).mean()),
+                       margin_early=float(win + (q + judge_setting + bias).min()), margin_late=float(win - (q + judge_setting + bias).max()))
     return res
 
 
