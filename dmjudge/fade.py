@@ -74,6 +74,7 @@ class FadeTracker(PreciseTracker):
         top = int(np.argmax(al >= seen))
         super().__init__(dict(geom, top=max(int(geom["top"]), top)), colors, lanes)
         self.second = FadeSecond(self.g, self._span)
+        self.second.lift = self.lift
         self.second.QUICK = quick
         t0, t1 = int(self.g["top"]), int(self.g["occl_y"])
         gain = np.clip(1.0 / np.maximum(al[t0:t1], seen), 1.0, 1.0 / seen)

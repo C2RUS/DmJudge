@@ -171,6 +171,7 @@ class NoteColors(tk.Frame):
 class Btn(tk.Label):
     """둥근 버튼. tk.Button처럼 만들고 configure로 글·색을 바꿈 (키보드로는 안 눌림: 스페이스는 게임 키)"""
     R = 6
+    last = None                                           # 마지막에 누른 버튼 (말풍선이 나올 자리)
 
     def __init__(self, parent, text="", command=None, **kw):
         self._o = dict(text=text, command=command, bg=pal.BTN, fg=pal.FG, activebackground=None, activeforeground=None,
@@ -212,6 +213,7 @@ class Btn(tk.Label):
 
     def _up(self, e):
         if 0 <= e.x < self.winfo_width() and 0 <= e.y < self.winfo_height():
+            Btn.last = self
             self.invoke()
 
     def invoke(self):
@@ -219,14 +221,91 @@ class Btn(tk.Label):
             return self._o["command"]()
 
 
-def _switch(widget, on, bg):
+class Stepper(tk.Frame):
+    """숫자 칸: [−] 숫자 [+]. 안의 box는 tk.Spinbox 그대로(범위·형식·글쇠)이고, 작은 화살표만 칸 밖으로 밀어 안 보이게 한다"""
+
+    def __init__(self, parent, width, cmd, **kw):
+        super().__init__(parent, bg=pal.FIELD, highlightthickness=1, highlightbackground=pal.LINE)
+        f, zero, line = _font(self, (FONT, 10))
+        w, h = zero * width + 10, line + 10
+        self._job = None
+        for side, text, way in (("left", "\u2212", "buttondown"), ("right", "+", "buttonup")):
+            b = tk.Label(self, text=text, bg=pal.FIELD, fg=pal.DIM, font=(FONT, 11), width=2, bd=0, padx=2, pady=0, cursor="hand2")
+            b.pack(side=side, fill="y")
+            b.bind("<Enter>", lambda e, b=b: b.configure(bg=pal.BTN, fg=pal.FG))
+            b.bind("<Leave>", lambda e, b=b: b.configure(bg=pal.FIELD, fg=pal.DIM))
+            b.bind("<ButtonPress-1>", lambda e, way=way: self._go(way, 400))
+            b.bind("<ButtonRelease-1>", lambda e: self._stop())
+        clip = tk.Frame(self, bg=pal.FIELD, width=w, height=h)
+        clip.pack(side="left")
+        self.box = tk.Spinbox(clip, width=width, command=cmd, font=(FONT, 10), bg=pal.FIELD, fg=pal.FG, buttonbackground=pal.FIELD,
+                              insertbackground=pal.FG, relief="flat", bd=0, buttonuprelief="flat", buttondownrelief="flat",
+                              highlightthickness=0, justify="center", **kw)
+        self.box.place(x=0, y=0, height=h, width=w + 20)       # 화살표 폭만큼 더 넓게 → 글자는 가운데, 화살표는 잘려서 안 보임
+        self.after_idle(self._fit)
+        self.box.bind("<Return>", lambda e: cmd())
+        self.box.bind("<FocusOut>", lambda e: (self.configure(highlightbackground=pal.LINE), cmd()))
+        self.box.bind("<FocusIn>", lambda e: self.configure(highlightbackground=pal.OKC))
+
+    def _fit(self):
+        """화살표가 실제로 차지한 폭을 재서 딱 그만큼만 밀어냄"""
+        try:
+            self.update_idletasks()
+            W = self.box.winfo_width()
+            x = W - 1
+            while x > 0 and self.box.identify(x, 6) != "entry":
+                x -= 1
+            if 4 < W - 1 - x < 40:
+                self.box.place_configure(width=self.box.master.winfo_reqwidth() + W - 1 - x)
+        except tk.TclError:
+            pass
+
+    def _go(self, way, wait):
+        self.box.invoke(way)
+        self._job = self.after(wait, lambda: self._go(way, 70) if mouse_down() else self._stop())     # 뗐다는 신호를 놓쳐도 멈춤
+
+    def _stop(self):
+        if self._job is not None:
+            self.after_cancel(self._job)
+            self._job = None
+
+
+def combo_style(st, root):
+    """고르는 칸: 둥근 네모 + 얇은 꺾쇠 (색 조합마다 그림이 달라 이름도 따로)"""
+    n = "Dm%d" % list(THEMES).index(pal.name)
+
+    def field(line):
+        def make():
+            a, b = _shape(24, 24, 6), _shape(24, 24, 5, 1, 1, 22, 22)
+            return _rgb(pal.CARD) * (1 - a) + (_rgb(line) * (1 - b) + _rgb(pal.FIELD) * b) * a
+        return _cached(root, ("cf", line), make)
+
+    def chevron(col):
+        def make():
+            y, x = np.mgrid[0:10, 0:22] + .5
+            d = np.abs(np.abs(x - 9) + y - 7.5) / 2 ** .5
+            c = (np.clip(1.3 - d, 0, 1) * (np.abs(x - 9) < 5))[..., None]
+            return _rgb(pal.FIELD) * (1 - c) + _rgb(col) * c
+        return _cached(root, ("cv", col), make)
+    try:
+        st.element_create(n + ".field", "image", field(pal.LINE), ("active", field(pal.BTN_ON)), border=7, padding=0, sticky="nswe")
+        st.element_create(n + ".arrow", "image", chevron(pal.DIM), ("active", chevron(pal.FG)), sticky="")
+    except tk.TclError:                                         # 이 색 조합은 이미 만들었음
+        pass
+    st.layout("TCombobox", [(n + ".field", {"sticky": "nswe", "children": [
+        (n + ".arrow", {"side": "right", "sticky": ""}),
+        ("Combobox.padding", {"expand": "1", "sticky": "nswe", "children": [("Combobox.textarea", {"sticky": "nswe"})]})]})])
+
+
+def _switch(widget, on, bg, w=42):
+    """w: 그림 폭 (42 = 오른쪽에 글이 올 틈까지, 34 = 스위치만)"""
     def make():
         a = np.zeros((20, 42, 3)) + _rgb(bg)
         c = _shape(42, 20, 9, 0, 1, 34, 18)
         a = a * (1 - c) + _rgb(pal.OKC if on else pal.KNOB) * c
         c = _shape(42, 20, 6, 19 if on else 3, 4, 12, 12)
-        return a * (1 - c) + _rgb(pal.INK if on else (pal.CARD if pal.light else _mix(pal.FG, pal.DIM, .4))) * c
-    return _cached(widget, ("s", on, bg), make)
+        return (a * (1 - c) + _rgb(pal.INK if on else (pal.CARD if pal.light else _mix(pal.FG, pal.DIM, .4))) * c)[:, :w]
+    return _cached(widget, ("s", on, bg, w), make)
 
 
 def _dot(widget, on, bg):
@@ -322,6 +401,30 @@ def title_bar(top):
             u.SendMessageW(h, 0x86, ctypes.c_void_p(w), None)
     except Exception:
         pass
+
+
+def work_area(x, y):
+    """그 점이 있는 모니터에서 작업 표시줄을 뺀 자리 (왼쪽, 위, 오른쪽, 아래). 어느 모니터에도 없으면 None"""
+    import ctypes
+    from ctypes import wintypes as wt
+
+    class MI(ctypes.Structure):
+        _fields_ = [("n", wt.DWORD), ("mon", wt.RECT), ("work", wt.RECT), ("f", wt.DWORD)]
+    try:
+        u = ctypes.WinDLL("user32")                       # 따로 연 것: 다른 곳에서 정한 인자 형식을 안 건드리게
+        u.MonitorFromPoint.argtypes, u.MonitorFromPoint.restype = [wt.POINT, wt.DWORD], wt.HANDLE
+        u.GetMonitorInfoW.argtypes = [wt.HANDLE, ctypes.POINTER(MI)]
+        m, i = u.MonitorFromPoint(wt.POINT(int(x), int(y)), 0), MI(n=ctypes.sizeof(MI))
+        if m and u.GetMonitorInfoW(m, ctypes.byref(i)):
+            return i.work.left, i.work.top, i.work.right, i.work.bottom
+    except Exception:
+        pass
+    return None
+
+
+def pop_seam(box, x, down):
+    """말풍선 꼬리와 몸통 사이의 테두리 한 줄을 지워 이어진 것처럼"""
+    tk.Frame(box, bg=pal.CARD, width=17, height=1).place(x=x - 9, rely=0 if down else 1, anchor="nw" if down else "sw", bordermode="outside")
 
 
 def window(top):

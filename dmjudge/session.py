@@ -269,6 +269,7 @@ class Session:
         if is_down:
             self._no_key = 0
             self._gkeys.append((t, kid))
+            self._blind_key(t)
         if is_down:
             for m_, d_ in self.key_to_ch.items():
                 ch_ = d_.get(kid)
@@ -484,11 +485,6 @@ class Session:
                 rec["judge_set"], rec["judge"], rec["win"] = rec["judge"], g_[0], g_[1]
         self._add_rec(rec)
         self.trust = self.trust_text(rec, self._n_arr(g, m))
-        try:
-            self.advice = self.song_advice(rec)
-        except Exception:
-            log_error("곡 끝 한 줄 분석")
-            self.advice = None
         self.coach_after_song()
         return rec
 
@@ -513,8 +509,31 @@ class Session:
                "게임을 관리자 권한으로 켰다면 디맥냥이도 관리자 권한으로 켜야 해요.")
     _no_key = 0                  # 마지막 키 입력 뒤에 지나간 확실한 노트 수
 
+    # 노트를 절반 넘게 못 보고 있는가: 화면은 더 안 보고, 누른 키와 잡은 노트의 수만 견줌. 키 50번을 한 묶음으로 네 묶음 잇따라
+    # 잡은 노트가 키의 6~60%면 알림 (0에 가까우면 선곡 화면에서 누른 것). 게임은 FADE IN인데 설정은 '안 씀'이면 처음부터 끝까지
+    # 70%를 못 보면서 아무 말도 없었다(12-27 네 판). 실제 기록: 무너진 6판 모두 알림, 멀쩡한 428판에서 헛알림 0 (도구\\놓침분석\\blind2.py)
+    BLIND = ("노트를 많이 놓치고 있는 것 같아요. 이 판의 숫자는 틀릴 수 있어요. 게임 이펙터 FADE IN을 쓴다면 [설정]의 [게임 이펙터 FADE]에서 골라 주세요. FADE IN 2는 읽지 못해요. "
+             "안 쓴다면 튜토리얼에서 기어 위치와 노트 스킨을 다시 맞춰 주세요.")
+    _bl_key = _bl_arr = _bl_bad = 0
+    _bl_t = 0.0
+
+    def _blind_key(self, t):
+        if self._bl_key == 0:
+            self._bl_t = t
+        self._bl_key += 1
+        if self._bl_key < 50:
+            return
+        n, self._bl_key, self._bl_arr = self._bl_arr, 0, 0
+        if t - self._bl_t < 40000.0 and 3 <= n < 30:
+            self._bl_bad += 1
+        else:
+            self._bl_bad = 0
+
     def no_keys(self):
-        """치는 중인데 키가 하나도 안 들어오면 알릴 글 (한 번만), 아니면 None"""
+        """치는 중인데 키가 하나도 안 들어오거나 노트를 절반 넘게 못 보면 알릴 글 (한 번만), 아니면 None"""
+        if self._bl_bad >= 4:
+            self._bl_bad = -100000               # 다시 제대로 보일 때까지 또 알리지 않음
+            return self.BLIND
         if self._no_key < 60:
             return None
         self._no_key = -100000                   # 키가 다시 들어올 때까지 또 알리지 않음
@@ -657,46 +676,6 @@ class Session:
                 miss.append((ch, len(ts), hit_own))
         return fixes, miss
 
-    def song_advice(self, rec=None):
-        """곡 끝 한 줄 분석 (결과 화면을 읽은 뒤 한 번): 평균·흔들림·FAST/SLOW, 쉬운 구간(노트 밀도 낮음)과
-        어려운 구간 평균을 따로. '싱크(설정) 문제인지 손(연습) 문제인지' 가르는 데 씀. 반환: 글 또는 None"""
-        g = self._last_song_hits()
-        if g is None or len(g[2]) < 100:
-            return None
-        hits = g[2]
-        js = float(self.cfg.get("judge_setting_ms", 0))
-        cb = float(self.cfg.get("calib_ms", 0.0))
-        fs = self.fs_range()
-        t = np.array([h[0] for h in hits], float)
-        j = np.array([h[3] for h in hits], float) + js + cb          # 게임 기준 오차 (+ = 늦게)
-        ok = np.abs(j) < 150
-        t, j = t[ok], j[ok]
-        if len(j) < 100:
-            return None
-        med = float(np.median(j))
-        sd = float(1.4826 * np.median(np.abs(j - med)))
-        nf, ns = int((j < -fs).sum()), int((j > fs).sum())
-        # 노트 밀도: 앞뒤 0.5초 안의 노트 수. 아래 1/3 = 쉬운 구간, 위 1/3 = 어려운 구간
-        dens = np.searchsorted(t, t + 500.0) - np.searchsorted(t, t - 500.0)
-        lo_c, hi_c = np.percentile(dens, 33), np.percentile(dens, 67)
-        easy, hard = j[dens <= lo_c], j[dens >= hi_c]
-        parts = ["이번 곡(지금 설정 기준, + = 빨리): 평균 %s ms · 흔들림 ±%.1f · FAST %d / SLOW %d" % (signed(med), sd, nf, ns)]
-        tips = []
-        if len(easy) >= 30 and len(hard) >= 30:
-            me, mh = float(np.median(easy)), float(np.median(hard))
-            parts.append("쉬운 구간 %s / 어려운 구간 %s" % (signed(me), signed(mh)))
-            se = 1.25 * sd * float(np.hypot(len(easy) ** -0.5, len(hard) ** -0.5))      # 두 중앙값 차이가 우연히 흔들리는 폭
-            if abs(mh - me) >= max(4.0, 2.5 * se):
-                tips.append("어려운 구간에서는 쉬운 구간보다 %.0f ms %s 쳐요. 판정 타이밍은 쉬운 구간 값을 기준으로 맞추세요" % (
-                    abs(mh - me), "늦게" if mh > me else "빠르게"))
-        if abs(med) <= 3.0 and not tips and self.zero_known():
-            if sd > fs * 0.5:
-                tips.append("평균은 맞아요. 흔들림이 커서 설정을 바꾸기보다 연습이 효과적이에요")
-            elif max(nf, ns) >= 10 and max(nf, ns) >= 2.5 * max(1, min(nf, ns)):
-                tips.append("평균은 맞는데 %s가 %s보다 훨씬 많아요: %s 치는 노트가 가끔 크게 튀어요" % (
-                    ("SLOW", "FAST", "늦게") if ns > nf else ("FAST", "SLOW", "빨리")))
-        return "  ·  ".join(parts) + (("\n→ " + " / ".join(tips)) if tips else "")
-
     def mode_hint(self):
         """곡 끝 모드 확인: 고른 모드에 없는 키가 꾸준히 눌렸으면 그 키들을 다 가진 가장 작은 모드를 알려 줌.
         (자동 판별은 없앴으므로 바꾸는 건 사용자가 모드 버튼으로) 반환: 글 또는 None"""
@@ -756,7 +735,7 @@ class Session:
         if abs(d) > far:
             if abs(d) > 4.0:
                 return ("판정 타이밍 확인: 이번 곡만 보면 영점이 %+.1f ms로, 지금까지(%+.1f)와 %.0f ms 달라요. 게임의 판정 "
-                        "타이밍을 바꾸셨다면 분석기 [판정·영점] 탭의 판정 타이밍(지금 %d)도 같은 값으로 바꿔 주세요. 수직동기나 프레임 제한을 바꾸셨다면 영점을 다시 맞춰 주세요"
+                        "타이밍을 바꾸셨다면 분석기 [판정·영점] 탭의 판정 타이밍(지금 %d)도 같은 값으로 바꿔 주세요. 초당 프레임 제한(V Sync 포함)을 바꾸셨다면 영점을 다시 맞춰 주세요"
                         % (z1["best"], zp["best"], abs(d), int(rec.get("js", 0))))
         return None
 
@@ -1584,7 +1563,7 @@ class Session:
             return "영점 조절 중 · %d판째 · 아직 계산할 노트가 모자라요" % n
         if st.get("at_end"):
             return ("영점 조절 중 · %d판째 · 맞는 값이 %+.0f ms보다 더 %s에 있을 수 있어요\n"
-                    "게임의 판정 종류(노멀·하드)와 판정 타이밍을 디맥냥이에도 똑같이 넣었는지 확인해 주세요. 맞는데도 그러면 게임의 수직동기를 끄고 다시 해 보세요") % (
+                    "게임의 판정 종류(노멀·하드)와 판정 타이밍을 디맥냥이에도 똑같이 넣었는지 확인해 주세요. 맞는데도 그러면 게임의 초당 프레임 제한을 V Sync에서 Unlimit로 바꾸고 다시 해 보세요") % (
                         n, st["best"], "위" if st["best"] > 0 else "아래")
         head = "영점 조절 중 · %d판째 · 추천 %+.1f ms (맞는 범위 ±%.1f)" % (n, st["best"], st["half"])
         if st.get("amb"):
@@ -2147,6 +2126,7 @@ class Session:
             return
         if conf >= 1.0:
             self._no_key += 1
+            self._bl_arr += 1
         if conf <= 0.0:
             # 3프레임 이상 일정하게 움직인 적 없는 것 = 노트가 아님 (FAST/SLOW 글자 등).
             # 짝짓기에 넣으면 진짜 노트의 입력을 가로채므로 버린다.

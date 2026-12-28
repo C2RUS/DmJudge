@@ -62,13 +62,13 @@ DEFAULTS = {
     "ear_keep": None,            # 귀판정 유지: 출력 = 판정 + 이 값으로 묶어 둠 (None: 안 묶음)
     "window_ms": 41.67,          # MAX 100% 범위 (±) = 2.5/60초 (사용자 결과 화면으로 확인)
     "fs_ms": 41.67,              # FAST/SLOW 범위 (±ms). 이 밖이면 FAST/SLOW로 세고 인디케이터가 반짝임
+    "cat_notes": False,          # 고양이 노트 스킨이면 켜기 (레인 노트의 기준 자리가 그림 한가운데가 아니라 발 쪽)
     "dark_notes": False,         # 어두운/반투명 노트 스킨이면 켜기 (밝기 기준을 낮춤)
     "fade_in": 0,                # 게임 이펙터: 0 안 씀 / 1 FADE IN (켰을 때만 fade.py로 추적)
     "auto_center": False,        # 자동 중점: 인디케이터 가운데를 내가 치는 자리로 옮김 (autocenter.py)
     "update_check": True,        # 새 버전이 나왔는지 깃허브에서 확인 (켤 때와 6시간마다, 치는 중에는 안 함)
     "update_skip": "",           # 되돌린 버전: 다시 권하지 않음
     "wide_rgb": None,            # 게임에서 바꾼 사이드·트리거 색 {"S": [r, g, b], "T": [r, g, b]} (없으면 게임 기본 색)
-    "precise": True,             # 정교한 캡처: 노트를 한 번 더 추적해 놓침과 가짜 노트를 줄임 (분석이 조금 무거워짐, precise.py)
     "calib_ms": 0.0,             # 영점 보정값 ([게임 결과로 보정]에서 설정)
     "calib_split": {},           # 버튼별 영점 따로 쓰기 {"4B": True, ...}: 켠 버튼은 calib_btn 값, 나머지는 calib_common
     "calib_btn": {},             # 버튼별 영점 값 {"4B": 6.5, ...}
@@ -82,7 +82,7 @@ DEFAULTS = {
     "record_dir": "",            # 비우면 프로그램 폴더의 '기록' 폴더
     "measure": "eye",            # eye(눈판정) / ear(귀판정)
     "focus_only": True,          # 게임 창(DJMAX RESPECT V) 또는 분석기 창이 맨 앞일 때만 키 기록
-    "ui": {"alpha": 0.92, "geometry": "", "theme": "다크 골드", "note_colors": {}},     # topmost 기본: 일반판 켜짐 / OBS판 꺼짐 (ui.py)
+    "ui": {"alpha": 0.92, "geometry": "", "theme": "다크 골드", "lang": "ko", "note_colors": {}},     # topmost 기본: 일반판 켜짐 / OBS판 꺼짐 (ui.py)
     "indicator": {               # 기어 위 EARLY/LATE 인디케이터
         "enabled": True,
         "y_frac": 0.45,          # 판정선에서 위로 플레이 영역 높이의 몇 % 지점

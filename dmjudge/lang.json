@@ -1,0 +1,6812 @@
+{
+"다크 골드": [
+"Dark Gold",
+"ダークゴールド",
+"暗金",
+"暗金"
+],
+"라이트": [
+"Light",
+"ライト",
+"浅色",
+"淺色"
+],
+"핑크": [
+"Pink",
+"ピンク",
+"粉色",
+"粉色"
+],
+"민트": [
+"Mint",
+"ミント",
+"薄荷",
+"薄荷"
+],
+"다크 블루": [
+"Dark Blue",
+"ダークブルー",
+"深蓝",
+"深藍"
+],
+"네이비": [
+"Navy",
+"ネイビー",
+"藏青",
+"藏青"
+],
+"다크 핑크": [
+"Dark Pink",
+"ダークピンク",
+"深粉",
+"深粉"
+],
+"퍼플": [
+"Purple",
+"パープル",
+"紫色",
+"紫色"
+],
+"블랙 그린": [
+"Black Green",
+"ブラックグリーン",
+"黑绿",
+"黑綠"
+],
+"사이드 트랙": [
+"Side track",
+"サイドトラック",
+"侧轨",
+"側軌"
+],
+"트리거": [
+"Trigger",
+"トリガー",
+"扳机",
+"扳機"
+],
+"노트 1": [
+"Note 1",
+"ノーツ1",
+"音符 1",
+"音符 1"
+],
+"노트 2 (파란 노트)": [
+"Note 2 (blue)",
+"ノーツ2 (青)",
+"音符 2 (蓝)",
+"音符 2 (藍)"
+],
+"RGB로 고르기": [
+"Pick RGB",
+"RGBで選ぶ",
+"用 RGB 选择",
+"用 RGB 選擇"
+],
+" 색": [
+" color",
+"の色",
+"颜色",
+"顏色"
+],
+"곡이 끝나고 결과 화면을 읽으면 여기에 패턴 분류가 나와요": [
+"Pattern breakdown appears here after a song ends and the result screen is read",
+"曲が終わりリザルト画面を読むと、ここにパターン分類が出ます",
+"歌曲结束并读取结算画面后，这里会显示键型分类",
+"歌曲結束並讀取結算畫面後，這裡會顯示鍵型分類"
+],
+"오차 분포": [
+"Error distribution",
+"誤差の分布",
+"误差分布",
+"誤差分佈"
+],
+"곡 흐름 (빠름/느림 쏠림)": [
+"Song flow (early/late drift)",
+"曲の流れ (早い/遅いの偏り)",
+"歌曲走势 (偏快/偏慢)",
+"歌曲走勢 (偏快/偏慢)"
+],
+"밀도 (초당 노트)": [
+"Density (notes per second)",
+"密度 (秒間ノーツ数)",
+"密度 (每秒音符数)",
+"密度 (每秒音符數)"
+],
+"판정 단계 (FAST/SLOW 기준)": [
+"Judgement steps (FAST/SLOW based)",
+"判定段階 (FAST/SLOW基準)",
+"判定等级 (以 FAST/SLOW 为准)",
+"判定等級 (以 FAST/SLOW 為準)"
+],
+"곡 흐름 + 밀도 (2개 같이 보기, 표 숨김)": [
+"Song flow + density (2, no table)",
+"曲の流れ + 密度 (2つ表示、表なし)",
+"歌曲走势 + 密度 (同时看 2 个，隐藏表格)",
+"歌曲走勢 + 密度 (同時看 2 個，隱藏表格)"
+],
+"오차 분포 + 판정 단계 (2개 같이 보기, 표 숨김)": [
+"Error distribution + judgement steps (2, no table)",
+"誤差の分布 + 判定段階 (2つ表示、表なし)",
+"误差分布 + 判定等级 (同时看 2 个，隐藏表格)",
+"誤差分佈 + 判定等級 (同時看 2 個，隱藏表格)"
+],
+"곡 흐름 + 패턴 분류 + 밀도 (3개 같이 보기, 표 숨김)": [
+"Song flow + patterns + density (3, no table)",
+"曲の流れ + パターン分類 + 密度 (3つ表示、表なし)",
+"歌曲走势 + 键型分类 + 密度 (同时看 3 个，隐藏表格)",
+"歌曲走勢 + 鍵型分類 + 密度 (同時看 3 個，隱藏表格)"
+],
+"켜 두면 판정 타이밍을 바꿀 때 출력 타이밍도 같은 만큼 움직여서, 귀로 맞춘 박자가 그대로예요.\n\n귀판정 추천값이 나와 있을 때 켜면 그 값을 넣고 묶어 둬요.\n\n디맥냥이의 칸만 바뀌니, 게임에서도 두 숫자를 다 바꿔 주세요.": [
+"While this is on, changing the judgement time moves the note output time by the same amount, so the beat you matched by ear stays put.\n\nIf an ear-based recommendation is showing when you turn it on, that value is entered and locked in.\n\nOnly DmJudge's boxes change, so change both numbers in the game too.",
+"オンにすると、判定タイミングを変えたときノーツ出力タイミングも同じだけ動くので、耳で合わせた拍がそのまま保たれます。\n\n音合わせのおすすめ値が出ているときにオンにすると、その値を入れて固定します。\n\n変わるのはDmJudgeの欄だけなので、ゲームでも両方の数字を変えてください。",
+"开启后，修改判定时机时音符显示时机也会移动同样的量，用耳朵对好的节拍保持不变。\n\n如果开启时已有音押推荐值，会填入该值并锁定。\n\n只有 DmJudge 的数值会变，游戏里的两个数字也请一起修改。",
+"開啟後，變更判定時機時音符顯示時機也會移動同樣的量，用耳朵對好的節拍保持不變。\n\n如果開啟時已有音押推薦值，會填入該值並鎖定。\n\n只有 DmJudge 的數值會變，遊戲裡的兩個數字也請一起變更。"
+],
+"게임에서 색을 바꿨다면 [게임에서 읽기]를 누르고, 게임 설정에서 사이드 노트·L & R 노트 색을 고르는 화면을 띄워 주세요. 색 칸을 눌러 직접 골라도 돼요.": [
+"If you changed colors in the game, press [Read from game] and open the game's settings screen where side note and L & R note colors are chosen. You can also click a color box and pick it yourself.",
+"ゲームで色を変えた場合は[ゲームから読む]を押し、ゲーム設定でサイドノーツ・L & Rノーツの色を選ぶ画面を出してください。色の欄を押して自分で選ぶこともできます。",
+"如果在游戏里改过颜色，请按 [从游戏读取]，并打开游戏设置中选择侧键音符和 L & R 音符颜色的画面。也可以点击色块自己选择。",
+"如果在遊戲裡改過顏色，請按 [從遊戲讀取]，並開啟遊戲設定中選擇側鍵音符和 L & R 音符顏色的畫面。也可以點擊色塊自己選擇。"
+],
+"움직이는 건 디맥냥이 화면뿐이에요. 게임 판정, 정확도, 저장되는 기록은 게임 기준 그대로예요.": [
+"Only DmJudge's display moves. Game judgements, accuracy and saved records stay on the game's own basis.",
+"動くのはDmJudgeの表示だけです。ゲームの判定、正確度、保存される記録はゲーム基準のままです。",
+"移动的只是 DmJudge 的显示。游戏判定、准确率和保存的记录仍以游戏为准。",
+"移動的只是 DmJudge 的顯示。遊戲判定、準確率和儲存的記錄仍以遊戲為準。"
+],
+"# 영점은 게임 설정과 관계없는 디맥냥이 전용 값이에요. 게임에 넣지 마세요.\n\n영점 = 디제이맥스와 이 분석기 사이의 오차를 맞추는 값이에요. 게임에는 없는 값이고, 게임의 [판정 타이밍] 설정과는 달라요 (판정 타이밍은 게임 설정 화면 값을 그대로 넣어요).\n\n[영점 조절하기]를 누르고 치면, 곡이 끝나 결과 화면이 나올 때마다 추천이 갱신돼요. 맞는 범위가 ±2 ms 안으로 좁아지면 끝이에요. 영점은 [보정 적용]을 눌러야만 바뀌어요.\n\n한 노트로 방향 보기 (디맥냥이를 게임에 맞춰요)\n· 게임 100%(PERFECT)인데 디맥냥이 +43 ms(FAST) → 디맥냥이가 빠르게 재는 것 → 영점 올리기(+)\n· 게임 100%인데 디맥냥이 −43 ms(SLOW) → 느리게 재는 것 → 영점 내리기(−)\n· 게임 FAST인데 디맥냥이 0 근처 → 내리기(−),  게임 SLOW인데 0 근처 → 올리기(+)\n\n주의: 비교 기준은 게임의 100% 범위(노멀 ±41.67 / 하드 ±20.83)예요. 인디케이터의 FAST/SLOW는 내가 정한 FAST/SLOW 범위 기준이라, 그 범위가 더 좁으면 게임 100%여도 FAST로 뜨는 게 정상이에요. 얼마나 바꿀지는 한 노트로는 몰라요 (위 예라면 적어도 +1.3 ms). 정확한 값은 [영점 조절하기]로.\n\n빨리 맞추려면: 게임 FAST/SLOW 표시를 켜고 MX 10 이하 곡을 두 판 치세요. 한 판은 일부러 빠르게(FAST와 90%가 많이), 한 판은 일부러 늦게(SLOW와 90%가 많이) 치면 돼요. 판정 종류와 판정 타이밍은 게임과 디맥냥이에 똑같이 넣어야 해요. 맞추는 동안 친 판은 판정 타이밍 추천에 안 넣어요.\n\n모니터·주사율·해상도·창 모드를 바꾸면 다시 맞춰 주세요. 배속이나 버튼, 키보드를 바꾼 것은 괜찮아요.": [
+"# The sync offset is for DmJudge only. It has nothing to do with the game's settings, so don't enter this number in the game.\n\nThe sync offset lines up DJMAX and this analyzer. It does not exist in the game, and it is not the game's [Judgement Time] setting (for that, copy the number from the game's settings screen as is).\n\nPress [Sync with game] and play. The recommendation updates every time a song ends and the result screen appears. You are done once the matching range narrows to within ±2 ms. The offset only changes when you press [Apply offset].\n\nReading the direction from one note (you are matching DmJudge to the game)\n· Game says 100% (PERFECT) but DmJudge shows +43 ms (FAST) → DmJudge measures early → raise the offset (+)\n· Game says 100% but DmJudge shows −43 ms (SLOW) → it measures late → lower the offset (−)\n· Game says FAST but DmJudge is near 0 → lower (−); game says SLOW but it is near 0 → raise (+)\n\nNote: compare against the game's 100% range (Normal ±41.67 / Hard ±20.83). The indicator's FAST/SLOW uses the FAST/SLOW range you chose, so if that is narrower, seeing FAST on a game 100% is normal. One note cannot tell you how much to change (in the example above, at least +1.3 ms). Use [Sync with game] for the exact value.\n\nTo finish quickly: turn on the game's FAST/SLOW display and play two songs at MX 10 or below. Play one early on purpose (lots of FAST and 90%) and one late on purpose (lots of SLOW and 90%). Judgement type and judgement time must be the same in the game and in DmJudge. Songs played while syncing are not used for the judgement time recommendation.\n\nSync again if you change monitor, refresh rate, resolution or window mode. Changing note speed, buttons or keyboard is fine.",
+"# ズレ補正はDmJudge専用の値です。ゲームの設定とは関係ないので、この数字をゲームに入れないでください。\n\nズレ補正は、DJMAXとこの分析ツールのずれを合わせる値です。ゲームにはない値で、ゲームの[判定タイミング]設定とは別物です (判定タイミングはゲーム設定画面の値をそのまま入れます)。\n\n[ゲームと合わせる]を押してプレイすると、曲が終わりリザルト画面が出るたびにおすすめが更新されます。合う範囲が±2 ms以内に狭まれば完了です。ズレ補正は[補正を適用]を押したときだけ変わります。\n\n1ノーツで方向を見る (DmJudgeをゲームに合わせます)\n· ゲーム100%(PERFECT)なのにDmJudgeが+43 ms(FAST) → DmJudgeが早く測っている → ズレ補正を上げる(+)\n· ゲーム100%なのにDmJudgeが−43 ms(SLOW) → 遅く測っている → ズレ補正を下げる(−)\n· ゲームFASTなのにDmJudgeが0付近 → 下げる(−)、ゲームSLOWなのに0付近 → 上げる(+)\n\n注意: 比べる基準はゲームの100%範囲(ノーマル±41.67 / ハード±20.83)です。インジケーターのFAST/SLOWは自分で決めたFAST/SLOW範囲が基準なので、それが狭ければゲーム100%でもFASTと出るのは正常です。どれだけ変えるかは1ノーツでは分かりません (上の例なら少なくとも+1.3 ms)。正確な値は[ゲームと合わせる]で。\n\n早く合わせるには: ゲームのFAST/SLOW表示をオンにして、MX 10以下の曲を2回プレイします。1回はわざと早く(FASTと90%が多め)、1回はわざと遅く(SLOWと90%が多め)叩いてください。判定の種類と判定タイミングはゲームとDmJudgeで同じにします。合わせている間のプレイは判定タイミングのおすすめには使いません。\n\nモニター・リフレッシュレート・解像度・ウィンドウモードを変えたら合わせ直してください。ノーツ速度やボタン、キーボードの変更なら大丈夫です。",
+"# 同步值是 DmJudge 专用的数值，与游戏设置无关，请不要把这个数字填进游戏。\n\n同步值是用来对齐 DJMAX 与本分析器之间误差的数值。游戏里没有这个值，也不同于游戏的 [判定时机] 设置 (判定时机请照抄游戏设置画面的数字)。\n\n按 [与游戏同步] 后开始打歌，每次歌曲结束并出现结算画面时推荐值都会更新。匹配范围缩小到 ±2 ms 以内就完成了。只有按下 [应用补正] 时同步值才会改变。\n\n用一个音符判断方向 (让 DmJudge 对齐游戏)\n· 游戏 100%(PERFECT) 但 DmJudge 显示 +43 ms(FAST) → DmJudge 测得偏快 → 调高同步值(+)\n· 游戏 100% 但 DmJudge 显示 −43 ms(SLOW) → 测得偏慢 → 调低同步值(−)\n· 游戏 FAST 但 DmJudge 接近 0 → 调低(−)；游戏 SLOW 但接近 0 → 调高(+)\n\n注意: 比较基准是游戏的 100% 范围 (普通 ±41.67 / 困难 ±20.83)。指示器的 FAST/SLOW 以你设定的 FAST/SLOW 范围为准，如果更窄，游戏 100% 时显示 FAST 也是正常的。一个音符无法判断要改多少 (上例至少 +1.3 ms)。准确数值请用 [与游戏同步]。\n\n想快速完成: 打开游戏的 FAST/SLOW 显示，打两局 MX 10 以下的歌曲。一局故意打快 (多出 FAST 和 90%)，一局故意打慢 (多出 SLOW 和 90%)。判定类型和判定时机在游戏与 DmJudge 中必须一致。校准期间打的歌曲不计入判定时机推荐。\n\n更换显示器、刷新率、分辨率或窗口模式后请重新校准。更改流速、按键数或键盘则不需要。",
+"# 同步值是 DmJudge 專用的數值，與遊戲設定無關，請不要把這個數字填進遊戲。\n\n同步值是用來對齊 DJMAX 與本分析器之間誤差的數值。遊戲裡沒有這個值，也不同於遊戲的 [判定時機] 設定 (判定時機請照抄遊戲設定畫面的數字)。\n\n按 [與遊戲同步] 後開始打歌，每次歌曲結束並出現結算畫面時推薦值都會更新。符合範圍縮小到 ±2 ms 以內就完成了。只有按下 [套用補正] 時同步值才會改變。\n\n用一個音符判斷方向 (讓 DmJudge 對齊遊戲)\n· 遊戲 100%(PERFECT) 但 DmJudge 顯示 +43 ms(FAST) → DmJudge 測得偏快 → 調高同步值(+)\n· 遊戲 100% 但 DmJudge 顯示 −43 ms(SLOW) → 測得偏慢 → 調低同步值(−)\n· 遊戲 FAST 但 DmJudge 接近 0 → 調低(−)；遊戲 SLOW 但接近 0 → 調高(+)\n\n注意: 比較基準是遊戲的 100% 範圍 (普通 ±41.67 / 困難 ±20.83)。指示器的 FAST/SLOW 以你設定的 FAST/SLOW 範圍為準，如果更窄，遊戲 100% 時顯示 FAST 也是正常的。一個音符無法判斷要改多少 (上例至少 +1.3 ms)。準確數值請用 [與遊戲同步]。\n\n想快速完成: 開啟遊戲的 FAST/SLOW 顯示，打兩局 MX 10 以下的歌曲。一局故意打快 (多出 FAST 和 90%)，一局故意打慢 (多出 SLOW 和 90%)。判定類型和判定時機在遊戲與 DmJudge 中必須一致。校正期間打的歌曲不計入判定時機推薦。\n\n更換螢幕、更新率、解析度或視窗模式後請重新校正。變更流速、按鍵數或鍵盤則不需要。"
+],
+"MX 10 이하 곡으로 한 판은 빠르게, 한 판은 늦게\n\n1. 게임의 FAST/SLOW 표시를 켜고, 판정 종류와 판정 타이밍이 디맥냥이와 같은지 봐 주세요.\n\n2. [영점 조절하기]를 누르고 한 판은 일부러 빠르게(FAST와 90%가 많이), 한 판은 일부러 늦게(SLOW와 90%가 많이) 쳐요. 점수는 신경 쓰지 마세요.\n\n3. 추천이 나오면 [보정 적용]을 눌러요.\n\n# 영점은 게임 설정과 관계없는 디맥냥이 전용 값이에요. 게임에 넣지 마세요.": [
+"Songs at MX 10 or below: one early, one late\n\n1. Turn on the game's FAST/SLOW display and check that judgement type and judgement time match DmJudge.\n\n2. Press [Sync with game], then play one song early on purpose (lots of FAST and 90%) and one late on purpose (lots of SLOW and 90%). Don't worry about the score.\n\n3. When a recommendation appears, press [Apply offset].\n\n# The sync offset is for DmJudge only. It has nothing to do with the game's settings, so don't enter this number in the game.",
+"MX 10以下の曲で、1回は早く、1回は遅く\n\n1. ゲームのFAST/SLOW表示をオンにして、判定の種類と判定タイミングがDmJudgeと同じか確認してください。\n\n2. [ゲームと合わせる]を押し、1回はわざと早く(FASTと90%が多め)、1回はわざと遅く(SLOWと90%が多め)叩きます。スコアは気にしないでください。\n\n3. おすすめが出たら[補正を適用]を押します。\n\n# ズレ補正はDmJudge専用の値です。ゲームの設定とは関係ないので、この数字をゲームに入れないでください。",
+"用 MX 10 以下的歌曲，一局打快，一局打慢\n\n1. 打开游戏的 FAST/SLOW 显示，确认判定类型和判定时机与 DmJudge 一致。\n\n2. 按 [与游戏同步]，一局故意打快 (多出 FAST 和 90%)，一局故意打慢 (多出 SLOW 和 90%)。不用在意分数。\n\n3. 出现推荐后按 [应用补正]。\n\n# 同步值是 DmJudge 专用的数值，与游戏设置无关，请不要把这个数字填进游戏。",
+"用 MX 10 以下的歌曲，一局打快，一局打慢\n\n1. 開啟遊戲的 FAST/SLOW 顯示，確認判定類型和判定時機與 DmJudge 一致。\n\n2. 按 [與遊戲同步]，一局故意打快 (多出 FAST 和 90%)，一局故意打慢 (多出 SLOW 和 90%)。不用在意分數。\n\n3. 出現推薦後按 [套用補正]。\n\n# 同步值是 DmJudge 專用的數值，與遊戲設定無關，請不要把這個數字填進遊戲。"
+],
+"친 곡 목록": [
+"Played songs",
+"プレイした曲",
+"已打歌曲",
+"已打歌曲"
+],
+"표기 안 함": [
+"Don't show",
+"表示しない",
+"不显示",
+"不顯示"
+],
+"모든 노트 (FAST/SLOW 범위 밖 색 표시)": [
+"All notes (color outside FAST/SLOW range)",
+"すべてのノーツ (FAST/SLOW範囲外を色表示)",
+"所有音符 (FAST/SLOW 范围外变色)",
+"所有音符 (FAST/SLOW 範圍外變色)"
+],
+"모든 노트 (더 엄격한 판정 기준 색 표시)": [
+"All notes (color by stricter judgement)",
+"すべてのノーツ (より厳しい判定基準で色表示)",
+"所有音符 (按更严格的判定标准变色)",
+"所有音符 (按更嚴格的判定標準變色)"
+],
+"FAST/SLOW 범위를 벗어났을 때만": [
+"Only outside the FAST/SLOW range",
+"FAST/SLOW範囲を外れたときだけ",
+"仅超出 FAST/SLOW 范围时",
+"僅超出 FAST/SLOW 範圍時"
+],
+"100% 범위를 벗어났을 때만": [
+"Only outside the 100% range",
+"100%範囲を外れたときだけ",
+"仅超出 100% 范围时",
+"僅超出 100% 範圍時"
+],
+"켜짐 · 출력 = 판정 %+d. 판정 타이밍을 바꾸면 출력 타이밍도 같이 바뀌어요. 게임에서도 두 숫자를 다 바꿔 주세요.": [
+"On · note output = judgement %s. Changing the judgement time also changes the note output time. Change both numbers in the game too.",
+"オン · ノーツ出力 = 判定 %s。判定タイミングを変えるとノーツ出力タイミングも変わります。ゲームでも両方の数字を変えてください。",
+"已开启 · 音符显示 = 判定 %s。修改判定时机时音符显示时机也会一起改变。游戏里的两个数字也请一起修改。",
+"已開啟 · 音符顯示 = 判定 %s。變更判定時機時音符顯示時機也會一起改變。遊戲裡的兩個數字也請一起變更。"
+],
+"귀판정 추천값 %+d(판정 %+d)을 넣고 묶어 둬요. 나중에 판정 타이밍을 바꿔도 귀로 맞춘 박자가 그대로예요.": [
+"Enters the ear-based value %s (judgement %s) and locks it. Even if you change the judgement time later, the beat you matched by ear stays put.",
+"音合わせのおすすめ値 %s(判定 %s)を入れて固定します。後で判定タイミングを変えても、耳で合わせた拍はそのままです。",
+"填入音押推荐值 %s (判定 %s) 并锁定。以后修改判定时机，用耳朵对好的节拍也保持不变。",
+"填入音押推薦值 %s (判定 %s) 並鎖定。以後變更判定時機，用耳朵對好的節拍也保持不變。"
+],
+"누르면 판정 타이밍을 바꿀 때 출력 타이밍도 같은 만큼 움직여요. 귀로 맞춘 박자가 그대로예요.": [
+"When pressed, changing the judgement time moves the note output time by the same amount. The beat you matched by ear stays put.",
+"押すと、判定タイミングを変えたときノーツ出力タイミングも同じだけ動きます。耳で合わせた拍はそのままです。",
+"按下后，修改判定时机时音符显示时机也会移动同样的量。用耳朵对好的节拍保持不变。",
+"按下後，變更判定時機時音符顯示時機也會移動同樣的量。用耳朵對好的節拍保持不變。"
+],
+"화면·키": [
+"Screen & keys",
+"画面·キー",
+"画面·按键",
+"畫面·按鍵"
+],
+"인디케이터": [
+"Indicator",
+"インジケーター",
+"指示器",
+"指示器"
+],
+"창·기록": [
+"Window",
+"ウィンドウ·記録",
+"窗口·记录",
+"視窗·記錄"
+],
+"색": [
+"Colors",
+"色",
+"颜色",
+"顏色"
+],
+"사용자 설정": [
+"Custom",
+"ユーザー設定",
+"自定义",
+"自訂"
+],
+"흰색·회색에 가까운 %s 색은 일반 노트와 구별할 수 없어요. 게임에서 다른 색으로 바꿔 주세요.": [
+"A %s color close to white or gray can't be told apart from normal notes. Please choose another color in the game.",
+"白や灰色に近い%sの色は、普通のノーツと区別できません。ゲームで別の色に変えてください。",
+"接近白色或灰色的%s颜色无法与普通音符区分。请在游戏里换成其他颜色。",
+"接近白色或灰色的%s顏色無法與普通音符區分。請在遊戲裡換成其他顏色。"
+],
+"%s 색이 너무 어두워서 알아볼 수 없어요. 게임에서 더 밝은 색으로 바꿔 주세요.": [
+"The %s color is too dark to recognize. Please choose a brighter color in the game.",
+"%sの色が暗すぎて見分けられません。ゲームでもっと明るい色に変えてください。",
+"%s颜色太暗，无法识别。请在游戏里换成更亮的颜色。",
+"%s顏色太暗，無法辨識。請在遊戲裡換成更亮的顏色。"
+],
+"사이드와 트리거 색이 너무 비슷해요. 게임에서 둘 중 하나를 다른 색으로 바꿔 주세요.": [
+"The side and trigger colors are too similar. Please change one of them in the game.",
+"サイドとトリガーの色が似すぎています。ゲームでどちらかを別の色に変えてください。",
+"侧键和扳机的颜色太接近。请在游戏里把其中一个换成其他颜色。",
+"側鍵和扳機的顏色太接近。請在遊戲裡把其中一個換成其他顏色。"
+],
+"안 씀": [
+"Not used",
+"使わない",
+"不使用",
+"不使用"
+],
+"영점을 맞춘 뒤, 게임 설정에서 FAST/SLOW 표시를 꺼요. 그걸 보고 치면 내 자리가 안 나와요.": [
+"After syncing, turn off the FAST/SLOW display in the game's settings. If you play while watching it, your natural timing won't show.",
+"ズレを合わせたら、ゲーム設定でFAST/SLOW表示をオフにします。それを見ながら叩くと、自分本来のタイミングが出ません。",
+"同步后，请在游戏设置中关闭 FAST/SLOW 显示。看着它打就测不出自己本来的位置。",
+"同步後，請在遊戲設定中關閉 FAST/SLOW 顯示。看著它打就測不出自己本來的位置。"
+],
+"자동 중점을 켜고 편한 곳을 보면서 플레이를 하다 보면 자동으로 판정선 위치를 바꿔줘요.": [
+"Turn on auto center and just play while looking wherever feels comfortable. It moves the judgement line position for you.",
+"自動中心合わせをオンにして、見やすい所を見ながらプレイしていると、判定ラインの位置を自動で変えてくれます。",
+"开启自动居中，看着自己舒服的位置打歌，它会自动调整判定线位置。",
+"開啟自動居中，看著自己舒服的位置打歌，它會自動調整判定線位置。"
+],
+"곡이 끝나면 나오는 숫자로 게임 설정을 바꿔요.": [
+"Change the game's settings to the number shown when the song ends.",
+"曲が終わったら出る数字にゲーム設定を変えます。",
+"按照歌曲结束后显示的数字修改游戏设置。",
+"按照歌曲結束後顯示的數字變更遊戲設定。"
+],
+"[게임에서 바꿨어요]를 누르고, 자동 중점을 꺼요. 게임 FAST/SLOW 표시는 다시 켜도 돼요.": [
+"Press [Changed in game], then turn auto center off. You can turn the game's FAST/SLOW display back on.",
+"[ゲームで変えました]を押して、自動中心合わせをオフにします。ゲームのFAST/SLOW表示はまたオンにして構いません。",
+"按 [已在游戏中修改]，然后关闭自动居中。游戏的 FAST/SLOW 显示可以重新打开。",
+"按 [已在遊戲中變更]，然後關閉自動居中。遊戲的 FAST/SLOW 顯示可以重新開啟。"
+],
+"지금 설정이 잘 맞아요. 그대로 두면 돼요.": [
+"Your current settings fit well. Leave them as they are.",
+"今の設定はよく合っています。そのままで大丈夫です。",
+"当前设置很合适，保持不变即可。",
+"目前設定很合適，保持不變即可。"
+],
+"곡을 끝까지 치고 결과 화면이 뜨면 분석기가 MAX 100%~BREAK 숫자를 자동으로 읽어 여기에 모아요.\n3곡 이상 모이면, 곡마다 '게임의 100% 아닌 개수'와 노트마다 뜬 게임 FAST/SLOW 글자에 가장 잘 맞는\n영점 보정값과 그 범위를 계산해요 (100% 범위 ±41.67 ms, 경계 근처 노트가 많은 어려운 곡일수록 정확).\n더블클릭: 그 곡을 계산에서 빼기/넣기 · 모은 곡은 분석기를 껐다 켜도 남아요.": [
+"Play a song to the end, and when the result screen appears the analyzer reads the MAX 100%~BREAK counts automatically and collects them here.\nWith 3 or more songs, it finds the sync offset, and its range, that best fits each song's count of non-100% notes\nand the game's FAST/SLOW text for each note (100% range ±41.67 ms; harder songs with more borderline notes are more precise).\nDouble-click: exclude/include that song · Collected songs stay after you restart the analyzer.",
+"曲を最後まで叩いてリザルト画面が出ると、分析ツールがMAX 100%~BREAKの数を自動で読み、ここに集めます。\n3曲以上集まると、曲ごとの「ゲームで100%でない数」とノーツごとのゲームのFAST/SLOW文字に一番よく合う\nズレ補正値とその範囲を計算します (100%範囲±41.67 ms、境界付近のノーツが多い難しい曲ほど正確)。\nダブルクリック: その曲を計算から除く/入れる · 集めた曲は再起動しても残ります。",
+"把歌曲打到最后，出现结算画面时分析器会自动读取 MAX 100%~BREAK 的数量并收集到这里。\n收集 3 首以上后，会计算最符合每首歌非 100% 数量\n以及每个音符的游戏 FAST/SLOW 文字的同步补正值和范围 (100% 范围 ±41.67 ms，边界附近音符越多的难歌越准确)。\n双击: 将该歌曲移出/加入计算 · 收集的歌曲重启后仍会保留。",
+"把歌曲打到最後，出現結算畫面時分析器會自動讀取 MAX 100%~BREAK 的數量並收集到這裡。\n收集 3 首以上後，會計算最符合每首歌非 100% 數量\n以及每個音符的遊戲 FAST/SLOW 文字的同步補正值和範圍 (100% 範圍 ±41.67 ms，邊界附近音符越多的難歌越準確)。\n按兩下: 將該歌曲移出/加入計算 · 收集的歌曲重新啟動後仍會保留。"
+],
+"불러온 곡": [
+"Loaded song",
+"読み込んだ曲",
+"已载入歌曲",
+"已載入歌曲"
+],
+"곡을 치면 시간에 따른 쏠림이 보여요": [
+"Play a song to see how your timing drifts over time",
+"曲を叩くと、時間ごとの偏りが見えます",
+"打一首歌就能看到随时间的偏移",
+"打一首歌就能看到隨時間的偏移"
+],
+"%s · 빠름 %s (튄 노트 포함 %s, 최대 %s) · 느림 %s (포함 %s, 최대 %s) · 범위 밖 빠름 %d / 느림 %d": [
+"%s · Early %s (with outliers %s, max %s) · Late %s (with outliers %s, max %s) · Out of range: early %s / late %s",
+"%s · 早い %s (外れ込み %s、最大 %s) · 遅い %s (外れ込み %s、最大 %s) · 範囲外 早い %s / 遅い %s",
+"%s · 偏快 %s (含离群 %s，最大 %s) · 偏慢 %s (含离群 %s，最大 %s) · 范围外 偏快 %s / 偏慢 %s",
+"%s · 偏快 %s (含離群 %s，最大 %s) · 偏慢 %s (含離群 %s，最大 %s) · 範圍外 偏快 %s / 偏慢 %s"
+],
+"곡을 치면 초당 노트 수가 보여요": [
+"Play a song to see notes per second",
+"曲を叩くと秒間ノーツ数が見えます",
+"打一首歌就能看到每秒音符数",
+"打一首歌就能看到每秒音符數"
+],
+"%s · 평균 %.1f · 최고 %.0f 노트/초 (%d:%02d)": [
+"%s · avg %s · peak %s notes/s (%s:%s)",
+"%s · 平均 %s · 最高 %s ノーツ/秒 (%s:%s)",
+"%s · 平均 %s · 最高 %s 音符/秒 (%s:%s)",
+"%s · 平均 %s · 最高 %s 音符/秒 (%s:%s)"
+],
+"곡을 치면 판정 단계별 개수가 보여요": [
+"Play a song to see counts per judgement step",
+"曲を叩くと判定段階ごとの数が見えます",
+"打一首歌就能看到各判定等级的数量",
+"打一首歌就能看到各判定等級的數量"
+],
+"%s · 예상 %.2f%% (%s점) · FAST %d · 100%% %d · SLOW %d · 한 단계 %.2fms, 막대 길이는 제곱근 눈금": [
+"%s · est. %s% (%s pts) · FAST %s · 100% %s · SLOW %s · %s ms per step, bar length on a square-root scale",
+"%s · 予想 %s% (%s点) · FAST %s · 100% %s · SLOW %s · 1段階 %sms、棒の長さは平方根目盛り",
+"%s · 预计 %s% (%s 分) · FAST %s · 100% %s · SLOW %s · 每级 %sms，条长为平方根刻度",
+"%s · 預計 %s% (%s 分) · FAST %s · 100% %s · SLOW %s · 每級 %sms，條長為平方根刻度"
+],
+"대기": [
+"Waiting",
+"待機",
+"待机",
+"待機"
+],
+"판정선": [
+"Judgement line",
+"判定ライン",
+"判定线",
+"判定線"
+],
+"판정·영점": [
+"Timing & sync",
+"判定·ズレ補正",
+"判定·同步",
+"判定·同步"
+],
+"그래프": [
+"Graphs",
+"グラフ",
+"图表",
+"圖表"
+],
+"오답노트·기록": [
+"Review/records",
+"ミス分析·記録",
+"错题本·记录",
+"錯題本·記錄"
+],
+"설정": [
+"Settings",
+"設定",
+"设置",
+"設定"
+],
+"튜토리얼 보기": [
+"Tutorial",
+"チュートリアル",
+"教程",
+"教學"
+],
+"일시정지": [
+"Pause",
+"一時停止",
+"暂停",
+"暫停"
+],
+"게임 판정": [
+"Game judgement",
+"ゲーム判定",
+"游戏判定",
+"遊戲判定"
+],
+"추천 판정 타이밍": [
+"Recommended judgement time",
+"おすすめ判定タイミング",
+"推荐判定时机",
+"推薦判定時機"
+],
+"추천값 넣기": [
+"Use recommended",
+"おすすめ値を入れる",
+"填入推荐值",
+"填入推薦值"
+],
+"재는 방법": [
+"How to measure",
+"測り方",
+"测量方法",
+"測量方法"
+],
+"영점 보정 ms": [
+"Sync offset ms",
+"ズレ補正 ms",
+"同步补正 ms",
+"同步補正 ms"
+],
+"영점 조절하기": [
+"Sync with game",
+"ゲームと合わせる",
+"与游戏同步",
+"與遊戲同步"
+],
+"귀판정 유지 켜기": [
+"Lock ear timing",
+"音合わせ維持をオン",
+"开启保持音押",
+"開啟保持音押"
+],
+"귀판정 유지": [
+"Ear timing lock",
+"音合わせ維持",
+"保持音押",
+"保持音押"
+],
+"자동 중점 켜기": [
+"Turn on auto center",
+"自動中心合わせをオン",
+"开启自动居中",
+"開啟自動居中"
+],
+"게임에서 바꿨어요": [
+"Changed in game",
+"ゲームで変えました",
+"已在游戏中修改",
+"已在遊戲中變更"
+],
+"%s 타이밍을 %s": [
+"%s time to %s",
+"%sタイミングを%s",
+"%s时机改为 %s",
+"%s時機改為 %s"
+],
+"출력 = 판정 %+d": [
+"Note output = judgement %s",
+"ノーツ出力 = 判定 %s",
+"音符显示 = 判定 %s",
+"音符顯示 = 判定 %s"
+],
+"누르면 추천값 %+d도 넣어요": [
+"Pressing also enters the recommended %s",
+"押すとおすすめ値 %s も入れます",
+"按下时同时填入推荐值 %s",
+"按下時同時填入推薦值 %s"
+],
+"전체 보기": [
+"View all",
+"全体を見る",
+"查看全部",
+"查看全部"
+],
+"게임 설정과 똑같이": [
+"Same as the game's settings",
+"ゲーム設定と同じに",
+"与游戏设置相同",
+"與遊戲設定相同"
+],
+"판정 타이밍": [
+"Judgement time",
+"判定タイミング",
+"判定时机",
+"判定時機"
+],
+"출력 타이밍": [
+"Note output time",
+"ノーツ出力タイミング",
+"音符显示时机",
+"音符顯示時機"
+],
+"인디케이터 ms 숫자": [
+"Indicator ms number",
+"インジケーターのms数字",
+"指示器 ms 数字",
+"指示器 ms 數字"
+],
+"영점": [
+"Sync",
+"ズレ補正",
+"同步",
+"同步"
+],
+"지금 공통 영점 사용 · 공통 +10.0 / 4B +10.0 / 5B +10.0 / 6B +10.0 / 8B +10.0": [
+"Using the shared sync offset · shared +10.0 / 4B +10.0 / 5B +10.0 / 6B +10.0 / 8B +10.0",
+"共通ズレ補正を使用中 · 共通 +10.0 / 4B +10.0 / 5B +10.0 / 6B +10.0 / 8B +10.0",
+"正在使用共用同步值 · 共用 +10.0 / 4B +10.0 / 5B +10.0 / 6B +10.0 / 8B +10.0",
+"正在使用共用同步值 · 共用 +10.0 / 4B +10.0 / 5B +10.0 / 6B +10.0 / 8B +10.0"
+],
+"재는 방법과 저장": [
+"Measuring & saving",
+"測り方と保存",
+"测量与保存",
+"測量與儲存"
+],
+"측정": [
+"Measure",
+"測定",
+"测量",
+"測量"
+],
+"설정 묶음": [
+"Settings set",
+"設定セット",
+"设置组",
+"設定組"
+],
+"자세히 보기": [
+"Show details",
+"詳しく見る",
+"显示详情",
+"顯示詳情"
+],
+"FAST/SLOW 범위를 벗어났을 때": [
+"Outside the FAST/SLOW range",
+"FAST/SLOW範囲を外れたとき",
+"超出 FAST/SLOW 范围时",
+"超出 FAST/SLOW 範圍時"
+],
+"100% 범위를 벗어났을 때": [
+"Outside the 100% range",
+"100%範囲を外れたとき",
+"超出 100% 范围时",
+"超出 100% 範圍時"
+],
+"약하게": [
+"Weak",
+"弱く",
+"弱",
+"弱"
+],
+"보통": [
+"Normal",
+"普通",
+"普通",
+"普通"
+],
+"강하게 (최근 것만 진하게)": [
+"Strong (only recent ones bold)",
+"強く (最近のものだけ濃く)",
+"强 (只突出最近的)",
+"強 (只突出最近的)"
+],
+"끝에서만 (마지막 30%)": [
+"Only at the end (last 30%)",
+"最後だけ (残り30%)",
+"仅在最后 (最后 30%)",
+"僅在最後 (最後 30%)"
+],
+"보통 (40%부터 서서히)": [
+"Normal (gradually from 40%)",
+"普通 (40%から徐々に)",
+"普通 (从 40% 开始逐渐)",
+"普通 (從 40% 開始逐漸)"
+],
+"뜨자마자 서서히": [
+"Gradually right away",
+"出てすぐ徐々に",
+"出现后立即逐渐",
+"出現後立即逐漸"
+],
+"모양": [
+"Shape",
+"形",
+"外观",
+"外觀"
+],
+"인디케이터 막대 사용": [
+"Use indicator bar",
+"インジケーターバーを使う",
+"使用指示条",
+"使用指示條"
+],
+"FAST/SLOW 색 반대로": [
+"Swap FAST/SLOW colors",
+"FAST/SLOWの色を逆に",
+"交换 FAST/SLOW 颜色",
+"交換 FAST/SLOW 顏色"
+],
+"OBS 인디케이터": [
+"OBS indicator",
+"OBSインジケーター",
+"OBS 指示器",
+"OBS 指示器"
+],
+"OBS에 보이기": [
+"Show in OBS",
+"OBSに表示",
+"在 OBS 中显示",
+"在 OBS 中顯示"
+],
+"오답노트": [
+"Mistake review",
+"ミス分析",
+"错题本",
+"錯題本"
+],
+"오답노트 열기": [
+"Open mistake review",
+"ミス分析を開く",
+"打开错题本",
+"開啟錯題本"
+],
+"리플레이": [
+"Replay",
+"リプレイ",
+"回放",
+"重播"
+],
+"기록 저장": [
+"Save records",
+"記録の保存",
+"保存记录",
+"儲存記錄"
+],
+"자동으로 저장": [
+"Save automatically",
+"自動で保存",
+"自动保存",
+"自動儲存"
+],
+"화면과 키": [
+"Screen and keys",
+"画面とキー",
+"画面与按键",
+"畫面與按鍵"
+],
+"처음 한 번만 맞추면 돼요. 차근차근 하려면 위의 [튜토리얼 보기]를 눌러 주세요.": [
+"You only need to set this up once. To go step by step, press [Tutorial] above.",
+"最初に一度合わせるだけです。順番に進めるなら上の[チュートリアル]を押してください。",
+"只需在开始时设置一次。想一步一步来，请按上方的 [教程]。",
+"只需在開始時設定一次。想一步一步來，請按上方的 [教學]。"
+],
+"기어 위치": [
+"Gear position",
+"ギアの位置",
+"下落区位置",
+"下落區位置"
+],
+"게임 설정과 같게 골라요. 위치마다 영역 보정을 따로 기억하고, 처음 고른 위치는 화면 폭의 1/3만큼 옮겨서 시작해요. 어긋나면 그 위치에서 [영역 보정]을 해 주세요.": [
+"Choose the same as in the game. Area calibration is remembered per position, and a newly chosen position starts shifted by 1/3 of the screen width. If it is off, run [Calibrate area] at that position.",
+"ゲーム設定と同じものを選びます。位置ごとにエリア補正を別々に覚え、初めて選んだ位置は画面幅の1/3だけずらして始めます。ずれていたら、その位置で[エリア補正]をしてください。",
+"请选择与游戏设置相同的位置。每个位置会分别记住区域校准，首次选择的位置会先平移屏幕宽度的 1/3。如果有偏差，请在该位置执行 [区域校准]。",
+"請選擇與遊戲設定相同的位置。每個位置會分別記住區域校正，首次選擇的位置會先平移螢幕寬度的 1/3。如果有偏差，請在該位置執行 [區域校正]。"
+],
+"노트 스킨": [
+"Note skin",
+"ノーツスキン",
+"音符皮肤",
+"音符皮膚"
+],
+"해당되는 것만 켜 주세요. 보통 스킨이면 모두 꺼 두면 돼요.": [
+"Turn on only what applies. With a normal skin, leave everything off.",
+"当てはまるものだけオンにしてください。普通のスキンならすべてオフのままで大丈夫です。",
+"只开启符合的项目。普通皮肤全部关闭即可。",
+"只開啟符合的項目。普通皮膚全部關閉即可。"
+],
+"게임 이펙터 FADE": [
+"Game effector FADE",
+"ゲームエフェクター FADE",
+"游戏效果器 FADE",
+"遊戲效果器 FADE"
+],
+"노트가 중간부터 보이는 FADE IN을 쓸 때만 골라요. FADE IN 2는 지원하지 않아요.": [
+"Choose this only if you use FADE IN, where notes appear partway down. FADE IN 2 is not supported.",
+"ノーツが途中から見えるFADE INを使うときだけ選びます。FADE IN 2には対応していません。",
+"仅在使用音符中途才出现的 FADE IN 时选择。不支持 FADE IN 2。",
+"僅在使用音符中途才出現的 FADE IN 時選擇。不支援 FADE IN 2。"
+],
+"사이드·트리거 색": [
+"Side & trigger colors",
+"サイド·トリガーの色",
+"侧键·扳机颜色",
+"側鍵·扳機顏色"
+],
+"게임에서 읽기": [
+"Read from game",
+"ゲームから読む",
+"从游戏读取",
+"從遊戲讀取"
+],
+"창과 기록": [
+"Window and records",
+"ウィンドウと記録",
+"窗口与记录",
+"視窗與記錄"
+],
+"디맥냥이 창을 항상 위에": [
+"Keep DmJudge on top",
+"DmJudgeを常に手前に",
+"DmJudge 窗口始终置顶",
+"DmJudge 視窗始終置頂"
+],
+"게임 창이 맨 앞일 때만 키 기록": [
+"Record keys only while the game is in front",
+"ゲームが最前面のときだけキーを記録",
+"仅当游戏在最前面时记录按键",
+"僅當遊戲在最前面時記錄按鍵"
+],
+"켜 두는 게 좋아요.": [
+"Best left on.",
+"オンのままがおすすめです。",
+"建议保持开启。",
+"建議保持開啟。"
+],
+"새 버전이 나오면 알려주기": [
+"Tell me about new versions",
+"新しいバージョンを知らせる",
+"有新版本时通知",
+"有新版本時通知"
+],
+"진단용 화면 저장": [
+"Save diagnostic screens",
+"診断用の画面を保存",
+"保存诊断画面",
+"儲存診斷畫面"
+],
+"문제를 알려줄 때만 켜 주세요.": [
+"Turn on only when reporting a problem.",
+"問題を報告するときだけオンにしてください。",
+"仅在反馈问题时开启。",
+"僅在反饋問題時開啟。"
+],
+"화면 색": [
+"App colors",
+"画面の色",
+"界面颜色",
+"介面顏色"
+],
+"노트 색": [
+"Note colors",
+"ノーツの色",
+"音符颜色",
+"音符顏色"
+],
+"게임의 색 고르는 화면을 기다리는 중이에요. 오른쪽 미리보기의 노트가 디맥냥이 창에 가려지지 않게 해 주세요.": [
+"Waiting for the game's color screen. Keep the DmJudge window from covering the preview notes on the right.",
+"ゲームの色選択画面を待っています。右側のプレビューのノーツがDmJudgeのウィンドウに隠れないようにしてください。",
+"正在等待游戏的颜色选择画面。请不要让 DmJudge 窗口挡住右侧预览中的音符。",
+"正在等待遊戲的顏色選擇畫面。請不要讓 DmJudge 視窗擋住右側預覽中的音符。"
+],
+"자동 중점이란?": [
+"What is auto center?",
+"自動中心合わせとは?",
+"什么是自动居中？",
+"什麼是自動居中？"
+],
+"다 쟀어요! 게임 설정에서 판정 타이밍을 +100으로, 출력 타이밍을 +100으로 바꾸고 [게임에서 바꿨어요]를 누르세요. (지금 판정 타이밍 +100 · 600노트)": [
+"All measured! In the game's settings, change judgement time to +100 and note output time to +100, then press [Changed in game]. (judgement time now +100 · 600 notes)",
+"測り終わりました! ゲーム設定で判定タイミングを+100に、ノーツ出力タイミングを+100に変えて[ゲームで変えました]を押してください。(今の判定タイミング +100 · 600ノーツ)",
+"测量完成！请在游戏设置中把判定时机改为 +100，音符显示时机改为 +100，然后按 [已在游戏中修改]。(当前判定时机 +100 · 600 个音符)",
+"測量完成！請在遊戲設定中把判定時機改為 +100，音符顯示時機改為 +100，然後按 [已在遊戲中變更]。(目前判定時機 +100 · 600 個音符)"
+],
+"치는 자리가 많이 흔들려서 아직 정하지 못했어요. 쉬운 곡으로 더 쳐 보세요. (판정선 +88.8 ms 옮김 · 600노트)": [
+"Your timing varies a lot, so it isn't settled yet. Play more on easy songs. (judgement line moved +88.8 ms · 600 notes)",
+"叩く位置のばらつきが大きく、まだ決められません。簡単な曲でもう少し叩いてください。(判定ライン +88.8 ms 移動 · 600ノーツ)",
+"击打位置波动较大，还不能确定。请用简单的歌曲再多打一些。(判定线移动 +88.8 ms · 600 个音符)",
+"擊打位置波動較大，還不能確定。請用簡單的歌曲再多打一些。(判定線移動 +88.8 ms · 600 個音符)"
+],
+"꺼져 있어요.": [
+"Off.",
+"オフです。",
+"已关闭。",
+"已關閉。"
+],
+"자동 중점": [
+"Auto center",
+"自動中心合わせ",
+"自动居中",
+"自動居中"
+],
+"최신 버전이에요": [
+"Up to date",
+"最新バージョンです",
+"已是最新版本",
+"已是最新版本"
+],
+"아직 확인하지 않았어요": [
+"Not checked yet",
+"まだ確認していません",
+"尚未检查",
+"尚未檢查"
+],
+"두 판이면 얼마나 정확해요?": [
+"How accurate is it with two songs?",
+"2回でどのくらい正確ですか?",
+"打两局有多准确？",
+"打兩局有多準確？"
+],
+"사람과 PC를 바꿔 가며 흉내 내 보니, 빠른 판 하나와 늦은 판 하나면 100명 중 95명이 1.5ms 안으로 맞았어요. 키를 띄엄띄엄(60Hz) 받는 PC에서는 3ms 안이에요. 평소대로 한 판을 더 치면 두 판이 서로 맞는지까지 확인돼요.": [
+"In simulations with different players and PCs, one early song plus one late song landed within 1.5 ms for 95 out of 100 people. On PCs that read keys coarsely (60 Hz), it is within 3 ms. One more song played normally also checks that the two agree.",
+"人とPCを変えて試算したところ、早い1回と遅い1回で100人中95人が1.5ms以内に合いました。キーを粗く(60Hz)受け取るPCでは3ms以内です。普段どおりもう1回叩けば、2回分が互いに合うかも確認できます。",
+"用不同玩家和电脑模拟的结果显示，一局打快加一局打慢，100 人中有 95 人误差在 1.5ms 以内。按键读取较稀疏 (60Hz) 的电脑则在 3ms 以内。再正常打一局，还能确认两局是否一致。",
+"用不同玩家和電腦模擬的結果顯示，一局打快加一局打慢，100 人中有 95 人誤差在 1.5ms 以內。按鍵讀取較稀疏 (60Hz) 的電腦則在 3ms 以內。再正常打一局，還能確認兩局是否一致。"
+],
+"한 판만 칠 수 있어요": [
+"I can only play one song",
+"1回しか叩けません",
+"我只能打一局",
+"我只能打一局"
+],
+"그 판의 앞 절반은 빠르게, 뒤 절반은 늦게 쳐 주세요. 게임의 FAST/SLOW 표시를 꼭 켜야 해요. 꺼져 있으면 크게 틀릴 수 있어요. 대개 2ms 안으로 맞지만, 한 판으로는 맞는지 확인할 수 없어요.": [
+"Play the first half early and the second half late. The game's FAST/SLOW display must be on; if it is off, the result can be far off. It is usually within 2 ms, but one song can't confirm that it is right.",
+"その回の前半は早く、後半は遅く叩いてください。ゲームのFAST/SLOW表示は必ずオンに。オフだと大きくずれることがあります。たいてい2ms以内に合いますが、1回だけでは合っているか確認できません。",
+"请在这一局的前半打快，后半打慢。务必打开游戏的 FAST/SLOW 显示，否则可能误差很大。通常误差在 2ms 以内，但只打一局无法确认是否正确。",
+"請在這一局的前半打快，後半打慢。務必開啟遊戲的 FAST/SLOW 顯示，否則可能誤差很大。通常誤差在 2ms 以內，但只打一局無法確認是否正確。"
+],
+"일부러 어긋나게 치기 싫어요": [
+"I don't want to mistime on purpose",
+"わざとずらして叩きたくないです",
+"我不想故意打偏",
+"我不想故意打偏"
+],
+"평소대로 쳐도 돼요. 대신 서너 판쯤 걸리고, 거의 다 100%만 나오면 더 걸려요.": [
+"You can play normally. It takes about three or four songs instead, and more if you get almost all 100%.",
+"普段どおりで大丈夫です。その代わり3~4回ほどかかり、ほとんど100%ばかりだともっとかかります。",
+"照常打也可以。不过大约需要三四局，如果几乎全是 100% 则需要更多。",
+"照常打也可以。不過大約需要三四局，如果幾乎全是 100% 則需要更多。"
+],
+"언제 다시 맞춰야 해요?": [
+"When do I need to sync again?",
+"いつ合わせ直せばいいですか?",
+"什么时候需要重新校准？",
+"什麼時候需要重新校正？"
+],
+"모니터, 주사율, 해상도, 디스플레이 모드, 초당 프레임 제한(V Sync 포함)을 바꿨을 때예요. 배속, 버튼, 키보드, 판정 타이밍을 바꾼 것은 다시 안 맞춰도 돼요.": [
+"When you change monitor, refresh rate, resolution, display mode or the frame rate limit (V Sync included). Changing note speed, buttons, keyboard or judgement time doesn't need it.",
+"モニター、リフレッシュレート、解像度、ディスプレイモード、フレームレート制限(V Sync を含む)を変えたときです。ノーツ速度、ボタン、キーボード、判定タイミングを変えたときは不要です。",
+"更换显示器、刷新率、分辨率、显示模式或帧率限制 (包括 V Sync) 时。更改流速、按键数、键盘或判定时机则不需要。",
+"更換螢幕、更新率、解析度、顯示模式或幀率限制 (包括 V Sync) 時。變更流速、按鍵數、鍵盤或判定時機則不需要。"
+],
+"영점 조절하는 법": [
+"How to sync",
+"ズレの合わせ方",
+"如何同步",
+"如何同步"
+],
+"영점이란?": [
+"What is sync?",
+"ズレ補正とは?",
+"什么是同步？",
+"什麼是同步？"
+],
+"\n흔들림이 큰 편이라 설정만으로는 다 못 줄여요. 오답노트도 같이 봐 주세요.": [
+"\nYour spread is on the large side, so settings alone can't fix it all. Take a look at the mistake review too.",
+"\nばらつきが大きめなので、設定だけでは減らしきれません。ミス分析も見てください。",
+"\n波动偏大，仅靠设置无法完全改善。也请看看错题本。",
+"\n波動偏大，僅靠設定無法完全改善。也請看看錯題本。"
+],
+"다시 시작": [
+"Resume",
+"再開",
+"继续",
+"繼續"
+],
+"아직 게임 화면을 안 맞췄어요": [
+"The game screen isn't set up yet",
+"まだゲーム画面を合わせていません",
+"尚未对准游戏画面",
+"尚未對準遊戲畫面"
+],
+"키 설정": [
+"Key settings",
+"キー設定",
+"按键设置",
+"按鍵設定"
+],
+"기타": [
+"Other",
+"その他",
+"其他",
+"其他"
+],
+"영점 보정 (결과 화면)": [
+"Sync offset (result screens)",
+"ズレ補正 (リザルト画面)",
+"同步补正 (结算画面)",
+"同步補正 (結算畫面)"
+],
+"버튼별: 아직 없음": [
+"Per button: none yet",
+"ボタン別: まだなし",
+"按键别: 暂无",
+"按鍵別: 暫無"
+],
+"모은 곡을 비웠어요.": [
+"Collected songs cleared.",
+"集めた曲を空にしました。",
+"已清空收集的歌曲。",
+"已清空收集的歌曲。"
+],
+"보정을 해제했어요.": [
+"Offset removed.",
+"補正を解除しました。",
+"已取消补正。",
+"已取消補正。"
+],
+"업데이트 내역": [
+"Update history",
+"アップデート履歴",
+"更新记录",
+"更新記錄"
+],
+"친 곡 지우기": [
+"Delete played songs",
+"プレイした曲を消す",
+"删除已打歌曲",
+"刪除已打歌曲"
+],
+"이 곡: 그때 판정 타이밍 %+d → 예상 %.2f%%   ·   추천 판정 타이밍 %+d → 예상 %.2f%%": [
+"This song: judgement time then %s → est. %s%   ·   recommended %s → est. %s%",
+"この曲: そのときの判定タイミング %s → 予想 %s%   ·   おすすめ %s → 予想 %s%",
+"这首歌: 当时判定时机 %s → 预计 %s%   ·   推荐判定时机 %s → 预计 %s%",
+"這首歌: 當時判定時機 %s → 預計 %s%   ·   推薦判定時機 %s → 預計 %s%"
+],
+"방금 끝난 곡": [
+"Song just finished",
+"今終わった曲",
+"刚结束的歌曲",
+"剛結束的歌曲"
+],
+"지금 곡": [
+"Current song",
+"今の曲",
+"当前歌曲",
+"目前歌曲"
+],
+"빠름": [
+"Early",
+"早い",
+"偏快",
+"偏快"
+],
+"느림": [
+"Late",
+"遅い",
+"偏慢",
+"偏慢"
+],
+"디맥 판정 분석기": [
+"DJMAX Judgement Analyzer",
+"DJMAX 判定アナライザー",
+"DJMAX 判定分析器",
+"DJMAX 判定分析器"
+],
+"자동": [
+"Auto",
+"自動",
+"自动",
+"自動"
+],
+"처음이세요?": [
+"First time here?",
+"初めてですか?",
+"第一次使用？",
+"第一次使用？"
+],
+"게임 준비부터 영점까지 하나씩 같이 해요. 중간에 꺼도 다음에 이어서 할 수 있어요.": [
+"We'll go one step at a time, from game setup to syncing. You can stop midway and continue later.",
+"ゲームの準備からズレ補正まで、一つずつ一緒に進めます。途中でやめても次に続きからできます。",
+"从游戏准备到同步值，一步一步来。中途关闭，下次也能继续。",
+"從遊戲準備到同步值，一步一步來。中途關閉，下次也能繼續。"
+],
+"방금 친 곡 리플레이": [
+"Replay the last song",
+"今の曲をリプレイ",
+"回放刚打的歌曲",
+"重播剛打的歌曲"
+],
+"눈판정 측정": [
+"Measure by eye",
+"目押し測定",
+"目押测量",
+"目押測量"
+],
+"귀판정 측정": [
+"Measure by ear",
+"音合わせ測定",
+"音押测量",
+"音押測量"
+],
+"판정 타이밍을 %s, 출력 타이밍을 %s": [
+"judgement time to %s, note output time to %s",
+"判定タイミングを%s、ノーツ出力タイミングを%s",
+"判定时机改为 %s，音符显示时机改为 %s",
+"判定時機改為 %s，音符顯示時機改為 %s"
+],
+"구분": [
+"Group",
+"区分",
+"分类",
+"分類"
+],
+"개수": [
+"Count",
+"数",
+"数量",
+"數量"
+],
+"평균": [
+"Average",
+"平均",
+"平均",
+"平均"
+],
+"흔들림": [
+"Spread",
+"ばらつき",
+"波动",
+"波動"
+],
+"놓침/채터": [
+"Miss/chatter",
+"ミス/チャタ",
+"漏键/抖动",
+"漏鍵/抖動"
+],
+"게임 설정 화면의 숫자를 그대로 넣어요. 게임에서 바꾸면 여기도 같이 바꿔 주세요.": [
+"Copy the numbers from the game's settings screen as they are. If you change them in the game, change them here too.",
+"ゲーム設定画面の数字をそのまま入れます。ゲームで変えたらここも変えてください。",
+"照抄游戏设置画面的数字。游戏里改了，这里也请一起改。",
+"照抄遊戲設定畫面的數字。遊戲裡改了，這裡也請一起改。"
+],
+"100% 범위 ±": [
+"100% range ±",
+"100%範囲 ±",
+"100% 范围 ±",
+"100% 範圍 ±"
+],
+"FAST/SLOW 범위 ±": [
+"FAST/SLOW range ±",
+"FAST/SLOW範囲 ±",
+"FAST/SLOW 范围 ±",
+"FAST/SLOW 範圍 ±"
+],
+"친 노트가 몇 ms 빨랐는지·늦었는지 인디케이터에 숫자로 보여줘요. [설정] → [인디케이터]의 칸과 같은 값이에요.": [
+"Shows on the indicator how many ms early or late each note was. Same value as the box in [Settings] → [Indicator].",
+"叩いたノーツが何ms早かったか·遅かったかをインジケーターに数字で表示します。[設定] → [インジケーター]の欄と同じ値です。",
+"在指示器上用数字显示每个音符偏快或偏慢多少 ms。与 [设置] → [指示器] 中的选项相同。",
+"在指示器上用數字顯示每個音符偏快或偏慢多少 ms。與 [設定] → [指示器] 中的選項相同。"
+],
+"ms 숫자": [
+"ms number",
+"ms数字",
+"ms 数字",
+"ms 數字"
+],
+"궁금하면 ?": [
+"Questions ?",
+"よくある質問 ?",
+"常见问题 ?",
+"常見問題 ?"
+],
+"모은 곡 보기": [
+"Collected songs",
+"集めた曲を見る",
+"查看收集的歌曲",
+"查看收集的歌曲"
+],
+"버튼별로 따로": [
+"Separate per button",
+"ボタンごとに別々",
+"按键数分开",
+"按鍵數分開"
+],
+"숫자는 모두 지금 설정 기준 ms예요. + = 빠르게(FAST), − = 늦게(SLOW)": [
+"All numbers are ms at the current settings. + = early (FAST), − = late (SLOW)",
+"数字はすべて今の設定基準のmsです。+ = 早い(FAST)、− = 遅い(SLOW)",
+"所有数字均为当前设置下的 ms。+ = 偏快 (FAST)，− = 偏慢 (SLOW)",
+"所有數字均為目前設定下的 ms。+ = 偏快 (FAST)，− = 偏慢 (SLOW)"
+],
+"눈판정 (소리 끔)": [
+"By eye (sound off)",
+"目押し (音オフ)",
+"目押 (关闭声音)",
+"目押 (關閉聲音)"
+],
+"귀판정": [
+"By ear",
+"音合わせ",
+"音押",
+"音押"
+],
+"하나로": [
+"One set",
+"一つで共通",
+"共用一组",
+"共用一組"
+],
+"게임 모드마다 따로": [
+"Separate per game mode",
+"ゲームモードごと",
+"按游戏模式分开",
+"按遊戲模式分開"
+],
+"기어 위 인디케이터": [
+"Indicator over the gear",
+"ギア上のインジケーター",
+"下落区上的指示器",
+"下落區上的指示器"
+],
+"게임 위에 보이기": [
+"Show over the game",
+"ゲームの上に表示",
+"显示在游戏上方",
+"顯示在遊戲上方"
+],
+"인디케이터 이동": [
+"Move indicator",
+"インジケーターを移動",
+"移动指示器",
+"移動指示器"
+],
+"선이 남는 시간 (초)": [
+"Line duration (s)",
+"線が残る時間 (秒)",
+"线条停留时间 (秒)",
+"線條停留時間 (秒)"
+],
+"글자가 남는 시간 (초)": [
+"Text duration (s)",
+"文字が残る時間 (秒)",
+"文字停留时间 (秒)",
+"文字停留時間 (秒)"
+],
+"글자 크기 %": [
+"Text size %",
+"文字サイズ %",
+"文字大小 %",
+"文字大小 %"
+],
+"FAST/SLOW 글자": [
+"FAST/SLOW text",
+"FAST/SLOWの文字",
+"FAST/SLOW文字",
+"FAST/SLOW文字"
+],
+"선 연해짐": [
+"Line fade",
+"線の薄れ方",
+"线条淡出",
+"線條淡出"
+],
+"글자 연해짐": [
+"Text fade",
+"文字の薄れ方",
+"文字淡出",
+"文字淡出"
+],
+"방송·녹화 화면에 보이게 해요. OBS → 소스 추가 → 브라우저 → 주소 붙여넣기. 크기는 OBS에서 늘리지 말고 아래 '크기 %'로 바꿔 주세요.": [
+"Shows it on your stream or recording. OBS → Add source → Browser → paste the address. Don't stretch it in OBS; use 'Size %' below.",
+"配信·録画画面に表示します。OBS → ソース追加 → ブラウザ → アドレスを貼り付け。大きさはOBSで伸ばさず、下の「サイズ %」で変えてください。",
+"显示在直播·录制画面中。OBS → 添加来源 → 浏览器 → 粘贴地址。请不要在 OBS 里拉伸，用下方的“大小 %”调整。",
+"顯示在直播·錄製畫面中。OBS → 新增來源 → 瀏覽器 → 貼上網址。請不要在 OBS 裡拉伸，用下方的「大小 %」調整。"
+],
+"주소 복사": [
+"Copy address",
+"アドレスをコピー",
+"复制地址",
+"複製網址"
+],
+"브라우저로 보기": [
+"Open in browser",
+"ブラウザで見る",
+"在浏览器中查看",
+"在瀏覽器中查看"
+],
+"친 곡에서 어디서 밀리고 당겼는지 박자·패턴별로 짚어줘요.": [
+"Shows where you dragged or rushed, by beat and by pattern.",
+"どこで遅れ、どこで走ったかを拍·パターン別に教えます。",
+"按节拍和键型指出哪里打慢、哪里打快。",
+"按節拍和鍵型指出哪裡打慢、哪裡打快。"
+],
+"복원한 채보 위에 내가 누른 키를 겹쳐서 게임처럼 다시 봐요.": [
+"Watch the song again like the game, with your key presses over the restored chart.",
+"復元した譜面に自分の入力を重ねて、ゲームのように見直せます。",
+"在还原的谱面上叠加你的按键，像游戏一样重看。",
+"在還原的譜面上疊加你的按鍵，像遊戲一樣重看。"
+],
+"방금 친 곡": [
+"Last song",
+"今の曲",
+"刚打的歌曲",
+"剛打的歌曲"
+],
+"저장한 기록에서 고르기": [
+"Pick a saved record",
+"保存した記録から選ぶ",
+"从保存的记录中选择",
+"從儲存的記錄中選擇"
+],
+"켜 두면 곡이 끝날 때마다 결과 화면 사진과 친 기록을 곡 이름으로 저장해요.": [
+"When on, each finished song's result screenshot and play record are saved under the song's name.",
+"オンにすると、曲が終わるたびにリザルト画面の写真とプレイ記録を曲名で保存します。",
+"开启后，每首歌结束时会以歌名保存结算截图和游玩记录。",
+"開啟後，每首歌結束時會以歌名儲存結算截圖和遊玩記錄。"
+],
+"폴더 열기": [
+"Open folder",
+"フォルダーを開く",
+"打开文件夹",
+"開啟資料夾"
+],
+"기록 불러오기": [
+"Load record",
+"記録を読み込む",
+"载入记录",
+"載入記錄"
+],
+"지금까지 CSV로 저장": [
+"Save so far as CSV",
+"ここまでをCSVで保存",
+"将目前数据保存为 CSV",
+"將目前資料儲存為 CSV"
+],
+"곡 목록 갱신": [
+"Update song list",
+"曲リストを更新",
+"更新歌曲列表",
+"更新歌曲列表"
+],
+"영역 보정": [
+"Calibrate area",
+"エリア補正",
+"区域校准",
+"區域校正"
+],
+"미리보기": [
+"Preview",
+"プレビュー",
+"预览",
+"預覽"
+],
+"어두운 노트": [
+"Dark notes",
+"暗いノーツ",
+"暗色音符",
+"暗色音符"
+],
+"동그란 노트": [
+"Round notes",
+"丸いノーツ",
+"圆形音符",
+"圓形音符"
+],
+"고양이 노트": [
+"Cat notes",
+"猫ノーツ",
+"猫咪音符",
+"貓咪音符"
+],
+"판정 이펙트가 큰 스킨": [
+"Skin with large hit effects",
+"判定エフェクトが大きいスキン",
+"判定特效较大的皮肤",
+"判定特效較大的皮膚"
+],
+"사이드": [
+"Side",
+"サイド",
+"侧键",
+"側鍵"
+],
+"누르면 바로 바뀌어요. 게임 위 인디케이터 색은 그대로예요.": [
+"Changes right away. The indicator over the game keeps its colors.",
+"押すとすぐ変わります。ゲーム上のインジケーターの色はそのままです。",
+"点击立即生效。游戏上方指示器的颜色不变。",
+"點擊立即生效。遊戲上方指示器的顏色不變。"
+],
+"노멀 판정": [
+"Normal judgement",
+"ノーマル判定",
+"普通判定",
+"普通判定"
+],
+"하드 판정": [
+"Hard judgement",
+"ハード判定",
+"困难判定",
+"困難判定"
+],
+"맥스 판정": [
+"Max judgement",
+"マックス判定",
+"MAX 判定",
+"MAX 判定"
+],
+"이 색으로 노트를 찾아요. 일반 노트와 비슷한 색이면 가끔 헷갈릴 수 있어요.": [
+"Notes are found by this color. A color close to normal notes may cause occasional mix-ups.",
+"この色でノーツを探します。普通のノーツに近い色だと、たまに間違えることがあります。",
+"用这个颜色寻找音符。如果与普通音符颜色接近，偶尔可能混淆。",
+"用這個顏色尋找音符。如果與普通音符顏色接近，偶爾可能混淆。"
+],
+"색을 읽지 못했어요. 색 칸을 눌러 게임과 같은 색을 직접 골라 주세요.": [
+"Couldn't read the colors. Click a color box and pick the same color as the game.",
+"色を読めませんでした。色の欄を押して、ゲームと同じ色を自分で選んでください。",
+"未能读取颜色。请点击色块，选择与游戏相同的颜色。",
+"未能讀取顏色。請點擊色塊，選擇與遊戲相同的顏色。"
+],
+"모은 분석을 비웠어요.": [
+"Collected analysis cleared.",
+"集めた分析を空にしました。",
+"已清空收集的分析。",
+"已清空收集的分析。"
+],
+"먼저 '영역 보정'을 해주세요.": [
+"Run 'Calibrate area' first.",
+"先に「エリア補正」をしてください。",
+"请先执行“区域校准”。",
+"請先執行「區域校正」。"
+],
+"① 영역 보정 ([설정] → 화면·키)": [
+"① Calibrate area ([Settings] → Screen & keys)",
+"① エリア補正 ([設定] → 画面·キー)",
+"① 区域校准 ([设置] → 画面·按键)",
+"① 區域校正 ([設定] → 畫面·按鍵)"
+],
+"② 모드 고르기 (위 4B~8B)": [
+"② Choose a mode (4B~8B above)",
+"② モードを選ぶ (上の4B~8B)",
+"② 选择模式 (上方 4B~8B)",
+"② 選擇模式 (上方 4B~8B)"
+],
+"③ 키 확인 (곡 끝에 키 알림 없으면 끝)": [
+"③ Check keys (done if no key notice after a song)",
+"③ キー確認 (曲の終わりにキーの通知がなければ完了)",
+"③ 确认按键 (歌曲结束没有按键提示即完成)",
+"③ 確認按鍵 (歌曲結束沒有按鍵提示即完成)"
+],
+"⑥ 영점 맞추기 ([영점 조절하기])": [
+"⑥ Sync with the game ([Sync with game])",
+"⑥ ズレ合わせ ([ゲームと合わせる])",
+"⑥ 同步 ([与游戏同步])",
+"⑥ 同步 ([與遊戲同步])"
+],
+"곡 목록을 받는 중…": [
+"Downloading the song list…",
+"曲リストを受信中…",
+"正在下载歌曲列表…",
+"正在下載歌曲列表…"
+],
+"저장한 기록 불러오기": [
+"Load a saved record",
+"保存した記録を読み込む",
+"载入保存的记录",
+"載入儲存的記錄"
+],
+"기록을 불러오는 중…": [
+"Loading the record…",
+"記録を読み込み中…",
+"正在载入记录…",
+"正在載入記錄…"
+],
+"이 곡만 보면": [
+"This song alone",
+"この曲だけ見ると",
+"只看这首歌",
+"只看這首歌"
+],
+"화면 캡처가 느려요 (초당 %.0f장)": [
+"Screen capture is slow (%s frames/s)",
+"画面キャプチャが遅いです (毎秒%s枚)",
+"画面捕获较慢 (每秒 %s 帧)",
+"畫面擷取較慢 (每秒 %s 幀)"
+],
+"노트가 둘로 쪼개져 보여요. 동그란 노트 스킨이면 [설정]에서 '동그란 노트'를 켜 주세요": [
+"Notes look split in two. If you use a round note skin, turn on 'Round notes' in [Settings]",
+"ノーツが2つに割れて見えます。丸いノーツのスキンなら[設定]で「丸いノーツ」をオンにしてください",
+"音符看起来裂成两半。如果是圆形音符皮肤，请在 [设置] 中开启“圆形音符”",
+"音符看起來裂成兩半。如果是圓形音符皮膚，請在 [設定] 中開啟「圓形音符」"
+],
+"일시정지 중이라 재지 않고 있어요. 위의 [다시 시작]을 눌러 주세요.": [
+"Paused, so nothing is being measured. Press [Resume] above.",
+"一時停止中なので測っていません。上の[再開]を押してください。",
+"已暂停，不在测量。请按上方的 [继续]。",
+"已暫停，不在測量。請按上方的 [繼續]。"
+],
+"방금 누른 키: (아무 키나 눌러 보세요)": [
+"Last key pressed: (press any key)",
+"今押したキー: (何かキーを押してみてください)",
+"刚按下的键: (请按任意键)",
+"剛按下的鍵: (請按任意鍵)"
+],
+"레인 순서대로 지정": [
+"Assign in lane order",
+"レーン順に割り当て",
+"按轨道顺序指定",
+"按軌道順序指定"
+],
+"그만뒀어요": [
+"Stopped",
+"やめました",
+"已停止",
+"已停止"
+],
+"그만": [
+"Stop",
+"やめる",
+"停止",
+"停止"
+],
+"다 지정했어요": [
+"All assigned",
+"すべて割り当てました",
+"全部指定完成",
+"全部指定完成"
+],
+"키를 누르세요…": [
+"Press a key…",
+"キーを押してください…",
+"请按键…",
+"請按鍵…"
+],
+"시각": [
+"Time",
+"時刻",
+"时间",
+"時間"
+],
+"모드": [
+"Mode",
+"モード",
+"模式",
+"模式"
+],
+"노트": [
+"Notes",
+"ノーツ",
+"音符",
+"音符"
+],
+"게임 100%아님(래더=점수)": [
+"Game not 100% (Ladder = score)",
+"ゲーム100%以外 (ラダー=スコア)",
+"游戏非 100% (天梯=分数)",
+"遊戲非 100% (天梯=分數)"
+],
+"분석기(지금)": [
+"Analyzer (now)",
+"分析ツール (今)",
+"分析器 (当前)",
+"分析器 (目前)"
+],
+"분석기(추천)": [
+"Analyzer (recommended)",
+"分析ツール (おすすめ)",
+"分析器 (推荐)",
+"分析器 (推薦)"
+],
+"계산": [
+"Used",
+"計算",
+"计算",
+"計算"
+],
+"추천값 적용": [
+"Apply recommended",
+"おすすめ値を適用",
+"应用推荐值",
+"套用推薦值"
+],
+"모은 곡 비우기": [
+"Clear collected songs",
+"集めた曲を空にする",
+"清空收集的歌曲",
+"清空收集的歌曲"
+],
+"보정 해제(0)": [
+"Remove offset (0)",
+"補正を解除 (0)",
+"取消补正 (0)",
+"取消補正 (0)"
+],
+"닫기": [
+"Close",
+"閉じる",
+"关闭",
+"關閉"
+],
+"[%s] 모은 곡 없음 · 지금 영점 보정 %+.1f ms": [
+"[%s] No songs collected · sync offset now %s ms",
+"[%s] 集めた曲なし · 今のズレ補正 %s ms",
+"[%s] 没有收集的歌曲 · 当前同步补正 %s ms",
+"[%s] 沒有收集的歌曲 · 目前同步補正 %s ms"
+],
+"버튼별 (%s · 노멀·하드·맥스 곡, 곡마다 그 판정 범위로):": [
+"Per button (%s · Normal, Hard and Max songs, each with its own judgement range):",
+"ボタン別 (%s · ノーマル·ハード·マックスの曲、それぞれの判定範囲で):",
+"按键别 (%s · 普通·困难·MAX 歌曲，各按其判定范围):",
+"按鍵別 (%s · 普通·困難·MAX 歌曲，各按其判定範圍):"
+],
+"  → 비교하려면 버튼마다 3곡 이상 필요해요": [
+"  → Comparing needs 3 or more songs per button",
+"  → 比べるにはボタンごとに3曲以上必要です",
+"  → 比较需要每个按键数至少 3 首歌",
+"  → 比較需要每個按鍵數至少 3 首歌"
+],
+"영점 보정 창 %d곡 (±%.1f)": [
+"Sync window, %s songs (±%s)",
+"ズレ補正画面 %s曲 (±%s)",
+"同步补正窗口 %s 首 (±%s)",
+"同步補正視窗 %s 首 (±%s)"
+],
+"[%s] 영점 보정 %+.1f ms 적용": [
+"[%s] Applied sync offset %s ms",
+"[%s] ズレ補正 %s ms を適用",
+"[%s] 已应用同步补正 %s ms",
+"[%s] 已套用同步補正 %s ms"
+],
+"추가했어요.": [
+"Added.",
+"追加しました。",
+"已添加。",
+"已新增。"
+],
+"방금 친 곡 기록이 없어요 (노트 100개 이상인 곡을 끝까지 쳐주세요).": [
+"No record of a recent song (play a song with 100+ notes to the end).",
+"直前の曲の記録がありません (100ノーツ以上の曲を最後まで叩いてください)。",
+"没有刚打歌曲的记录 (请把 100 个音符以上的歌曲打到最后)。",
+"沒有剛打歌曲的記錄 (請把 100 個音符以上的歌曲打到最後)。"
+],
+"지우기": [
+"Delete",
+"消す",
+"删除",
+"刪除"
+],
+"이름 모름 모두 고르기": [
+"Select all with no name",
+"名前不明をすべて選ぶ",
+"全选未知歌名",
+"全選未知歌名"
+],
+"고른 것 풀기": [
+"Clear selection",
+"選択を解除",
+"取消选择",
+"取消選擇"
+],
+"이름 모름": [
+"Unknown title",
+"名前不明",
+"未知歌名",
+"未知歌名"
+],
+"지우는 중…": [
+"Deleting…",
+"消しています…",
+"正在删除…",
+"正在刪除…"
+],
+"기록 보기 - ": [
+"Record - ",
+"記録 - ",
+"记录 - ",
+"記錄 - "
+],
+"\n이 기록의 %d곡 합쳐서: 추천 판정 타이밍 %+d → 예상 %.2f%%  (지금 %+d → %.2f%%)": [
+"\nAll %s songs in this record: recommended judgement time %s → est. %s%  (now %s → %s%)",
+"\nこの記録の%s曲を合わせて: おすすめ判定タイミング %s → 予想 %s%  (今 %s → %s%)",
+"\n此记录共 %s 首合计: 推荐判定时机 %s → 预计 %s%  (当前 %s → %s%)",
+"\n此記錄共 %s 首合計: 推薦判定時機 %s → 預計 %s%  (目前 %s → %s%)"
+],
+"   ·   게임: 100%% 아님 %d, BREAK %d": [
+"   ·   Game: not 100% %s, BREAK %s",
+"   ·   ゲーム: 100%以外 %s、BREAK %s",
+"   ·   游戏: 非 100% %s，BREAK %s",
+"   ·   遊戲: 非 100% %s，BREAK %s"
+],
+"   ·   게임(래더): %s점": [
+"   ·   Game (Ladder): %s pts",
+"   ·   ゲーム(ラダー): %s点",
+"   ·   游戏 (天梯): %s 分",
+"   ·   遊戲 (天梯): %s 分"
+],
+" → %.2f%% (%s점)": [
+" → %s% (%s pts)",
+" → %s% (%s点)",
+" → %s% (%s 分)",
+" → %s% (%s 分)"
+],
+"오답노트를 만들고 있어요…": [
+"Making the mistake review…",
+"ミス分析を作っています…",
+"正在生成错题本…",
+"正在生成錯題本…"
+],
+"오답노트 - ": [
+"Mistake review - ",
+"ミス分析 - ",
+"错题本 - ",
+"錯題本 - "
+],
+"근거 자료 보기": [
+"Show sources",
+"根拠資料を見る",
+"查看依据资料",
+"查看依據資料"
+],
+"리듬게임 팁 펼치기": [
+"Show rhythm game tips",
+"音ゲーのコツを開く",
+"展开音游技巧",
+"展開音遊技巧"
+],
+"숫자까지 자세히 보기": [
+"Show all numbers",
+"数字まで詳しく",
+"显示详细数字",
+"顯示詳細數字"
+],
+"이 곡 리플레이": [
+"Replay this song",
+"この曲をリプレイ",
+"回放这首歌",
+"重播這首歌"
+],
+"곡 흐름": [
+"Song flow",
+"曲の流れ",
+"歌曲走势",
+"歌曲走勢"
+],
+"밀도": [
+"Density",
+"密度",
+"密度",
+"密度"
+],
+"판정 단계": [
+"Judgement steps",
+"判定段階",
+"判定等级",
+"判定等級"
+],
+"패턴 분류": [
+"Patterns",
+"パターン分類",
+"键型分类",
+"鍵型分類"
+],
+" (개인용)": [
+" (Personal)",
+" (個人用)",
+" (个人版)",
+" (個人版)"
+],
+"리플레이 색과 노트를 찾는 색을 하나로 합쳤어요. 게임에서 사이드·트리거 색을 바꿨다면 [설정]의 [색]에서 게임과 같게 골라 주세요.": [
+"Replay colors and note detection colors are now one setting. If you changed side/trigger colors in the game, pick the same ones in [Settings] → [Colors].",
+"リプレイの色とノーツを探す色を一つにまとめました。ゲームでサイド·トリガーの色を変えた場合は、[設定]の[色]でゲームと同じ色を選んでください。",
+"回放颜色与音符识别颜色已合并。如果在游戏里改过侧键·扳机颜色，请在 [设置] 的 [颜色] 中选择与游戏相同的颜色。",
+"重播顏色與音符辨識顏色已合併。如果在遊戲裡改過側鍵·扳機顏色，請在 [設定] 的 [顏色] 中選擇與遊戲相同的顏色。"
+],
+"초기화": [
+"Reset",
+"リセット",
+"重置",
+"重置"
+],
+"이어서 하기": [
+"Continue",
+"続きから",
+"继续",
+"繼續"
+],
+"숨기기": [
+"Hide",
+"隠す",
+"隐藏",
+"隱藏"
+],
+"키 설정 열기": [
+"Open key settings",
+"キー設定を開く",
+"打开按键设置",
+"開啟按鍵設定"
+],
+"이 키로 바꾸기": [
+"Use these keys",
+"このキーに変える",
+"改用这些键",
+"改用這些鍵"
+],
+"보정 적용": [
+"Apply offset",
+"補正を適用",
+"应用补正",
+"套用補正"
+],
+"그만두기": [
+"Cancel",
+"やめる",
+"放弃",
+"放棄"
+],
+"무시": [
+"Ignore",
+"無視",
+"忽略",
+"忽略"
+],
+"100%% 범위 ±%.2f ms%s": [
+"100% range ±%s ms%s",
+"100%範囲 ±%s ms%s",
+"100% 范围 ±%s ms%s",
+"100% 範圍 ±%s ms%s"
+],
+"나만의 판정선": [
+"My judgement line",
+"自分の判定ライン",
+"我的判定线",
+"我的判定線"
+],
+"이번 곡": [
+"This song",
+"この曲",
+"这首歌",
+"這首歌"
+],
+"예상 정확도": [
+"Est. accuracy",
+"予想正確度",
+"预计准确率",
+"預計準確率"
+],
+"모은 기록 전체": [
+"All records",
+"集めた記録全体",
+"全部记录",
+"全部記錄"
+],
+"지금은 귀판정으로 재고 있어요. 노트를 보지 않고 소리에만 맞춰 친 판만 맞아요. 평소처럼 노트를 보고 쳤다면 아래에서 '눈판정 측정'을 골라 주세요.": [
+"Measuring by ear now. This only works for songs played to the sound without watching notes. If you watched the notes as usual, choose 'Measure by eye' below.",
+"今は音合わせで測っています。ノーツを見ず音だけに合わせた回だけが正しい値です。普段どおりノーツを見て叩いたなら、下で「目押し測定」を選んでください。",
+"当前按音押测量。只有不看音符、只跟着声音打的局才准确。如果像平时一样看着音符打，请在下方选择“目押测量”。",
+"目前按音押測量。只有不看音符、只跟著聲音打的局才準確。如果像平時一樣看著音符打，請在下方選擇「目押測量」。"
+],
+"판정·출력 타이밍은 게임 설정 화면의 숫자와 늘 같아야 해요.": [
+"Judgement time and note output time must always match the numbers on the game's settings screen.",
+"判定·ノーツ出力タイミングはゲーム設定画面の数字といつも同じにしてください。",
+"判定时机·音符显示时机必须始终与游戏设置画面的数字一致。",
+"判定時機·音符顯示時機必須始終與遊戲設定畫面的數字一致。"
+],
+"귀판정 유지를 껐어요. 이제 두 숫자가 따로 움직여요.": [
+"Ear timing lock is off. The two numbers now move separately.",
+"音合わせ維持をオフにしました。これから2つの数字は別々に動きます。",
+"已关闭保持音押。两个数字现在分别变动。",
+"已關閉保持音押。兩個數字現在分別變動。"
+],
+"으로": [
+"",
+"に",
+"",
+""
+],
+"로": [
+"",
+"に",
+"",
+""
+],
+"판정": [
+"Judgement",
+"判定",
+"判定",
+"判定"
+],
+"출력": [
+"Note output",
+"ノーツ出力",
+"音符显示",
+"音符顯示"
+],
+"디맥냥이의 %s 바꿨어요. 게임 설정에서도 똑같이 바꿔 주세요.": [
+"DmJudge changed: %s. Change the game's settings to match.",
+"DmJudgeの%s変えました。ゲーム設定も同じように変えてください。",
+"DmJudge 已将%s。游戏设置也请同样修改。",
+"DmJudge 已將%s。遊戲設定也請同樣變更。"
+],
+"CSV 저장": [
+"Save CSV",
+"CSV保存",
+"保存 CSV",
+"儲存 CSV"
+],
+"출력 타이밍 · FAST/SLOW 범위 · 버튼별 영점 · 귀판정도 보여줘요.": [
+"Also shows note output time, FAST/SLOW range, per-button sync offset and ear mode.",
+"ノーツ出力タイミング · FAST/SLOW範囲 · ボタン別ズレ補正 · 音合わせも表示します。",
+"同时显示音符显示时机 · FAST/SLOW 范围 · 按键别同步值 · 音押。",
+"同時顯示音符顯示時機 · FAST/SLOW 範圍 · 按鍵別同步值 · 音押。"
+],
+"친 노트가 얼마나 빨랐는지·늦었는지 게임 위에 바로 보여줘요.": [
+"Shows right over the game how early or late each note was.",
+"叩いたノーツがどれだけ早かったか·遅かったかをゲームの上にすぐ表示します。",
+"直接在游戏上方显示每个音符偏快或偏慢多少。",
+"直接在遊戲上方顯示每個音符偏快或偏慢多少。"
+],
+"위치 초기화": [
+"Reset position",
+"位置をリセット",
+"重置位置",
+"重置位置"
+],
+"폭 초기화": [
+"Reset width",
+"幅をリセット",
+"重置宽度",
+"重置寬度"
+],
+"가운데": [
+"Center",
+"中央",
+"中间",
+"中間"
+],
+"기본 색": [
+"Default color",
+"基本の色",
+"默认颜色",
+"預設顏色"
+],
+"폴더": [
+"Folder",
+"フォルダー",
+"文件夹",
+"資料夾"
+],
+"사이드·트리거는 게임과 같은 색으로 골라 주세요. 이 색으로 노트를 찾고 리플레이에도 그려요. 노트 1·2는 그림에만 써요.\n\n": [
+"Pick the same side and trigger colors as the game. Notes are found by these colors, and replays use them too. Note 1 and 2 are only for drawing.\n\n",
+"サイド·トリガーはゲームと同じ色を選んでください。この色でノーツを探し、リプレイにも使います。ノーツ1·2は絵にだけ使います。\n\n",
+"侧键·扳机请选择与游戏相同的颜色。用这些颜色寻找音符，回放也会使用。音符 1·2 只用于绘图。\n\n",
+"側鍵·扳機請選擇與遊戲相同的顏色。用這些顏色尋找音符，重播也會使用。音符 1·2 只用於繪圖。\n\n"
+],
+"모두 처음 색으로": [
+"Reset all colors",
+"すべて最初の色に",
+"全部恢复初始颜色",
+"全部恢復初始顏色"
+],
+"측정 방식을 바꿨어요. 눈판정·귀판정 기록이 섞이면 추천이 둘 다 틀어지니, 위의 [초기화]를 누르고 새로 시작해 주세요.": [
+"Measuring method changed. Mixing eye and ear records throws off both recommendations, so press [Reset] above and start fresh.",
+"測定方法を変えました。目押しと音合わせの記録が混ざると両方のおすすめがずれるので、上の[リセット]を押して新しく始めてください。",
+"已更改测量方式。目押和音押记录混在一起会让两种推荐都不准，请按上方的 [重置] 重新开始。",
+"已變更測量方式。目押和音押記錄混在一起會讓兩種推薦都不準，請按上方的 [重置] 重新開始。"
+],
+"OBS 인디케이터를 먼저 켜 주세요.": [
+"Turn on the OBS indicator first.",
+"先にOBSインジケーターをオンにしてください。",
+"请先开启 OBS 指示器。",
+"請先開啟 OBS 指示器。"
+],
+"복사했어요: %s  (OBS → 소스 추가 → 브라우저 → URL에 붙여넣기)": [
+"Copied: %s  (OBS → Add source → Browser → paste into URL)",
+"コピーしました: %s  (OBS → ソース追加 → ブラウザ → URLに貼り付け)",
+"已复制: %s  (OBS → 添加来源 → 浏览器 → 粘贴到 URL)",
+"已複製: %s  (OBS → 新增來源 → 瀏覽器 → 貼上到 URL)"
+],
+"이동 끝": [
+"Finish moving",
+"移動を終える",
+"结束移动",
+"結束移動"
+],
+"그만 읽기": [
+"Stop reading",
+"読むのをやめる",
+"停止读取",
+"停止讀取"
+],
+"다 쟀어요! 게임 설정에서 %s 바꾸고 [게임에서 바꿨어요]를 누르세요. (지금 %s 타이밍 %+d · %d노트)": [
+"All measured! In the game's settings, change %s, then press [Changed in game]. (%s time now %s · %s notes)",
+"測り終わりました! ゲーム設定で%s変えて[ゲームで変えました]を押してください。(今の%sタイミング %s · %sノーツ)",
+"测量完成！请在游戏设置中把%s，然后按 [已在游戏中修改]。(当前%s时机 %s · %s 个音符)",
+"測量完成！請在遊戲設定中把%s，然後按 [已在遊戲中變更]。(目前%s時機 %s · %s 個音符)"
+],
+"디맥냥이도 %s 맞췄어요. 이제 자동 중점을 꺼도 돼요.": [
+"DmJudge now matches: %s. You can turn auto center off.",
+"DmJudgeも%s合わせました。もう自動中心合わせをオフにして構いません。",
+"DmJudge 也已将%s。现在可以关闭自动居中了。",
+"DmJudge 也已將%s。現在可以關閉自動居中了。"
+],
+"재는 중이에요. 편하게 치세요. (판정선 %s ms 옮김 · %d노트)": [
+"Measuring. Just play comfortably. (judgement line moved %s ms · %s notes)",
+"測っています。楽に叩いてください。(判定ライン %s ms 移動 · %sノーツ)",
+"正在测量，请轻松地打。(判定线移动 %s ms · %s 个音符)",
+"正在測量，請輕鬆地打。(判定線移動 %s ms · %s 個音符)"
+],
+"판정선은 옮기고 있어요. 게임에 넣을 숫자는 영점을 맞춘 뒤에 알려드려요.": [
+"The judgement line is moving. You'll get the number for the game after syncing.",
+"判定ラインは動かしています。ゲームに入れる数字はズレを合わせた後にお知らせします。",
+"判定线正在移动。要填入游戏的数字会在同步后告诉你。",
+"判定線正在移動。要填入遊戲的數字會在同步後告訴你。"
+],
+"기록 폴더": [
+"Records folder",
+"記録フォルダー",
+"记录文件夹",
+"記錄資料夾"
+],
+"진단용 화면 저장 켬: 인디케이터가 잘못 본 것 같은 순간의 화면을 dumps 폴더에 저장해요 (켤 때마다 최대 40개, 1개 약 8MB). 문제가 있을 때만 켜고, [폴더]의 dump_*.npz와 그 판 _raw.csv를 보내 주세요.": [
+"Diagnostic saving on: screens where the indicator may have misread are saved in the dumps folder (up to 40 each time it is on, about 8 MB each). Use it only when there is a problem, then send the dump_*.npz files from [Folder] and that song's _raw.csv.",
+"診断用の画面保存オン: インジケーターが見間違えたらしい瞬間の画面をdumpsフォルダーに保存します (オンにするたび最大40個、1個約8MB)。問題があるときだけオンにし、[フォルダー]のdump_*.npzとその回の_raw.csvを送ってください。",
+"诊断画面保存已开启: 指示器疑似看错的瞬间画面会保存到 dumps 文件夹 (每次开启最多 40 个，每个约 8MB)。请只在有问题时开启，并发送 [文件夹] 中的 dump_*.npz 和该局的 _raw.csv。",
+"診斷畫面儲存已開啟: 指示器疑似看錯的瞬間畫面會儲存到 dumps 資料夾 (每次開啟最多 40 個，每個約 8MB)。請只在有問題時開啟，並發送 [資料夾] 中的 dump_*.npz 和該局的 _raw.csv。"
+],
+"진단용 화면 저장 끔 (평소엔 꺼 두세요). 이미 저장된 dumps 폴더 파일은 지워도 돼요.": [
+"Diagnostic saving off (keep it off normally). You can delete files already in the dumps folder.",
+"診断用の画面保存オフ (普段はオフに)。すでに保存されたdumpsフォルダーのファイルは消して構いません。",
+"诊断画面保存已关闭 (平时请关闭)。dumps 文件夹中已保存的文件可以删除。",
+"診斷畫面儲存已關閉 (平時請關閉)。dumps 資料夾中已儲存的檔案可以刪除。"
+],
+"진단 폴더": [
+"Diagnostics folder",
+"診断フォルダー",
+"诊断文件夹",
+"診斷資料夾"
+],
+"기어 위치 %s: 영역 x %.0f ~ %.0f%s": [
+"Gear position %s: area x %s ~ %s%s",
+"ギアの位置 %s: エリア x %s ~ %s%s",
+"下落区位置 %s: 区域 x %s ~ %s%s",
+"下落區位置 %s: 區域 x %s ~ %s%s"
+],
+"자동 판별: 곡이 시작되면 처음 몇 초 동안 4/5/6/8B를 알아내요 (그동안만 분석이 조금 무거워요)": [
+"Auto detect: finds 4/5/6/8B in the first few seconds of a song (analysis is slightly heavier only during that time)",
+"自動判別: 曲が始まると最初の数秒で4/5/6/8Bを見分けます (その間だけ分析が少し重くなります)",
+"自动识别: 歌曲开始的前几秒内识别 4/5/6/8B (仅这段时间分析稍重)",
+"自動辨識: 歌曲開始的前幾秒內辨識 4/5/6/8B (僅這段時間分析稍重)"
+],
+"%s 설정: %s · 판정 타이밍 %+d · 출력 타이밍 %+d · 영점 보정 %+.1f ms": [
+"%s settings: %s · judgement time %s · note output time %s · sync offset %s ms",
+"%s設定: %s · 判定タイミング %s · ノーツ出力タイミング %s · ズレ補正 %s ms",
+"%s 设置: %s · 判定时机 %s · 音符显示时机 %s · 同步补正 %s ms",
+"%s 設定: %s · 判定時機 %s · 音符顯示時機 %s · 同步補正 %s ms"
+],
+"지금까지 모은 분석을 비울까요?\n\n저장한 기록 파일과 설정은 그대로 있어요.": [
+"Clear the analysis collected so far?\n\nSaved record files and settings stay as they are.",
+"ここまで集めた分析を空にしますか?\n\n保存した記録ファイルと設定はそのまま残ります。",
+"要清空目前收集的分析吗？\n\n已保存的记录文件和设置会保留。",
+"要清空目前收集的分析嗎？\n\n已儲存的記錄檔案和設定會保留。"
+],
+"새 버전이 있는지 보는 중이에요": [
+"Checking for a new version",
+"新しいバージョンを確認しています",
+"正在检查新版本",
+"正在檢查新版本"
+],
+"잘 켜지는지 시험하는 중이에요": [
+"Testing that it starts properly",
+"正しく起動するか試しています",
+"正在测试能否正常启动",
+"正在測試能否正常啟動"
+],
+"곧 다시 켜져요": [
+"Restarting shortly",
+"まもなく再起動します",
+"即将重新启动",
+"即將重新啟動"
+],
+"업데이트를 못 했어요": [
+"Update failed",
+"アップデートできませんでした",
+"更新失败",
+"更新失敗"
+],
+"깃허브로 가기": [
+"Go to GitHub",
+"GitHubへ",
+"前往 GitHub",
+"前往 GitHub"
+],
+"키 %d개를 바꿨어요. 다음 곡부터 적용돼요 (확인은 [설정] 탭 [키 설정])": [
+"Changed %s keys. Applies from the next song (check in [Settings] → [Key settings])",
+"キーを%s個変えました。次の曲から適用されます (確認は[設定]の[キー設定])",
+"已更改 %s 个键。从下一首歌开始生效 (可在 [设置] 的 [按键设置] 中查看)",
+"已變更 %s 個鍵。從下一首歌開始生效 (可在 [設定] 的 [按鍵設定] 中查看)"
+],
+"\n곡에서 실제로 누른 키예요. [이 키로 바꾸기]를 누르면 그 레인 키가 이걸로 바뀌어요.": [
+"\nThese are the keys actually pressed in the song. Press [Use these keys] to switch those lanes to them.",
+"\n曲で実際に押したキーです。[このキーに変える]を押すと、そのレーンのキーがこれに変わります。",
+"\n这是歌曲中实际按下的键。按 [改用这些键] 即可把该轨道的键改成它们。",
+"\n這是歌曲中實際按下的鍵。按 [改用這些鍵] 即可把該軌道的鍵改成它們。"
+],
+"\n게임에서는 쳤는데 설정한 키가 안 눌렸어요. [키 설정 열기]에서 실제로 치는 키로 바꿔 주세요.": [
+"\nYou hit notes in the game but the assigned key wasn't pressed. In [Open key settings], change it to the key you really use.",
+"\nゲームでは叩いたのに、設定したキーが押されていません。[キー設定を開く]で実際に使うキーに変えてください。",
+"\n游戏里打到了，但设置的键没有被按下。请在 [打开按键设置] 中改成实际使用的键。",
+"\n遊戲裡打到了，但設定的鍵沒有被按下。請在 [開啟按鍵設定] 中改成實際使用的鍵。"
+],
+"④ 게임 판정·출력 타이밍 입력 ([판정·영점] 탭)": [
+"④ Enter the game's judgement time and note output time ([Timing & sync] tab)",
+"④ ゲームの判定·ノーツ出力タイミングを入力 ([判定·ズレ補正]タブ)",
+"④ 输入游戏的判定时机·音符显示时机 ([判定·同步] 标签)",
+"④ 輸入遊戲的判定時機·音符顯示時機 ([判定·同步] 分頁)"
+],
+"④ 게임 판정 타이밍 입력 ([판정·영점] 탭)": [
+"④ Enter the game's judgement time ([Timing & sync] tab)",
+"④ ゲームの判定タイミングを入力 ([判定·ズレ補正]タブ)",
+"④ 输入游戏的判定时机 ([判定·同步] 标签)",
+"④ 輸入遊戲的判定時機 ([判定·同步] 分頁)"
+],
+"⑤ 결과 화면까지 한 곡 치기 (%d곡)": [
+"⑤ Play one song through to the result screen (%s songs)",
+"⑤ リザルト画面まで1曲叩く (%s曲)",
+"⑤ 打一首歌直到结算画面 (%s 首)",
+"⑤ 打一首歌直到結算畫面 (%s 首)"
+],
+"영점 맞춤": [
+"Synced",
+"ズレ調整済み",
+"已同步",
+"已同步"
+],
+"처음 설정 %d/%d · 다음: %s": [
+"First setup %s/%s · Next: %s",
+"初期設定 %s/%s · 次: %s",
+"初始设置 %s/%s · 下一步: %s",
+"初始設定 %s/%s · 下一步: %s"
+],
+"영점 조절을 시작해요. 일부러 빠르게 한 판, 늦게 한 판 쳐 주세요. 곡이 끝날 때마다 추천이 떠요": [
+"Syncing started. Play one song early and one late on purpose. A recommendation appears after each song",
+"ズレ合わせを始めます。わざと早く1回、遅く1回叩いてください。曲が終わるたびにおすすめが出ます",
+"开始同步。请故意打快一局、打慢一局。每首歌结束后都会显示推荐",
+"開始同步。請故意打快一局、打慢一局。每首歌結束後都會顯示推薦"
+],
+"아직 적용할 추천이 없어요. 한 판 더 쳐 주세요.": [
+"Nothing to apply yet. Play one more song.",
+"まだ適用できるおすすめがありません。もう1回叩いてください。",
+"还没有可应用的推荐。请再打一局。",
+"還沒有可套用的推薦。請再打一局。"
+],
+"끝내기": [
+"Finish",
+"終わる",
+"完成",
+"完成"
+],
+"디맥냥이 영점을 %+.1f → %+.1f로 바꾸세요 (게임 설정은 그대로)\n결과 화면 %d곡으로 보니 맞는 범위가 %+.1f ~ %+.1f예요.": [
+"Changing the DmJudge sync offset from %s to %s is a good idea (leave the game settings alone)\nAcross %s result screens, the matching range is %s ~ %s.",
+"DmJudgeのズレ補正を %s → %s に変えるのがおすすめです (ゲームの設定はそのまま)\nリザルト画面%s曲から見て、合う範囲は %s ~ %s です。",
+"建议把 DmJudge 的同步值从 %s 改为 %s (游戏设置保持不变)\n根据 %s 首歌的结算画面，匹配范围是 %s ~ %s。",
+"建議把 DmJudge 的同步值從 %s 改為 %s (遊戲設定保持不變)\n根據 %s 首歌的結算畫面，符合範圍是 %s ~ %s。"
+],
+"곡 목록을 저장하지 못했어요. 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.": [
+"Couldn't save the song list. Check that the DmJudge folder is writable.",
+"曲リストを保存できませんでした。DmJudgeフォルダーに書き込めるか確認してください。",
+"无法保存歌曲列表。请检查 DmJudge 文件夹是否可写。",
+"無法儲存歌曲列表。請檢查 DmJudge 資料夾是否可寫。"
+],
+"곡 목록을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.": [
+"Couldn't download the song list. Check your internet connection and try again.",
+"曲リストを受信できませんでした。インターネット接続を確認してもう一度押してください。",
+"无法下载歌曲列表。请检查网络连接后重试。",
+"無法下載歌曲列表。請檢查網路連線後重試。"
+],
+"받은 곡 목록이 이상해서 넣지 않았어요. 지금 목록을 그대로 써요.": [
+"The downloaded song list looked wrong, so it wasn't used. The current list stays.",
+"受信した曲リストがおかしいため入れませんでした。今のリストをそのまま使います。",
+"下载的歌曲列表异常，未采用。继续使用当前列表。",
+"下載的歌曲列表異常，未採用。繼續使用目前列表。"
+],
+"막대 양끝 ±%.0f ms (FAST/SLOW 범위 ±%.1f에 맞춰 자동)": [
+"Bar ends at ±%s ms (automatic, from the FAST/SLOW range ±%s)",
+"バーの両端 ±%s ms (FAST/SLOW範囲±%sに合わせて自動)",
+"指示条两端 ±%s ms (根据 FAST/SLOW 范围 ±%s 自动)",
+"指示條兩端 ±%s ms (根據 FAST/SLOW 範圍 ±%s 自動)"
+],
+"추천 출력 타이밍 (귀판정)": [
+"Recommended note output time (by ear)",
+"おすすめノーツ出力タイミング (音合わせ)",
+"推荐音符显示时机 (音押)",
+"推薦音符顯示時機 (音押)"
+],
+"지금 %+d": [
+"now %s",
+"今 %s",
+"当前 %s",
+"目前 %s"
+],
+"치는 중이에요. 결과 화면이 나오면 계산해요.": [
+"Playing. It will be calculated when the result screen appears.",
+"プレイ中です。リザルト画面が出たら計算します。",
+"正在打歌。出现结算画面后计算。",
+"正在打歌。出現結算畫面後計算。"
+],
+"영점 %+.1f · %s": [
+"Sync %s · %s",
+"ズレ補正 %s · %s",
+"同步值 %s · %s",
+"同步值 %s · %s"
+],
+"아직 기록이 없어요": [
+"No records yet",
+"まだ記録がありません",
+"还没有记录",
+"還沒有記錄"
+],
+"곡을 결과 화면까지 치면 여기에 나와요.": [
+"Play a song through to the result screen and it appears here.",
+"リザルト画面まで叩くとここに出ます。",
+"把歌曲打到结算画面后会显示在这里。",
+"把歌曲打到結算畫面後會顯示在這裡。"
+],
+"영점 맞추는 중": [
+"Syncing",
+"ズレを合わせ中",
+"正在同步",
+"正在同步"
+],
+"흔들림 ±%.1f ms": [
+"Spread ±%s ms",
+"ばらつき ±%s ms",
+"波动 ±%s ms",
+"波動 ±%s ms"
+],
+"최근 3,000노트": [
+"last 3,000 notes",
+"最近3,000ノーツ",
+"最近 3,000 个音符",
+"最近 3,000 個音符"
+],
+"게임과 디맥냥이의 출력 타이밍을 둘 다 %+d로 바꾸면 돼요 (판정 타이밍 %+d %s %d)": [
+"Change note output time to %s in both the game and DmJudge (judgement time %s %s %s)",
+"ゲームとDmJudgeのノーツ出力タイミングを両方 %s に変えてください (判定タイミング %s %s %s)",
+"把游戏和 DmJudge 的音符显示时机都改为 %s (判定时机 %s %s %s)",
+"把遊戲和 DmJudge 的音符顯示時機都改為 %s (判定時機 %s %s %s)"
+],
+"영점을 맞추는 중이에요. 끝나면 판정 타이밍을 얼마로 바꿀지 알려드려요.": [
+"Syncing. When it's done, you'll see what to change the judgement time to.",
+"ズレを合わせています。終わったら判定タイミングをいくつに変えるかお知らせします。",
+"正在同步。完成后会告诉你判定时机该改成多少。",
+"正在同步。完成後會告訴你判定時機該改成多少。"
+],
+"모은 기록 %d노트 · 지금 설정 예상 %.2f%% · 추천값일 때 여유: 빠른 쪽 %.0f / 느린 쪽 %.0f ms": [
+"%s notes collected · est. %s% at current settings · margin at the recommended value: early side %s / late side %s ms",
+"集めた記録 %sノーツ · 今の設定で予想 %s% · おすすめ値での余裕: 早い側 %s / 遅い側 %s ms",
+"已收集 %s 个音符 · 当前设置预计 %s% · 推荐值下的余量: 快侧 %s / 慢侧 %s ms",
+"已收集 %s 個音符 · 目前設定預計 %s% · 推薦值下的餘量: 快側 %s / 慢側 %s ms"
+],
+"출력 타이밍 = 판정 타이밍 %s %d · 화면 기준 평균 %s ms%s": [
+"Note output time = judgement time %s %s · average %s ms on screen%s",
+"ノーツ出力タイミング = 判定タイミング %s %s · 画面基準の平均 %s ms%s",
+"音符显示时机 = 判定时机 %s %s · 以画面为准平均 %s ms%s",
+"音符顯示時機 = 判定時機 %s %s · 以畫面為準平均 %s ms%s"
+],
+"분석하는 화면이 적어요 (초당 %.0f장, PC가 바빠요)": [
+"Few frames are being analyzed (%s/s, the PC is busy)",
+"分析する画面が少ないです (毎秒%s枚、PCが忙しい状態)",
+"分析的画面较少 (每秒 %s 帧，电脑繁忙)",
+"分析的畫面較少 (每秒 %s 幀，電腦繁忙)"
+],
+"꺼짐": [
+"Off",
+"オフ",
+"关闭",
+"關閉"
+],
+"오류": [
+"Error",
+"エラー",
+"错误",
+"錯誤"
+],
+"%s 분석 중 · 화면 %.0f fps · 키 입력 %s": [
+"Analyzing %s · screen %s fps · key input %s",
+"%s 分析中 · 画面 %s fps · キー入力 %s",
+"%s 分析中 · 画面 %s fps · 按键输入 %s",
+"%s 分析中 · 畫面 %s fps · 按鍵輸入 %s"
+],
+"방금 누른 키: %s%s": [
+"Last key pressed: %s%s",
+"今押したキー: %s%s",
+"刚按下的键: %s%s",
+"剛按下的鍵: %s%s"
+],
+"%s 키를 누르세요 (%d/%d)": [
+"Press the key for %s (%s/%s)",
+"%sのキーを押してください (%s/%s)",
+"请按%s的键 (%s/%s)",
+"請按%s的鍵 (%s/%s)"
+],
+"아직 정할 수 없어요: %s ms가 비슷하게 맞아요 (%d곡)\n'100%% 아닌 개수'만으로는 FAST 쪽으로 밀린 값과 SLOW 쪽으로 밀린 값을 못 가려요. 곡을 더 모으거나, 게임 FAST/SLOW 표시를 켜고 치면 정해져요. 지금 %+.1f ms": [
+"Can't decide yet: %s ms fit about equally well (%s songs)\nThe count of non-100% notes alone can't separate a FAST-shifted value from a SLOW-shifted one. Collect more songs, or play with the game's FAST/SLOW display on. Now %s ms",
+"まだ決められません: %s ms が同じくらい合います (%s曲)\n「100%以外の数」だけではFAST側にずれた値とSLOW側にずれた値を区別できません。曲をもっと集めるか、ゲームのFAST/SLOW表示をオンにして叩くと決まります。今 %s ms",
+"还不能确定: %s ms 的吻合程度相近 (%s 首)\n仅凭“非 100% 数量”无法区分偏 FAST 和偏 SLOW 的值。请收集更多歌曲，或打开游戏的 FAST/SLOW 显示再打。当前 %s ms",
+"還不能確定: %s ms 的吻合程度相近 (%s 首)\n僅憑「非 100% 數量」無法區分偏 FAST 和偏 SLOW 的值。請收集更多歌曲，或開啟遊戲的 FAST/SLOW 顯示再打。目前 %s ms"
+],
+"  ✔ 지금 값이 범위 안이에요": [
+"  ✔ The current value is within range",
+"  ✔ 今の値は範囲内です",
+"  ✔ 当前值在范围内",
+"  ✔ 目前值在範圍內"
+],
+"  → 바꾸는 게 좋아요": [
+"  → Changing it is recommended",
+"  → 変えるのがおすすめです",
+"  → 建议修改",
+"  → 建議變更"
+],
+"  (3곡 이상 모으면 믿을 만해요)": [
+"  (reliable with 3 or more songs)",
+"  (3曲以上集めると信頼できます)",
+"  (收集 3 首以上才可靠)",
+"  (收集 3 首以上才可靠)"
+],
+"[%s] 추천 영점 보정 %+.1f ms  (맞는 범위 %+.1f ~ %+.1f, %d곡)%s\n지금 %+.1f ms%s": [
+"[%s] Recommended sync offset %s ms  (matching range %s ~ %s, %s songs)%s\nNow %s ms%s",
+"[%s] おすすめズレ補正 %s ms  (合う範囲 %s ~ %s、%s曲)%s\n今 %s ms%s",
+"[%s] 推荐同步补正 %s ms  (匹配范围 %s ~ %s，%s 首)%s\n当前 %s ms%s",
+"[%s] 推薦同步補正 %s ms  (符合範圍 %s ~ %s，%s 首)%s\n目前 %s ms%s"
+],
+"모든 게임 모드 곡": [
+"Songs from all game modes",
+"全ゲームモードの曲",
+"所有游戏模式的歌曲",
+"所有遊戲模式的歌曲"
+],
+"  %s : %+.1f ms (맞는 범위 %+.1f ~ %+.1f, %d곡) · 지금 %s %+.1f%s": [
+"  %s : %s ms (matching range %s ~ %s, %s songs) · now %s %s%s",
+"  %s : %s ms (合う範囲 %s ~ %s、%s曲) · 今 %s %s%s",
+"  %s : %s ms (匹配范围 %s ~ %s，%s 首) · 当前 %s %s%s",
+"  %s : %s ms (符合範圍 %s ~ %s，%s 首) · 目前 %s %s%s"
+],
+"[%s] 모은 곡이 없어요.": [
+"[%s] No songs collected.",
+"[%s] 集めた曲がありません。",
+"[%s] 没有收集的歌曲。",
+"[%s] 沒有收集的歌曲。"
+],
+"[%s] 아직 FAST 쪽/SLOW 쪽 값을 못 가려서 적용하지 않았어요.": [
+"[%s] The FAST-side and SLOW-side values can't be told apart yet, so nothing was applied.",
+"[%s] まだFAST側/SLOW側の値を区別できないため、適用していません。",
+"[%s] 还无法区分 FAST 侧/SLOW 侧的值，因此未应用。",
+"[%s] 還無法區分 FAST 側/SLOW 側的值，因此未套用。"
+],
+"내역을 찾지 못했어요. [깃허브로 가기]에서 볼 수 있어요.": [
+"History not found. See it via [Go to GitHub].",
+"履歴が見つかりません。[GitHubへ]から見られます。",
+"未找到更新记录。可通过 [前往 GitHub] 查看。",
+"未找到更新記錄。可通過 [前往 GitHub] 查看。"
+],
+"%d곡을 지울까요?\n\n기록과 사진은 휴지통으로 가요.\n오답노트 통계와 영점 추천에서도 빠지고, 휴지통에서 되살려도 통계는 돌아오지 않아요.": [
+"Delete %s songs?\n\nRecords and screenshots go to the Recycle Bin.\nThey are also removed from mistake review statistics and the sync recommendation, and restoring them from the Recycle Bin does not bring the statistics back.",
+"%s曲を消しますか?\n\n記録と写真はごみ箱に移ります。\nミス分析の統計とズレ補正のおすすめからも除かれ、ごみ箱から戻しても統計は戻りません。",
+"要删除 %s 首歌曲吗？\n\n记录和截图会移到回收站。\n错题本统计和同步推荐中也会移除，从回收站恢复后统计也不会恢复。",
+"要刪除 %s 首歌曲嗎？\n\n記錄和截圖會移到資源回收筒。\n錯題本統計和同步推薦中也會移除，從資源回收筒恢復後統計也不會恢復。"
+],
+" · 결과 100%%아님 %d, BREAK %d": [
+" · Result: not 100% %s, BREAK %s",
+" · リザルト 100%以外 %s、BREAK %s",
+" · 结算 非 100% %s，BREAK %s",
+" · 結算 非 100% %s，BREAK %s"
+],
+"%d. %s · %d:%02d · %d노트%s": [
+"%s. %s · %s:%s · %s notes%s",
+"%s. %s · %s:%s · %sノーツ%s",
+"%s. %s · %s:%s · %s 个音符%s",
+"%s. %s · %s:%s · %s 個音符%s"
+],
+"불러온 곡 %d": [
+"Loaded song %s",
+"読み込んだ曲 %s",
+"已载入歌曲 %s",
+"已載入歌曲 %s"
+],
+"분석기: FAST %d · SLOW %d (±%.2f 밖) · 중앙 %s ms · 흔들림 ±%.1f%s": [
+"Analyzer: FAST %s · SLOW %s (outside ±%s) · median %s ms · spread ±%s%s",
+"分析ツール: FAST %s · SLOW %s (±%s の外) · 中央値 %s ms · ばらつき ±%s%s",
+"分析器: FAST %s · SLOW %s (±%s 之外) · 中位数 %s ms · 波动 ±%s%s",
+"分析器: FAST %s · SLOW %s (±%s 之外) · 中位數 %s ms · 波動 ±%s%s"
+],
+"오답노트로 돌아가기": [
+"Back to mistake review",
+"ミス分析に戻る",
+"返回错题本",
+"返回錯題本"
+],
+"리듬게임 팁 접기": [
+"Hide rhythm game tips",
+"音ゲーのコツを閉じる",
+"收起音游技巧",
+"收起音遊技巧"
+],
+"간단히 보기": [
+"Show less",
+"簡単に見る",
+"简单查看",
+"簡單查看"
+],
+" · 노란 점선 = 점수를 많이 잃은 구간": [
+" · Yellow dashes = where you lost the most points",
+" · 黄色の点線 = スコアを多く失った区間",
+" · 黄色虚线 = 失分较多的区间",
+" · 黃色虛線 = 失分較多的區間"
+],
+" (OBS판)": [
+" (OBS edition)",
+" (OBS版)",
+" (OBS 版)",
+" (OBS 版)"
+],
+" 끄기": [
+" off",
+"をオフ",
+" 关闭",
+" 關閉"
+],
+" 켜기": [
+" on",
+"をオン",
+" 开启",
+" 開啟"
+],
+"크기 %": [
+"Size %",
+"サイズ %",
+"大小 %",
+"大小 %"
+],
+"창 투명도 %": [
+"Window opacity %",
+"ウィンドウの透明度 %",
+"窗口不透明度 %",
+"視窗不透明度 %"
+],
+"사이드 색": [
+"Side color",
+"サイドの色",
+"侧键颜色",
+"側鍵顏色"
+],
+"트리거 색": [
+"Trigger color",
+"トリガーの色",
+"扳机颜色",
+"扳機顏色"
+],
+"색을 읽었어요. ": [
+"Colors read.",
+"色を読みました。",
+"已读取颜色。",
+"已讀取顏色。"
+],
+"편하게 치기만 하면 디맥냥이 판정선이 내가 치는 자리로 저절로 움직여요. 다 재면 게임에 넣을 숫자를 알려드려요.\n\n": [
+"Just play comfortably, and DmJudge's judgement line moves to where you actually hit. When it's done, you'll get the number to enter in the game.\n\n",
+"楽に叩くだけで、DmJudgeの判定ラインが自分の叩く位置へ自動で動きます。測り終わると、ゲームに入れる数字をお知らせします。\n\n",
+"只要轻松地打，DmJudge 的判定线就会自动移到你击打的位置。测完后会告诉你要填入游戏的数字。\n\n",
+"只要輕鬆地打，DmJudge 的判定線就會自動移到你擊打的位置。測完後會告訴你要填入遊戲的數字。\n\n"
+],
+"영점 조절을 끝내면 재기 시작해요.": [
+"Measuring starts after syncing is finished.",
+"ズレ合わせを終えると測り始めます。",
+"完成同步后开始测量。",
+"完成同步後開始測量。"
+],
+"기록 저장 켜짐: 곡이 끝나 결과 화면을 읽으면 '%s'에 자동 저장해요.": [
+"Record saving on: when a song ends and the result screen is read, it is saved to '%s' automatically.",
+"記録の保存オン: 曲が終わりリザルト画面を読むと「%s」に自動保存します。",
+"记录保存已开启: 歌曲结束并读取结算画面后，自动保存到“%s”。",
+"記錄儲存已開啟: 歌曲結束並讀取結算畫面後，自動儲存到「%s」。"
+],
+"폴더를 열지 못했어요: %r": [
+"Couldn't open the folder: %s",
+"フォルダーを開けませんでした: %s",
+"无法打开文件夹: %s",
+"無法開啟資料夾: %s"
+],
+"폴더를 열지 못했어요: %r\n%s": [
+"Couldn't open the folder: %s\n%s",
+"フォルダーを開けませんでした: %s\n%s",
+"无法打开文件夹: %s\n%s",
+"無法開啟資料夾: %s\n%s"
+],
+"게임 모드: %s · 설정값은 그대로예요 (모드마다 다르게 쓰려면 [게임 모드마다 따로])": [
+"Game mode: %s · settings unchanged (to use different ones per mode, choose [Separate per game mode])",
+"ゲームモード: %s · 設定値はそのままです (モードごとに変えるには[ゲームモードごと])",
+"游戏模式: %s · 设置值不变 (想按模式分别使用请选 [按游戏模式分开])",
+"遊戲模式: %s · 設定值不變 (想按模式分別使用請選 [按遊戲模式分開])"
+],
+"영점 보정 %+.1f ms (%s)": [
+"Sync offset %s ms (%s)",
+"ズレ補正 %s ms (%s)",
+"同步补正 %s ms (%s)",
+"同步補正 %s ms (%s)"
+],
+"모든 버튼이 같은 영점을 써요": [
+"All buttons use the same sync offset",
+"すべてのボタンが同じズレ補正を使います",
+"所有按键数使用同一个同步值",
+"所有按鍵數使用同一個同步值"
+],
+"새 버전을 받는 중이에요  %d%%": [
+"Downloading the new version  %s%",
+"新しいバージョンを受信中です  %s%",
+"正在下载新版本  %s%",
+"正在下載新版本  %s%"
+],
+"새 버전 v%s이 나왔어요": [
+"New version v%s is out",
+"新しいバージョン v%s が出ました",
+"新版本 v%s 已发布",
+"新版本 v%s 已發布"
+],
+"지금 버전 v%s": [
+"Current version v%s",
+"今のバージョン v%s",
+"当前版本 v%s",
+"目前版本 v%s"
+],
+"치는 중에는 업데이트할 수 없어요.": [
+"Can't update while a song is being played.",
+"プレイ中はアップデートできません。",
+"打歌过程中无法更新。",
+"打歌過程中無法更新。"
+],
+"키 설정 확인: ": [
+"Check key settings: ",
+"キー設定の確認: ",
+"请检查按键设置: ",
+"請檢查按鍵設定: "
+],
+"영점 조절을 그만뒀어요 (지금 영점 %+.1f ms 그대로)": [
+"Sync cancelled (offset stays at %s ms)",
+"ズレ合わせをやめました (ズレ補正は %s ms のまま)",
+"已放弃同步 (同步值保持 %s ms)",
+"已放棄同步 (同步值保持 %s ms)"
+],
+"맞는 값을 못 찾아서 적용하지 않았어요. 판정 종류와 판정 타이밍이 게임과 같은지 봐 주세요.": [
+"No matching value was found, so nothing was applied. Check that judgement type and judgement time match the game.",
+"合う値が見つからず、適用していません。判定の種類と判定タイミングがゲームと同じか確認してください。",
+"未找到匹配值，因此未应用。请确认判定类型和判定时机与游戏一致。",
+"未找到符合值，因此未套用。請確認判定類型和判定時機與遊戲一致。"
+],
+"영점 %+.1f이 잘 맞아요 (%d판, 맞는 범위 %+.1f ±%.1f). [끝내기]를 누르면 돼요": [
+"Sync offset %s fits well (%s songs, matching range %s ±%s). Press [Finish]",
+"ズレ補正 %s がよく合っています (%s回、合う範囲 %s ±%s)。[終わる]を押してください",
+"同步值 %s 很吻合 (%s 局，匹配范围 %s ±%s)。按 [完成] 即可",
+"同步值 %s 很吻合 (%s 局，符合範圍 %s ±%s)。按 [完成] 即可"
+],
+"분석기 기록": [
+"Analyzer record",
+"分析ツールの記録",
+"分析器记录",
+"分析器記錄"
+],
+"모든 파일": [
+"All files",
+"すべてのファイル",
+"所有文件",
+"所有檔案"
+],
+"불러오지 못했어요: %s": [
+"Couldn't load: %s",
+"読み込めませんでした: %s",
+"无法载入: %s",
+"無法載入: %s"
+],
+"이 기록에는 끝까지 친 곡이 없어요.": [
+"This record has no song played to the end.",
+"この記録には最後まで叩いた曲がありません。",
+"此记录中没有打到最后的歌曲。",
+"此記錄中沒有打到最後的歌曲。"
+],
+"이동 중: 막대를 끌어서 옮기기 (기어 가운데 근처에서 자동으로 딱 맞춰짐) · 막대를 한 번 클릭한 뒤 방향키 1px, Shift+방향키 10px · 휠 = 폭": [
+"Moving: drag the bar (snaps near the gear center) · click the bar, then arrow keys = 1px, Shift+arrows = 10px · wheel = width",
+"移動中: バーをドラッグ (ギア中央付近で自動的に吸着) · バーを一度クリックして方向キー 1px、Shift+方向キー 10px · ホイール = 幅",
+"移动中: 拖动指示条 (靠近下落区中央会自动吸附) · 点击指示条后方向键 1px，Shift+方向键 10px · 滚轮 = 宽度",
+"移動中: 拖曳指示條 (靠近下落區中央會自動吸附) · 點擊指示條後方向鍵 1px，Shift+方向鍵 10px · 滾輪 = 寬度"
+],
+"정확도": [
+"Accuracy",
+"正確度",
+"准确率",
+"準確率"
+],
+"%d노트 · ±%.1f ms 밖": [
+"%s notes · ±%s ms",
+"%sノーツ · ±%s ms の外",
+"%s 音符 · ±%s ms 外",
+"%s 音符 · ±%s ms 外"
+],
+"영점 맞추기 전": [
+"Before syncing",
+"ズレを合わせる前",
+"同步前",
+"同步前"
+],
+"게임과 디맥냥이의 판정 타이밍을 둘 다 %+d로 바꾸면 내 평균이 가운데로 와요": [
+"Change judgement time to %s in both the game and DmJudge and your average moves to the center",
+"ゲームとDmJudgeの判定タイミングを両方 %s に変えると、自分の平均が中央に来ます",
+"把游戏和 DmJudge 的判定时机都改为 %s，你的平均值就会居中",
+"把遊戲和 DmJudge 的判定時機都改為 %s，你的平均值就會居中"
+],
+"영점부터 맞춰 주세요. 그래야 얼마로 바꿀지 정확히 알려드려요.\n[튜토리얼 보기]의 영점 단계에서 할 수 있어요.": [
+"Sync first, so the exact number to change can be shown.\nYou can do it in the sync step of the [Tutorial].",
+"先にズレを合わせてください。そうすればいくつに変えるか正確にお知らせできます。\n[チュートリアル]のズレ合わせのステップでできます。",
+"请先同步，才能准确告诉你该改成多少。\n可在 [教程] 的同步步骤中进行。",
+"請先同步，才能準確告訴你該改成多少。\n可在 [教學] 的同步步驟中進行。"
+],
+" · 노트 속도 %.2f px/ms": [
+" · note speed %s px/ms",
+" · ノーツ速度 %s px/ms",
+" · 音符速度 %s px/ms",
+" · 音符速度 %s px/ms"
+],
+"'추가'를 누르고 원하는 키를 누르세요. 한 레인에 키 여러 개 가능.": [
+"Press 'Add', then the key you want. A lane can have several keys.",
+"「追加」を押して使いたいキーを押してください。1レーンに複数のキーも可能です。",
+"按“添加”，再按想用的键。一条轨道可设多个键。",
+"按「新增」，再按想用的鍵。一條軌道可設多個鍵。"
+],
+"(없음)": [
+"(none)",
+"(なし)",
+"(无)",
+"(無)"
+],
+"오른쪽 칸 = 손 그룹 이름(통계 묶음)": [
+"Right box = hand group name (for statistics)",
+"右の欄 = 手のグループ名 (統計のまとまり)",
+"右侧栏 = 手部分组名称 (用于统计)",
+"右側欄 = 手部分組名稱 (用於統計)"
+],
+"버튼별로 영점을 따로 쓰려면 메인 창 [판정·영점] 탭의 '버튼별 영점 따로'에서 체크하세요. [프리셋 사용]이면 게임 모드마다 영점도 따로 기억해요.": [
+"To use a separate sync offset per button, tick 'Separate per button' in the main window's [Timing & sync] tab. With settings kept separate per game mode, the offset is also remembered per mode.",
+"ボタンごとにズレ補正を分けるには、メイン画面[判定·ズレ補正]タブの「ボタンごとに別々」をオンにしてください。設定セットがゲームモードごとなら、ズレ補正もモードごとに覚えます。",
+"想按键数分别使用同步值，请在主窗口 [判定·同步] 标签中开启“按键数分开”。如果设置组按游戏模式分开，同步值也会按模式分别记住。",
+"想按鍵數分別使用同步值，請在主視窗 [判定·同步] 分頁中開啟「按鍵數分開」。如果設定組按遊戲模式分開，同步值也會按模式分別記住。"
+],
+"결과 화면을 못 읽었을 때: 방금 곡의 100% 아닌 개수(90%~1% 합, BREAK 제외)": [
+"If the result screen wasn't read: the last song's count of non-100% notes (90%~1% total, without BREAK)",
+"リザルト画面を読めなかったとき: 今の曲の100%以外の数 (90%~1%の合計、BREAKは除く)",
+"未能读取结算画面时: 刚才歌曲的非 100% 数量 (90%~1% 合计，不含 BREAK)",
+"未能讀取結算畫面時: 剛才歌曲的非 100% 數量 (90%~1% 合計，不含 BREAK)"
+],
+"직접 추가": [
+"Add manually",
+"自分で追加",
+"手动添加",
+"手動新增"
+],
+"%s점": [
+"%s pts",
+"%s点",
+"%s 分",
+"%s 分"
+],
+"%s 곡만": [
+"%s songs only",
+"%sの曲だけ",
+"仅 %s 歌曲",
+"僅 %s 歌曲"
+],
+"범위가 안 겹치는 버튼이 있어요: 버튼별로 따로 쓰는 게 나을 수 있어요": [
+"Some buttons have ranges that don't overlap: separate offsets may work better",
+"範囲が重ならないボタンがあります: ボタンごとに分けた方がよいかもしれません",
+"有的按键数范围不重叠: 分开使用同步值可能更好",
+"有的按鍵數範圍不重疊: 分開使用同步值可能更好"
+],
+"3곡 이상 모인 버튼끼리 범위가 겹쳐요: 같은 영점을 써도 돼요": [
+"Buttons with 3+ songs have overlapping ranges: the same sync offset is fine",
+"3曲以上集まったボタン同士の範囲が重なっています: 同じズレ補正で大丈夫です",
+"有 3 首以上的按键数范围重叠: 可以使用同一个同步值",
+"有 3 首以上的按鍵數範圍重疊: 可以使用同一個同步值"
+],
+"영점 추천에 쓰는 곡 %d개를 비울까요? 되돌릴 수 없어요.\n\n저장한 기록 파일과 지금 영점은 그대로예요.": [
+"Clear the %s songs used for the sync recommendation? This can't be undone.\n\nSaved record files and the current sync offset stay as they are.",
+"ズレ補正のおすすめに使う%s曲を空にしますか? 元に戻せません。\n\n保存した記録ファイルと今のズレ補正はそのままです。",
+"要清空用于同步推荐的 %s 首歌曲吗？此操作无法撤销。\n\n已保存的记录文件和当前同步值不变。",
+"要清空用於同步推薦的 %s 首歌曲嗎？此操作無法復原。\n\n已儲存的記錄檔案和目前同步值不變。"
+],
+"지울 곡을 고르세요. 여러 개 고를 수 있어요.": [
+"Choose songs to delete. You can choose several.",
+"消す曲を選んでください。複数選べます。",
+"请选择要删除的歌曲，可多选。",
+"請選擇要刪除的歌曲，可多選。"
+],
+"저장된 곡이 없어요.": [
+"No saved songs.",
+"保存された曲がありません。",
+"没有已保存的歌曲。",
+"沒有已儲存的歌曲。"
+],
+"곡": [
+"Song",
+"曲",
+"歌曲",
+"歌曲"
+],
+"이 곡 오답노트": [
+"Mistake review for this song",
+"この曲のミス分析",
+"这首歌的错题本",
+"這首歌的錯題本"
+],
+" (%d번째 곡)": [
+" (song %s)",
+" (%s番目の曲)",
+" (第 %s 首)",
+" (第 %s 首)"
+],
+"많이 나가는 패턴": [
+"Patterns you miss 100% on most",
+"よく外すパターン",
+"最常打偏的键型",
+"最常打偏的鍵型"
+],
+"내 평균 %.1f%%": [
+"My average %s%",
+"自分の平均 %s%",
+"我的平均 %s%",
+"我的平均 %s%"
+],
+"친 노트 중 100% 범위 밖으로 나간 비율이에요. 놓친 노트는 안 셌어요.": [
+"Share of hit notes that fell outside the 100% range. Missed notes are not counted.",
+"叩いたノーツのうち100%範囲の外に出た割合です。逃したノーツは数えていません。",
+"打到的音符中超出 100% 范围的比例。漏掉的音符不计算。",
+"打到的音符中超出 100% 範圍的比例。漏掉的音符不計算。"
+],
+"업데이트하지 못해서 원래 버전 그대로예요. (%s)": [
+"The update failed, so you still have the original version. (%s)",
+"アップデートできず、元のバージョンのままです。(%s)",
+"更新失败，仍为原来的版本。(%s)",
+"更新失敗，仍為原來的版本。(%s)"
+],
+" (사용자 설정)": [
+" (custom)",
+" (ユーザー設定)",
+" (自定义)",
+" (自訂)"
+],
+"귀판정 유지를 켰어요 (출력 = 판정 %+d).": [
+"Ear timing lock is on (note output = judgement %s).",
+"音合わせ維持をオンにしました (ノーツ出力 = 判定 %s)。",
+"已开启保持音押 (音符显示 = 判定 %s)。",
+"已開啟保持音押 (音符顯示 = 判定 %s)。"
+],
+"추천값 %+d 넣기": [
+"Enter recommended %s",
+"おすすめ値 %s を入れる",
+"填入推荐值 %s",
+"填入推薦值 %s"
+],
+"공통 %+.1f": [
+"shared %s",
+"共通 %s",
+"共用 %s",
+"共用 %s"
+],
+"지금 %s 영점 사용 · %s": [
+"Using the %s sync offset · %s",
+"%sズレ補正を使用中 · %s",
+"正在使用%s同步值 · %s",
+"正在使用%s同步值 · %s"
+],
+"저장: %s (+ 진단용 %s)": [
+"Saved: %s (+ diagnostic %s)",
+"保存: %s (+ 診断用 %s)",
+"已保存: %s (+ 诊断用 %s)",
+"已儲存: %s (+ 診斷用 %s)"
+],
+"노래가 끝나면 다시 켤게요.": [
+"It will restart when the song ends.",
+"曲が終わったら再起動します。",
+"歌曲结束后会重新启动。",
+"歌曲結束後會重新啟動。"
+],
+"다시 확인": [
+"Check again",
+"もう一度確認",
+"重新检查",
+"重新檢查"
+],
+"이전 버전 v%s(으)로 돌아가기": [
+"Go back to v%s",
+"前のバージョン v%s に戻す",
+"返回旧版本 v%s",
+"返回舊版本 v%s"
+],
+"영점 조절 그만두기": [
+"Cancel sync",
+"ズレ合わせをやめる",
+"放弃同步",
+"放棄同步"
+],
+"새 곡 %d개를 넣었어요: %s%s": [
+"Added %s new songs: %s%s",
+"新しい曲を%s曲追加しました: %s%s",
+"已添加 %s 首新歌: %s%s",
+"已新增 %s 首新歌: %s%s"
+],
+"곡 목록이 최신이에요. (%d곡)": [
+"The song list is up to date. (%s songs)",
+"曲リストは最新です。(%s曲)",
+"歌曲列表已是最新。(%s 首)",
+"歌曲列表已是最新。(%s 首)"
+],
+"저장된 곡이 없어요": [
+"No saved songs",
+"保存された曲がありません",
+"没有已保存的歌曲",
+"沒有已儲存的歌曲"
+],
+" · %s점": [
+" · %s pts",
+" · %s点",
+" · %s 分",
+" · %s 分"
+],
+"영점 ": [
+"Sync ",
+"ズレ補正 ",
+"同步值 ",
+"同步值 "
+],
+"빠르게 쳐요": [
+"hitting early",
+"早めに叩いています",
+"打得偏快",
+"打得偏快"
+],
+"\n출력 타이밍도 %s 같이 바꿔 주세요 (귀판정 유지)": [
+"\nChange the note output time to %s as well (ear timing lock)",
+"\nノーツ出力タイミングも%s一緒に変えてください (音合わせ維持)",
+"\n音符显示时机也请一起改为 %s (保持音押)",
+"\n音符顯示時機也請一起改為 %s (保持音押)"
+],
+"그래프 오류: %r": [
+"Graph error: %s",
+"グラフのエラー: %s",
+"图表错误: %s",
+"圖表錯誤: %s"
+],
+"  (이 모드에선 안 씀)": [
+"  (not used in this mode)",
+"  (このモードでは使わない)",
+"  (此模式不使用)",
+"  (此模式不使用)"
+],
+"추가": [
+"Add",
+"追加",
+"添加",
+"新增"
+],
+"뺌": [
+"Excluded",
+"除外",
+"排除",
+"排除"
+],
+"전용": [
+"own",
+"専用",
+"专用",
+"專用"
+],
+"공통": [
+"shared",
+"共通",
+"共用",
+"共用"
+],
+"%d곡 중 %d곡을 골랐어요.": [
+"%s songs, %s selected.",
+"%s曲中 %s曲を選びました。",
+"共 %s 首，已选 %s 首。",
+"共 %s 首，已選 %s 首。"
+],
+"%d곡을 지웠어요.": [
+"Deleted %s songs.",
+"%s曲を消しました。",
+"已删除 %s 首歌曲。",
+"已刪除 %s 首歌曲。"
+],
+"추천 계산 오류: %r": [
+"Recommendation error: %s",
+"おすすめ計算のエラー: %s",
+"推荐计算错误: %s",
+"推薦計算錯誤: %s"
+],
+"내 습관": [
+"My habits",
+"自分のくせ",
+"我的习惯",
+"我的習慣"
+],
+"새 버전이 제대로 안 켜져서 이전 버전 v%s(으)로 되돌렸어요.": [
+"The new version didn't start properly, so v%s was restored.",
+"新しいバージョンが正しく起動しなかったため、前のバージョン v%s に戻しました。",
+"新版本未能正常启动，已恢复到旧版本 v%s。",
+"新版本未能正常啟動，已恢復到舊版本 v%s。"
+],
+" 게임의 출력 타이밍도 %s 바꿔 주세요.": [
+" Change the game's note output time to %s too.",
+" ゲームのノーツ出力タイミングも%s変えてください。",
+" 游戏的音符显示时机也请改为 %s。",
+" 遊戲的音符顯示時機也請改為 %s。"
+],
+" (%+.0f px 옮김)": [
+" (moved %s px)",
+" (%s px 移動)",
+" (移动 %s px)",
+" (移動 %s px)"
+],
+"진단 기록 저장 실패: %r": [
+"Couldn't save the diagnostic record: %s",
+"診断記録の保存に失敗: %s",
+"诊断记录保存失败: %s",
+"診斷記錄儲存失敗: %s"
+],
+"설정과 기록은 그대로 남고, 끝나면 저절로 다시 켜져요.": [
+"Settings and records stay as they are, and it restarts by itself when done.",
+"設定と記録はそのまま残り、終わると自動で再起動します。",
+"设置和记录会保留，完成后自动重新启动。",
+"設定和記錄會保留，完成後自動重新啟動。"
+],
+"업데이트하기": [
+"Update",
+"アップデート",
+"更新",
+"更新"
+],
+"다시 해 보기": [
+"Try again",
+"もう一度",
+"重试",
+"重試"
+],
+"영점 %+.1f ms로 맞췄어요. 영점 조절 끝!": [
+"Sync offset set to %s ms. All done!",
+"ズレ補正を %s ms に合わせました。完了です!",
+"同步值已设为 %s ms。校准完成！",
+"同步值已設為 %s ms。校正完成！"
+],
+"영점 %+.1f ms 적용 (범위 ±%.1f ms라 몇 판 더 치면 더 정확해져요)": [
+"Applied sync offset %s ms (range ±%s ms; a few more songs will make it more precise)",
+"ズレ補正 %s ms を適用 (範囲 ±%s ms、もう何回か叩くとさらに正確になります)",
+"已应用同步值 %s ms (范围 ±%s ms，再打几局会更准确)",
+"已套用同步值 %s ms (範圍 ±%s ms，再打幾局會更準確)"
+],
+" · 연결됨": [
+" · connected",
+" · 接続中",
+" · 已连接",
+" · 已連線"
+],
+"\nOBS 주소 %s · 브라우저 소스 크기 %d × %d (크기 100%% = 원래 인디케이터와 같음, OBS에서 늘리거나 줄이지 말고 '크기 %%'로)%s": [
+"\nOBS address %s · browser source size %s × %s (size 100% = same as the original indicator; don't stretch it in OBS, use 'Size %')%s",
+"\nOBSアドレス %s · ブラウザソースのサイズ %s × %s (サイズ100% = 元のインジケーターと同じ。OBSで伸び縮みさせず「サイズ %」で)%s",
+"\nOBS 地址 %s · 浏览器来源大小 %s × %s (大小 100% = 与原指示器相同，请勿在 OBS 里缩放，用“大小 %”调整)%s",
+"\nOBS 網址 %s · 瀏覽器來源大小 %s × %s (大小 100% = 與原指示器相同，請勿在 OBS 裡縮放，用「大小 %」調整)%s"
+],
+"늦게 쳐요": [
+"hitting late",
+"遅めに叩いています",
+"打得偏慢",
+"打得偏慢"
+],
+"딱 맞아요": [
+"right on time",
+"ぴったりです",
+"正好",
+"正好"
+],
+" · 예상 %.2f%%": [
+" · est. %s%",
+" · 予想 %s%",
+" · 预计 %s%",
+" · 預計 %s%"
+],
+" · 누르고 표시까지 %.1f ms": [
+" · key press to display %s ms",
+" · 押してから表示まで %s ms",
+" · 按下到显示 %s ms",
+" · 按下到顯示 %s ms"
+],
+" · 변속 %d회 (%.2f~%.2f)": [
+" · %s speed changes (%s~%s)",
+" · 変速 %s回 (%s~%s)",
+" · 变速 %s 次 (%s~%s)",
+" · 變速 %s 次 (%s~%s)"
+],
+"화면 다름": [
+"Different display",
+"画面が違う",
+"画面不同",
+"畫面不同"
+],
+"  · 아직 못 정함 (%s)": [
+"  · not settled yet (%s)",
+"  · まだ決められません (%s)",
+"  · 尚未确定 (%s)",
+"  · 尚未確定 (%s)"
+],
+" %d곡은 지우지 못했어요. 파일이 다른 곳에서 열려 있는지 봐 주세요.": [
+" %s songs couldn't be deleted. Check whether the files are open elsewhere.",
+" %s曲は消せませんでした。ファイルが他で開かれていないか確認してください。",
+" 有 %s 首无法删除。请检查文件是否在别处打开。",
+" 有 %s 首無法刪除。請檢查檔案是否在別處開啟。"
+],
+"이 기록은 패턴 분류를 만들 수 없어요": [
+"This record can't be broken down by pattern",
+"この記録はパターン分類を作れません",
+"此记录无法生成键型分类",
+"此記錄無法生成鍵型分類"
+],
+"패턴 분류를 만드는 중…": [
+"Making the pattern breakdown…",
+"パターン分類を作成中…",
+"正在生成键型分类…",
+"正在生成鍵型分類…"
+],
+"이전 버전 v%s(으)로 돌아왔어요.": [
+"Went back to v%s.",
+"前のバージョン v%s に戻りました。",
+"已返回旧版本 v%s。",
+"已返回舊版本 v%s。"
+],
+"v%s(으)로 업데이트했어요.": [
+"Updated to v%s.",
+"v%s にアップデートしました。",
+"已更新到 v%s。",
+"已更新到 v%s。"
+],
+"귀판정 유지: 출력 타이밍도 %s 같이 옮겼어요. 게임에서도 %s 바꿔 주세요.": [
+"Ear timing lock: note output time also moved to %s. In the game, change %s as well.",
+"音合わせ維持: ノーツ出力タイミングも%s一緒に動かしました。ゲームでも%s変えてください。",
+"保持音押: 音符显示时机也已一起移到 %s。游戏里也请把%s。",
+"保持音押: 音符顯示時機也已一起移到 %s。遊戲裡也請把%s。"
+],
+"치는 자리가 많이 흔들려서 아직 정하지 못했어요. 쉬운 곡으로 더 쳐 보세요. (판정선 %s ms 옮김 · %d노트)": [
+"Your timing varies a lot, so it isn't settled yet. Play more on easy songs. (judgement line moved %s ms · %s notes)",
+"叩く位置のばらつきが大きく、まだ決められません。簡単な曲でもう少し叩いてください。(判定ライン %s ms 移動 · %sノーツ)",
+"击打位置波动较大，还不能确定。请用简单的歌曲再多打一些。(判定线移动 %s ms · %s 个音符)",
+"擊打位置波動較大，還不能確定。請用簡單的歌曲再多打一些。(判定線移動 %s ms · %s 個音符)"
+],
+"켜졌어요. 쉬운 곡을 한 판 쳐 보세요. (지금 %d노트, 100노트부터 알려드려요)": [
+"It's on. Play one easy song. (%s notes now; you'll be told from 100 notes)",
+"オンになりました。簡単な曲を1回叩いてください。(今 %sノーツ、100ノーツからお知らせします)",
+"已开启。请打一首简单的歌曲。(当前 %s 个音符，满 100 个开始提示)",
+"已開啟。請打一首簡單的歌曲。(目前 %s 個音符，滿 100 個開始提示)"
+],
+"지금 게임 설정이 딱 맞아요. 이제 자동 중점을 꺼도 돼요. (%d노트)": [
+"The game's settings are just right now. You can turn auto center off. (%s notes)",
+"今のゲーム設定はぴったりです。もう自動中心合わせをオフにして構いません。(%sノーツ)",
+"当前游戏设置正合适。现在可以关闭自动居中了。(%s 个音符)",
+"目前遊戲設定正合適。現在可以關閉自動居中了。(%s 個音符)"
+],
+"%s %s (노트 %d개 중 %d개만 눌림)": [
+"%s %s (of %s notes, only %s pressed)",
+"%s %s (ノーツ%s個のうち%s個だけ押下)",
+"%s %s (%s 个音符中只按了 %s 个)",
+"%s %s (%s 個音符中只按了 %s 個)"
+],
+"이 기록은 %s인데 %s로 분석돼서 값이 맞지 않아요.": [
+"This record is %s but was analyzed as %s, so its values are off.",
+"この記録は%sなのに%sとして分析されたため、値が正しくありません。",
+"此记录是 %s，却按 %s 分析，因此数值不准确。",
+"此記錄是 %s，卻按 %s 分析，因此數值不準確。"
+],
+"영점 바꾼 기록 (최근 %d개):\n": [
+"Sync offset history (last %s):\n",
+"ズレ補正の変更履歴 (最近%s個):\n",
+"同步值更改记录 (最近 %s 条):\n",
+"同步值變更記錄 (最近 %s 條):\n"
+],
+"분석하지 못했어요: %r": [
+"Couldn't analyze: %s",
+"分析できませんでした: %s",
+"无法分析: %s",
+"無法分析: %s"
+],
+" 하드": [
+" Hard",
+" ハード",
+" 困难",
+" 困難"
+],
+" 맥스": [
+" Max",
+" マックス",
+" MAX",
+" MAX"
+],
+" 사용자": [
+" Custom",
+" ユーザー",
+" 自定义",
+" 自訂"
+],
+"래더": [
+"Ladder",
+"ラダー",
+"天梯",
+"天梯"
+],
+"버서스 매치": [
+"Versus Match",
+"バーサスマッチ",
+"对战匹配",
+"對戰符合"
+],
+"미션": [
+"Mission",
+"ミッション",
+"任务",
+"任務"
+],
+" 래더": [
+" Ladder",
+" ラダー",
+" 天梯",
+" 天梯"
+],
+" 버서스": [
+" Versus",
+" バーサス",
+" 对战",
+" 對戰"
+],
+" 미션": [
+" Mission",
+" ミッション",
+" 任务",
+" 任務"
+],
+"프리스타일": [
+"Freestyle",
+"フリースタイル",
+"自由模式",
+"自由模式"
+],
+"노트는 보이는데 키 입력이 안 들어와요. 키보드로 치고 있다면 [설정]의 [키 설정]이 게임과 같은지 확인해 주세요. 패드 입력은 읽지 못해요. 게임을 관리자 권한으로 켰다면 디맥냥이도 관리자 권한으로 켜야 해요.": [
+"Notes are visible but no key input is coming in. If you play on a keyboard, check that [Key settings] in [Settings] match the game. Controller input can't be read. If the game runs as administrator, DmJudge must too.",
+"ノーツは見えますがキー入力が入ってきません。キーボードなら[設定]の[キー設定]がゲームと同じか確認してください。パッド入力は読めません。ゲームを管理者権限で起動しているなら、DmJudgeも管理者権限で起動してください。",
+"能看到音符，但没有收到按键输入。如果用键盘打，请确认 [设置] 中的 [按键设置] 与游戏一致。无法读取手柄输入。如果游戏以管理员身份运行，DmJudge 也需要以管理员身份运行。",
+"能看到音符，但沒有收到按鍵輸入。如果用鍵盤打，請確認 [設定] 中的 [按鍵設定] 與遊戲一致。無法讀取手柄輸入。如果遊戲以管理員身份執行，DmJudge 也需要以管理員身份執行。"
+],
+"노트를 많이 놓치고 있는 것 같아요. 이 판의 숫자는 틀릴 수 있어요. 게임 이펙터 FADE IN을 쓴다면 [설정]의 [게임 이펙터 FADE]에서 골라 주세요. FADE IN 2는 읽지 못해요. 안 쓴다면 튜토리얼에서 기어 위치와 노트 스킨을 다시 맞춰 주세요.": [
+"Many notes seem to be missed, so this song's numbers may be wrong. If you use the game effector FADE IN, choose it under [Game effector FADE] in [Settings]. FADE IN 2 can't be read. If you don't, set the gear position and note skin again in the tutorial.",
+"ノーツをかなり見落としているようです。この回の数字は間違っているかもしれません。ゲームエフェクターのFADE INを使うなら、[設定]の[ゲームエフェクター FADE]で選んでください。FADE IN 2は読めません。使っていないなら、チュートリアルでギアの位置とノーツスキンを合わせ直してください。",
+"似乎漏读了很多音符，这一局的数字可能不准。如果使用游戏效果器 FADE IN，请在 [设置] 的 [游戏效果器 FADE] 中选择。无法读取 FADE IN 2。如果没有使用，请在教程中重新设置下落区位置和音符皮肤。",
+"似乎漏讀了很多音符，這一局的數字可能不準。如果使用遊戲效果器 FADE IN，請在 [設定] 的 [遊戲效果器 FADE] 中選擇。無法讀取 FADE IN 2。如果沒有使用，請在教學中重新設定下落區位置和音符皮膚。"
+],
+"기본": [
+"Default",
+"基本",
+"默认",
+"預設"
+],
+"이 판은 %s인데 %s로 분석돼서 값이 맞지 않아요. 영점 추천과 오답노트에서 뺐어요.%s": [
+"This song is %s but was analyzed as %s, so its values are off. It was left out of the sync recommendation and mistake review.%s",
+"この回は%sなのに%sとして分析されたため、値が正しくありません。ズレ補正のおすすめとミス分析から除きました。%s",
+"这一局是 %s，却按 %s 分析，因此数值不准确。已从同步推荐和错题本中排除。%s",
+"這一局是 %s，卻按 %s 分析，因此數值不準確。已從同步推薦和錯題本中排除。%s"
+],
+"노트가 100개보다 적은 곡이라 영점 추천과 오답노트에는 넣지 않았어요.": [
+"The song has fewer than 100 notes, so it wasn't added to the sync recommendation or mistake review.",
+"ノーツが100個より少ない曲なので、ズレ補正のおすすめとミス分析には入れていません。",
+"歌曲音符少于 100 个，因此未计入同步推荐和错题本。",
+"歌曲音符少於 100 個，因此未計入同步推薦和錯題本。"
+],
+"노트 %d개 중 %d개만 키와 맞아서 이 판은 쓸 수 없어요. [설정]의 [키 설정]이 게임과 같은지 확인해 주세요.": [
+"Of %s notes only %s matched keys, so this song can't be used. Check that [Key settings] in [Settings] match the game.",
+"ノーツ%s個のうち%s個しかキーと合わず、この回は使えません。[設定]の[キー設定]がゲームと同じか確認してください。",
+"%s 个音符中只有 %s 个与按键匹配，这一局无法使用。请确认 [设置] 中的 [按键设置] 与游戏一致。",
+"%s 個音符中只有 %s 個與按鍵符合，這一局無法使用。請確認 [設定] 中的 [按鍵設定] 與遊戲一致。"
+],
+" — [설정] 탭 [키 설정]에서 확인해 주세요": [
+" — check it in [Settings] → [Key settings]",
+" — [設定]の[キー設定]で確認してください",
+" — 请在 [设置] 的 [按键设置] 中确认",
+" — 請在 [設定] 的 [按鍵設定] 中確認"
+],
+"게임 결과와 %.1f%% 일치 · 100%% 아닌 노트: 게임 %d개, 디맥냥이 %d개": [
+"%s% match with the game result · non-100% notes: game %s, DmJudge %s",
+"ゲーム結果と %s% 一致 · 100%以外のノーツ: ゲーム %s個、DmJudge %s個",
+"与游戏结果吻合 %s% · 非 100% 音符: 游戏 %s 个，DmJudge %s 个",
+"與遊戲結果吻合 %s% · 非 100% 音符: 遊戲 %s 個，DmJudge %s 個"
+],
+"방금 곡은 %s 모드라 %s 영점 보정에 안 들어가요 (넣으려면 게임 모드 칸을 %s 쪽으로 바꿔 주세요)": [
+"That song was in %s mode, so it isn't counted in the %s sync offset (to count it, set the game mode box to %s)",
+"今の曲は%sモードなので、%sのズレ補正には入りません (入れるにはゲームモードの欄を%sに変えてください)",
+"刚才的歌曲是%s模式，不计入%s的同步补正 (要计入请把游戏模式改为%s)",
+"剛才的歌曲是%s模式，不計入%s的同步補正 (要計入請把遊戲模式改為%s)"
+],
+"영점 조절 중 · 일부러 빠르게 한 판, 늦게 한 판 치고 결과 화면까지 봐 주세요": [
+"Syncing · play one song early and one late on purpose, and stay through the result screen",
+"ズレを合わせ中 · わざと早く1回、遅く1回叩き、リザルト画面まで見てください",
+"正在同步 · 请故意打快一局、打慢一局，并看到结算画面",
+"正在同步 · 請故意打快一局、打慢一局，並看到結算畫面"
+],
+"영점 조절 중 · %d판째 · 추천 %+.1f ms (맞는 범위 ±%.1f)": [
+"Syncing · song %s · recommended %s ms (matching range ±%s)",
+"ズレを合わせ中 · %s回目 · おすすめ %s ms (合う範囲 ±%s)",
+"正在同步 · 第 %s 局 · 推荐 %s ms (匹配范围 ±%s)",
+"正在同步 · 第 %s 局 · 推薦 %s ms (符合範圍 ±%s)"
+],
+"범위가 충분히 좁아졌어요. [보정 적용]을 누르면 끝": [
+"The range is narrow enough. Press [Apply offset] to finish",
+"範囲が十分に狭まりました。[補正を適用]を押せば完了です",
+"范围已足够窄。按 [应用补正] 即完成",
+"範圍已足夠窄。按 [套用補正] 即完成"
+],
+"영점 다시 맞추기 (화면이 바뀜)": [
+"Sync again (display changed)",
+"ズレを合わせ直す (画面が変わった)",
+"重新同步 (画面已改变)",
+"重新同步 (畫面已改變)"
+],
+"영점 안 맞춤": [
+"Not synced",
+"ズレ未調整",
+"未同步",
+"未同步"
+],
+"왼": [
+"left",
+"左",
+"左",
+"左"
+],
+"오른": [
+"right",
+"右",
+"右",
+"右"
+],
+"분석기 진단 기록(_raw.csv)이 아니에요": [
+"This is not an analyzer diagnostic record (_raw.csv)",
+"分析ツールの診断記録(_raw.csv)ではありません",
+"这不是分析器的诊断记录 (_raw.csv)",
+"這不是分析器的診斷記錄 (_raw.csv)"
+],
+"게임 결과 화면에 %s라고 나와서 이 판을 %s로 저장했어요 (노트로는 %s로 보였어요).": [
+"The game's result screen says %s, so this song was saved as %s (from the notes it looked like %s).",
+"ゲームのリザルト画面に%sと出たので、この回を%sとして保存しました (ノーツからは%sに見えました)。",
+"游戏结算画面显示 %s，因此这一局保存为 %s (从音符看像是 %s)。",
+"遊戲結算畫面顯示 %s，因此這一局儲存為 %s (從音符看像是 %s)。"
+],
+"게임 노트 %d개 중 %d개만 보여서 이 판은 쓸 수 없어요. [영역 보정]을 다시 해 주세요.": [
+"Of %s game notes only %s were seen, so this song can't be used. Run [Calibrate area] again.",
+"ゲームのノーツ%s個のうち%s個しか見えず、この回は使えません。[エリア補正]をやり直してください。",
+"游戏的 %s 个音符中只看到 %s 个，这一局无法使用。请重新执行 [区域校准]。",
+"遊戲的 %s 個音符中只看到 %s 個，這一局無法使用。請重新執行 [區域校正]。"
+],
+"버튼을 확인하지 못함": [
+"Buttons not confirmed",
+"ボタンを確認できず",
+"无法确认按键数",
+"無法確認按鍵數"
+],
+"HARD JUDGEMENT → 100%% 범위를 하드": [
+"HARD JUDGEMENT → 100% range to Hard ",
+"HARD JUDGEMENT → 100%範囲をハード",
+"HARD JUDGEMENT → 100% 范围改为困难",
+"HARD JUDGEMENT → 100% 範圍改為困難"
+],
+"MAX JUDGEMENT → 100%% 범위를 맥스": [
+"MAX JUDGEMENT → 100% range to Max ",
+"MAX JUDGEMENT → 100%範囲をマックス",
+"MAX JUDGEMENT → 100% 范围改为 MAX",
+"MAX JUDGEMENT → 100% 範圍改為 MAX"
+],
+"판정 띠 없음(노멀) → 100%% 범위를 노멀": [
+"no judgement banner (Normal) → 100% range to Normal ",
+"判定帯なし(ノーマル) → 100%範囲をノーマル",
+"没有判定标识 (普通) → 100% 范围改为普通",
+"沒有判定標識 (普通) → 100% 範圍改為普通"
+],
+"트리거 노트가 %d개 내려왔는데 트리거 키가 안 눌렸어요. 8B였다면 [설정]의 [키 설정]에서 8B 트리거 키를 확인해 주세요.": [
+"%s trigger notes came down but no trigger key was pressed. If it was 8B, check the 8B trigger keys in [Settings] → [Key settings].",
+"トリガーノーツが%s個落ちてきましたが、トリガーキーが押されていません。8Bだったなら[設定]の[キー設定]で8Bのトリガーキーを確認してください。",
+"落下了 %s 个扳机音符，但没有按扳机键。如果是 8B，请在 [设置] 的 [按键设置] 中检查 8B 扳机键。",
+"落下了 %s 個扳機音符，但沒有按扳機鍵。如果是 8B，請在 [設定] 的 [按鍵設定] 中檢查 8B 扳機鍵。"
+],
+"%s %s 노트 %d개 중 %d개에 %s 키를 눌렀어요(설정은 %s)": [
+"%s %s: of %s notes, %s were hit with %s (set to %s)",
+"%s %s ノーツ%s個のうち%s個で %s キーを押しました(設定は%s)",
+"%s %s: %s 个音符中有 %s 个按了 %s 键 (设置为 %s)",
+"%s %s: %s 個音符中有 %s 個按了 %s 鍵 (設定為 %s)"
+],
+"%s %s 노트 %d개 중 %d개에만 설정한 키(%s)가 눌렸어요": [
+"%s %s: of %s notes, only %s had the assigned key (%s) pressed",
+"%s %s ノーツ%s個のうち%s個しか設定したキー(%s)が押されていません",
+"%s %s: %s 个音符中只有 %s 个按了设置的键 (%s)",
+"%s %s: %s 個音符中只有 %s 個按了設定的鍵 (%s)"
+],
+"화면 환경이 바뀌었어요 (%s → %s). 영점이 밀렸을 수 있으니 [영점 조절하기]로 한 번 확인해 보세요": [
+"The display setup changed (%s → %s). The sync may have shifted, so check it once with [Sync with game]",
+"画面の環境が変わりました (%s → %s)。ズレ補正が変わった可能性があるので、[ゲームと合わせる]で一度確認してください",
+"显示环境已改变 (%s → %s)。同步可能有偏差，请用 [与游戏同步] 确认一次",
+"顯示環境已改變 (%s → %s)。同步可能有偏差，請用 [與遊戲同步] 確認一次"
+],
+"영점 조절 중 · %d판째 · 아직 계산할 노트가 모자라요": [
+"Syncing · song %s · not enough notes to calculate yet",
+"ズレを合わせ中 · %s回目 · まだ計算するノーツが足りません",
+"正在同步 · 第 %s 局 · 音符数量还不够计算",
+"正在同步 · 第 %s 局 · 音符數量還不夠計算"
+],
+"영점 조절 중 · %d판째 · 맞는 값이 %+.0f ms보다 더 %s에 있을 수 있어요\n게임의 판정 종류(노멀·하드)와 판정 타이밍을 디맥냥이에도 똑같이 넣었는지 확인해 주세요. 맞는데도 그러면 게임의 초당 프레임 제한을 V Sync에서 Unlimit로 바꾸고 다시 해 보세요": [
+"Syncing · song %s · the matching value may be further %s than %s ms\nCheck that the game's judgement type (Normal/Hard) and judgement time are the same in DmJudge. If they are, change the game's frame rate limit from V Sync to Unlimit and try again",
+"ズレを合わせ中 · %s回目 · 合う値が %s ms よりさらに%sかもしれません\nゲームの判定の種類(ノーマル·ハード)と判定タイミングをDmJudgeにも同じに入れたか確認してください。合っているのに出る場合は、ゲームのフレームレート制限を V Sync から Unlimit に変えてやり直してください",
+"正在同步 · 第 {0} 局 · 匹配值可能比 {1} ms 更{2}\n请确认游戏的判定类型 (普通·困难) 和判定时机在 DmJudge 中也相同。如果相同仍这样，请把游戏的帧率限制从 V Sync 改为 Unlimit 后重试",
+"正在同步 · 第 {0} 局 · 符合值可能比 {1} ms 更{2}\n請確認遊戲的判定類型 (普通·困難) 和判定時機在 DmJudge 中也相同。如果相同仍這樣，請把遊戲的幀率限制從 V Sync 改為 Unlimit 後重試"
+],
+"\nFAST 쪽·SLOW 쪽 값이 비슷하게 맞아서 아직 못 정했어요. 한두 판 더 쳐 주세요": [
+"\nThe FAST-side and SLOW-side values fit about equally, so it isn't settled. Play one or two more songs",
+"\nFAST側とSLOW側の値が同じくらい合い、まだ決められません。もう1~2回叩いてください",
+"\nFAST 侧和 SLOW 侧的值吻合程度相近，尚未确定。请再打一两局",
+"\nFAST 側和 SLOW 側的值吻合程度相近，尚未確定。請再打一兩局"
+],
+"지금 영점 %+.1f와 거의 같아요": [
+"Almost the same as the current sync offset %s",
+"今のズレ補正 %s とほぼ同じです",
+"与当前同步值 %s 几乎相同",
+"與目前同步值 %s 幾乎相同"
+],
+"범위가 ±%.0f ms 안으로 좁아지면 끝나요": [
+"Done when the range narrows to ±%s ms",
+"範囲が±%s ms以内に狭まれば完了です",
+"范围缩小到 ±%s ms 以内即完成",
+"範圍縮小到 ±%s ms 以內即完成"
+],
+"영점 조절 %d판 (±%.1f)": [
+"Sync, %s songs (±%s)",
+"ズレ合わせ %s回 (±%s)",
+"同步 %s 局 (±%s)",
+"同步 %s 局 (±%s)"
+],
+"영점 맞추는 중 (%d판)": [
+"Syncing (%s songs)",
+"ズレを合わせ中 (%s回)",
+"正在同步 (%s 局)",
+"正在同步 (%s 局)"
+],
+"영점 맞춤 (%s)": [
+"Synced (%s)",
+"ズレ調整済み (%s)",
+"已同步 (%s)",
+"已同步 (%s)"
+],
+" 영역 보정이 맞는지 확인해 주세요.": [
+" Check that the area calibration is right.",
+" エリア補正が合っているか確認してください。",
+" 请确认区域校准是否正确。",
+" 請確認區域校正是否正確。"
+],
+"노트 수 %+d%%": [
+"note count %s%",
+"ノーツ数 %s%",
+"音符数 %s%",
+"音符數 %s%"
+],
+"레인 ": [
+"Lane ",
+"レーン ",
+"轨道 ",
+"軌道 "
+],
+"모드 확인: 이번 곡에서 %s에 없는 키를 %d번 눌렀어요. %s 곡이었다면 위 [%s] 버튼을 눌러 주세요": [
+"Mode check: in this song, keys not in %s were pressed %s times. If it was a %s song, press the [%s] button above",
+"モード確認: この曲で%sにないキーを%s回押しました。%sの曲だったなら上の[%s]ボタンを押してください",
+"模式确认: 这首歌中按了 %s 没有的键 %s 次。如果是 %s 歌曲，请按上方的 [%s]",
+"模式確認: 這首歌中按了 %s 沒有的鍵 %s 次。如果是 %s 歌曲，請按上方的 [%s]"
+],
+"판정 타이밍 확인: 이번 곡만 보면 영점이 %+.1f ms로, 지금까지(%+.1f)와 %.0f ms 달라요. 게임의 판정 타이밍을 바꾸셨다면 분석기 [판정·영점] 탭의 판정 타이밍(지금 %d)도 같은 값으로 바꿔 주세요. 초당 프레임 제한(V Sync 포함)을 바꾸셨다면 영점을 다시 맞춰 주세요": [
+"Judgement time check: this song alone gives a sync offset of %s ms, which differs from the usual (%s) by %s ms. If you changed the game's judgement time, change it to the same value in the analyzer's [Timing & sync] tab (now %s). If you changed the frame rate limit (V Sync included), sync again",
+"判定タイミングの確認: この曲だけ見るとズレ補正が %s ms で、これまで(%s)と %s ms 違います。ゲームの判定タイミングを変えたなら、分析ツールの[判定·ズレ補正]タブの判定タイミング(今 %s)も同じ値に変えてください。フレームレート制限(V Sync を含む)を変えたなら、ズレを合わせ直してください",
+"判定时机确认: 只看这首歌，同步值为 %s ms，与至今的值 (%s) 相差 %s ms。如果改过游戏的判定时机，请把分析器 [判定·同步] 标签的判定时机 (当前 %s) 也改成相同的值。如果改过帧率限制 (包括 V Sync)，请重新同步",
+"判定時機確認: 只看這首歌，同步值為 %s ms，與至今的值 (%s) 相差 %s ms。如果改過遊戲的判定時機，請把分析器 [判定·同步] 分頁的判定時機 (目前 %s) 也改成相同的值。如果改過幀率限制 (包括 V Sync)，請重新同步"
+],
+"게임 %s점 · 디맥냥이 예상 %s점 (%s점 차이)": [
+"Game %s pts · DmJudge estimate %s pts (%s pts apart)",
+"ゲーム %s点 · DmJudgeの予想 %s点 (%s点差)",
+"游戏 %s 分 · DmJudge 预计 %s 分 (相差 %s 分)",
+"遊戲 %s 分 · DmJudge 預計 %s 分 (相差 %s 分)"
+],
+"이 판은 노트와 맞는 키 입력이 거의 없었어요. 키 설정을 확인해 주세요. (기록과 결과 화면은 저장해요)": [
+"Hardly any key input matched the notes in this song. Check the key settings. (The record and result screen are still saved)",
+"この回はノーツと合うキー入力がほとんどありませんでした。キー設定を確認してください。(記録とリザルト画面は保存します)",
+"这一局几乎没有与音符匹配的按键输入。请检查按键设置。(记录和结算画面仍会保存)",
+"這一局幾乎沒有與音符符合的按鍵輸入。請檢查按鍵設定。(記錄和結算畫面仍會儲存)"
+],
+"\n지금 영점 %+.1f도 맞는 범위 안이에요. 이제 안 바꿔도 돼요 ([그만두기] = 지금 값으로 끝)": [
+"\nThe current sync offset %s is also within the matching range. No need to change it now ([Cancel] = finish with the current value)",
+"\n今のズレ補正 %s も合う範囲内です。もう変えなくて大丈夫です ([やめる] = 今の値で終了)",
+"\n当前同步值 %s 也在匹配范围内，不必再改 ([放弃] = 以当前值结束)",
+"\n目前同步值 %s 也在符合範圍內，不必再改 ([放棄] = 以目前值結束)"
+],
+"\n지금 영점 %+.1f도 맞는 범위 안이라 아직 안 바꿔도 돼요. 더 치면 범위가 좁아져요": [
+"\nThe current sync offset %s is also within the matching range, so no change is needed yet. Playing more narrows the range",
+"\n今のズレ補正 %s も合う範囲内なので、まだ変えなくて大丈夫です。もっと叩くと範囲が狭まります",
+"\n当前同步值 %s 也在匹配范围内，暂时不必修改。多打几局范围会缩小",
+"\n目前同步值 %s 也在符合範圍內，暫時不必變更。多打幾局範圍會縮小"
+],
+"디맥냥이가 게임보다 %.1f ms 빠르게(FAST 쪽으로) 재요 → 영점 %+.1f → %+.1f로 올리면 맞아요": [
+"DmJudge measures %s ms earlier than the game (toward FAST) → raise the offset from %s to %s",
+"DmJudgeがゲームより %s ms 早く(FAST側に)測っています → ズレ補正を %s → %s に上げると合います",
+"DmJudge 比游戏测得快 %s ms (偏 FAST) → 把同步值从 %s 调高到 %s 即可",
+"DmJudge 比遊戲測得快 %s ms (偏 FAST) → 把同步值從 %s 調高到 %s 即可"
+],
+"디맥냥이가 게임보다 %.1f ms 느리게(SLOW 쪽으로) 재요 → 영점 %+.1f → %+.1f로 내리면 맞아요": [
+"DmJudge measures %s ms later than the game (toward SLOW) → lower the offset from %s to %s",
+"DmJudgeがゲームより %s ms 遅く(SLOW側に)測っています → ズレ補正を %s → %s に下げると合います",
+"DmJudge 比游戏测得慢 %s ms (偏 SLOW) → 把同步值从 %s 调低到 %s 即可",
+"DmJudge 比遊戲測得慢 %s ms (偏 SLOW) → 把同步值從 %s 調低到 %s 即可"
+],
+" · 흔들림이 ±%.0f ms로 작은 편이라 하드 판정으로 치면 더 빨리 모여요": [
+" · your spread is small at ±%s ms, so Hard judgement gets there faster",
+" · ばらつきが±%s msと小さめなので、ハード判定で叩くと早く集まります",
+" · 波动仅 ±%s ms，较小，用困难判定打会更快收集完",
+" · 波動僅 ±%s ms，較小，用困難判定打會更快收集完"
+],
+"시각(ms)": [
+"Time (ms)",
+"時刻(ms)",
+"时间 (ms)",
+"時間 (ms)"
+],
+"채널": [
+"Channel",
+"チャンネル",
+"通道",
+"通道"
+],
+"그룹": [
+"Group",
+"グループ",
+"分组",
+"分組"
+],
+"화면기준 오차(ms, +=빨리)": [
+"Screen error (ms, +=early)",
+"画面基準の誤差(ms, +=早い)",
+"画面基准误差 (ms, +=偏快)",
+"畫面基準誤差 (ms, +=偏快)"
+],
+"판정기준 오차(ms, +=빨리)": [
+"Judgement error (ms, +=early)",
+"判定基準の誤差(ms, +=早い)",
+"判定基准误差 (ms, +=偏快)",
+"判定基準誤差 (ms, +=偏快)"
+],
+"신뢰도": [
+"Confidence",
+"信頼度",
+"可信度",
+"可信度"
+],
+"FAST/SLOW 범위(ms)": [
+"FAST/SLOW range (ms)",
+"FAST/SLOW範囲(ms)",
+"FAST/SLOW 范围 (ms)",
+"FAST/SLOW 範圍 (ms)"
+],
+"(±%.2f)로 바꿨어요 (%s)": [
+"(±%s) (%s)",
+"(±%s)に変えました (%s)",
+"(±%s) (%s)",
+"(±%s) (%s)"
+],
+"기록 저장: %s — 곡 이름을 못 읽었어요(Windows OCR을 쓸 수 없음). 파일 이름을 직접 바꿔 주세요.": [
+"Record saved: %s — couldn't read the song title (Windows OCR is not available). Please rename the file yourself.",
+"記録を保存: %s — 曲名を読めませんでした(Windows OCRが使えません)。ファイル名を自分で変えてください。",
+"记录已保存: %s — 未能读取歌名 (无法使用 Windows OCR)。请自行修改文件名。",
+"記錄已儲存: %s — 未能讀取歌名 (無法使用 Windows OCR)。請自行變更檔案名。"
+],
+"기록 저장: %s — 곡 이름은 못 읽었어요 (기록은 저장됐어요)": [
+"Record saved: %s — the song title couldn't be read (the record itself is saved)",
+"記録を保存: %s — 曲名は読めませんでした (記録は保存されています)",
+"记录已保存: %s — 未能读取歌名 (记录已保存)",
+"記錄已儲存: %s — 未能讀取歌名 (記錄已儲存)"
+],
+"  (Lv.%s · %s층)": [
+"  (Lv.%s · floor %s)",
+"  (Lv.%s · %s階)",
+"  (Lv.%s · %s 层)",
+"  (Lv.%s · %s 層)"
+],
+"기록 저장: %s%s": [
+"Record saved: %s%s",
+"記録を保存: %s%s",
+"记录已保存: %s%s",
+"記錄已儲存: %s%s"
+],
+"%s 전용": [
+"%s only",
+"%s専用",
+"%s专用",
+"%s專用"
+],
+"위": [
+"up",
+"上",
+"高",
+"高"
+],
+"아래": [
+"down",
+"下",
+"低",
+"低"
+],
+"플레이 화면에 ": [
+"On the play screen: ",
+"プレイ画面に ",
+"游玩画面: ",
+"遊玩畫面: "
+],
+"기록 저장: %s — 곡 이름이 확실하지 않아요. 맞는지 확인해 주세요.": [
+"Record saved: %s — the song title is uncertain. Please check it.",
+"記録を保存: %s — 曲名がはっきりしません。合っているか確認してください。",
+"记录已保存: %s — 歌名不确定，请确认是否正确。",
+"記錄已儲存: %s — 歌名不確定，請確認是否正確。"
+],
+"곡 이름을 다시 읽지 못했어요: %r": [
+"Couldn't read the song title again: %s",
+"曲名を読み直せませんでした: %s",
+"无法重新读取歌名: %s",
+"無法重新讀取歌名: %s"
+],
+"기록을 아직 저장하지 못했어요 (30초마다 다시 시도해요): %r": [
+"The record isn't saved yet (retrying every 30 seconds): %s",
+"記録をまだ保存できていません (30秒ごとに再試行します): %s",
+"记录尚未保存 (每 30 秒重试): %s",
+"記錄尚未儲存 (每 30 秒重試): %s"
+],
+"게임이 다른 모니터에 있어요. 주 모니터로 옮겨 주세요.": [
+"The game is on another monitor. Move it to the main monitor.",
+"ゲームが別のモニターにあります。メインモニターに移してください。",
+"游戏在其他显示器上。请移到主显示器。",
+"遊戲在其他螢幕上。請移到主螢幕。"
+],
+"디맥냥이가 이미 켜져 있어요. 작업 표시줄에서 찾아 주세요.\n(두 개를 켜면 곡 기록이 서로 지워질 수 있어서 하나만 켜져요)": [
+"DmJudge is already running. Look for it on the taskbar.\n(Only one runs at a time, because two could erase each other's song records)",
+"DmJudgeはすでに起動しています。タスクバーから探してください。\n(2つ起動すると曲の記録が互いに消えることがあるため、1つだけ起動します)",
+"DmJudge 已在运行。请在任务栏中查找。\n(同时开两个可能会互相删除歌曲记录，因此只能运行一个)",
+"DmJudge 已在執行。請在工作列中尋找。\n(同時開兩個可能會互相刪除歌曲記錄，因此只能執行一個)"
+],
+"디맥냥이": [
+"DmJudge",
+"DmJudge",
+"DmJudge",
+"DmJudge"
+],
+"그래픽카드가 두 개인 PC라 화면을 못 받고 있어요. 윈도우 설정 → 디스플레이 → 그래픽 설정에서 아래 프로그램을 추가하고 '절전'으로 바꾼 다음 디맥냥이를 다시 켜 주세요.\n": [
+"This PC has two graphics cards, so the screen can't be captured. In Windows Settings → Display → Graphics settings, add the program below, set it to 'Power saving', and start DmJudge again.\n",
+"グラフィックカードが2つあるPCのため、画面を受け取れません。Windowsの設定 → ディスプレイ → グラフィックの設定で下のプログラムを追加し、「省電力」に変えてからDmJudgeを起動し直してください。\n",
+"这台电脑有两块显卡，无法获取画面。请在 Windows 设置 → 显示 → 图形设置中添加下面的程序，改为“节能”，然后重新启动 DmJudge。\n",
+"這台電腦有兩塊顯示卡，無法取得畫面。請在 Windows 設定 → 顯示 → 圖形設定中新增下面的程式，改為「節能」，然後重新啟動 DmJudge。\n"
+],
+"키 입력이 꺼져서 다시 켰어요.": [
+"Key input had stopped, so it was restarted.",
+"キー入力が止まったので再開しました。",
+"按键输入已停止，现已重新启动。",
+"按鍵輸入已停止，現已重新啟動。"
+],
+"화면 캡처가 멈춰서 다시 시작했어요.": [
+"Screen capture stalled, so it was restarted.",
+"画面キャプチャが止まったので再開しました。",
+"画面捕获停止，现已重新启动。",
+"畫面擷取停止，現已重新啟動。"
+],
+"DmJudge 오류": [
+"DmJudge error",
+"DmJudge エラー",
+"DmJudge 错误",
+"DmJudge 錯誤"
+],
+"'영역 보정'으로 플레이 영역과 판정선을 먼저 지정해 주세요.": [
+"Set the play area and judgement line with 'Calibrate area' first.",
+"先に「エリア補正」でプレイエリアと判定ラインを指定してください。",
+"请先用“区域校准”指定游玩区域和判定线。",
+"請先用「區域校正」指定遊玩區域和判定線。"
+],
+"화면 캡처가 끊겨서 다시 연결하는 중… (%d번째)": [
+"Screen capture was cut off, reconnecting… (attempt %s)",
+"画面キャプチャが切れたので再接続中… (%s回目)",
+"画面捕获中断，正在重新连接… (第 %s 次)",
+"畫面擷取中斷，正在重新連線… (第 %s 次)"
+],
+"\n\nGitHub Issues에 이 내용을 올려 주세요.": [
+"\n\nPlease post this on GitHub Issues.",
+"\n\nGitHub Issuesにこの内容を投稿してください。",
+"\n\n请将此内容提交到 GitHub Issues。",
+"\n\n請將此內容提交到 GitHub Issues。"
+],
+"게임 화면 크기나 위치가 바뀌어서 영역도 맞춰 옮겼어요.": [
+"The game's screen size or position changed, so the area was moved to match.",
+"ゲーム画面のサイズか位置が変わったので、エリアも合わせて移しました。",
+"游戏画面大小或位置已改变，区域已随之移动。",
+"遊戲畫面大小或位置已改變，區域已隨之移動。"
+],
+"보정 중 오류: %r": [
+"Error during calibration: %s",
+"補正中のエラー: %s",
+"校准时出错: %s",
+"校正時出錯: %s"
+],
+"오류: %r": [
+"Error: %s",
+"エラー: %s",
+"错误: %s",
+"錯誤: %s"
+],
+"오류가 나서 error_log.txt에 남겼어요: %r": [
+"An error occurred and was written to error_log.txt: %s",
+"エラーが出たのでerror_log.txtに残しました: %s",
+"发生错误，已写入 error_log.txt: %s",
+"發生錯誤，已寫入 error_log.txt: %s"
+],
+"캡처 다시 연결 실패: %r": [
+"Couldn't reconnect the capture: %s",
+"キャプチャの再接続に失敗: %s",
+"重新连接捕获失败: %s",
+"重新連線擷取失敗: %s"
+],
+"화면 캡처가 꺼져서 다시 시작했어요 (코드 %s).": [
+"Screen capture had closed, so it was restarted (code %s).",
+"画面キャプチャが落ちたので再開しました (コード %s)。",
+"画面捕获已关闭，现已重新启动 (代码 %s)。",
+"畫面擷取已關閉，現已重新啟動 (程式碼 %s)。"
+],
+"인디케이터 오류: %r": [
+"Indicator error: %s",
+"インジケーターのエラー: %s",
+"指示器错误: %s",
+"指示器錯誤: %s"
+],
+"영역이 게임의 기어 자리와 달라요. 기어가 보일 때 [영역 보정]을 다시 해 주세요.": [
+"The area doesn't match the game's gear. Run [Calibrate area] again while the gear is visible.",
+"エリアがゲームのギアの位置と違います。ギアが見えるときに[エリア補正]をやり直してください。",
+"区域与游戏的下落区位置不符。请在能看到下落区时重新执行 [区域校准]。",
+"區域與遊戲的下落區位置不符。請在能看到下落區時重新執行 [區域校正]。"
+],
+"정상": [
+"OK",
+"正常",
+"正常",
+"正常"
+],
+"측정 중 오류가 나서 error_log.txt에 남기고 계속해요: %r": [
+"An error occurred while measuring. It was written to error_log.txt and measuring continues: %s",
+"測定中にエラーが出たのでerror_log.txtに残して続けます: %s",
+"测量时发生错误，已写入 error_log.txt 并继续: %s",
+"測量時發生錯誤，已寫入 error_log.txt 並繼續: %s"
+],
+"표시 오류: %r": [
+"Display error: %s",
+"表示エラー: %s",
+"显示错误: %s",
+"顯示錯誤: %s"
+],
+"오류로 종료됐어요.\n\n": [
+"Closed because of an error.\n\n",
+"エラーで終了しました。\n\n",
+"因错误而退出。\n\n",
+"因錯誤而退出。\n\n"
+],
+"\n\n자세한 내용: 디맥냥이 폴더의 error_log.txt": [
+"\n\nDetails: error_log.txt in the DmJudge folder",
+"\n\n詳しい内容: DmJudgeフォルダーのerror_log.txt",
+"\n\n详细内容: DmJudge 文件夹中的 error_log.txt",
+"\n\n詳細內容: DmJudge 資料夾中的 error_log.txt"
+],
+"게임 창 밖 (키 무시 중)": [
+"outside the game window (keys ignored)",
+"ゲームウィンドウの外 (キー無視中)",
+"游戏窗口之外 (忽略按键)",
+"遊戲視窗之外 (忽略按鍵)"
+],
+"  · 미션 곡(하드 판정)으로 저장": [
+"  · saved as a Mission song (Hard judgement)",
+"  · ミッション曲(ハード判定)として保存",
+"  · 保存为任务歌曲 (困难判定)",
+"  · 儲存為任務歌曲 (困難判定)"
+],
+"  · 버튼을 확인하지 못해서 이 곡은 영점 추천에서 뺐어요": [
+"  · buttons couldn't be confirmed, so this song was left out of the sync recommendation",
+"  · ボタンを確認できなかったため、この曲はズレ補正のおすすめから除きました",
+"  · 无法确认按键数，这首歌已从同步推荐中排除",
+"  · 無法確認按鍵數，這首歌已從同步推薦中排除"
+],
+"  · 영점 보정 추천 %+.1f (%d곡)": [
+"  · recommended sync offset %s (%s songs)",
+"  · ズレ補正のおすすめ %s (%s曲)",
+"  · 同步补正推荐 %s (%s 首)",
+"  · 同步補正推薦 %s (%s 首)"
+],
+"노멀": [
+"Normal",
+"ノーマル",
+"普通",
+"普通"
+],
+"하드": [
+"Hard",
+"ハード",
+"困难",
+"困難"
+],
+"맥스": [
+"Max",
+"マックス",
+"MAX",
+"MAX"
+],
+"  · 게임 결과로 보니 %s 판정이라 %s(±%.2f)로 저장 (설정은 %s)": [
+"  · the game result shows %s judgement, so it was saved as %s (±%s) (setting is %s)",
+"  · ゲーム結果では%s判定なので%s(±%s)として保存 (設定は%s)",
+"  · 游戏结果为%s判定，因此按%s (±%s) 保存 (设置为%s)",
+"  · 遊戲結果為%s判定，因此按%s (±%s) 儲存 (設定為%s)"
+],
+"  · 영점 추천까지 %d곡 더": [
+"  · %s more songs until a sync recommendation",
+"  · ズレ補正のおすすめまであと%s曲",
+"  · 再打 %s 首即可得到同步推荐",
+"  · 再打 %s 首即可得到同步推薦"
+],
+"  · 분석기가 잡은 노트가 게임보다 %s(%s) 이 곡은 영점 추천에서 뺐어요": [
+"  · the analyzer caught %s (%s) notes than the game, so this song was left out of the sync recommendation",
+"  · 分析ツールが拾ったノーツがゲームより%s(%s)、この曲はズレ補正のおすすめから除きました",
+"  · 分析器识别的音符比游戏%s (%s)，这首歌已从同步推荐中排除",
+"  · 分析器辨識的音符比遊戲%s (%s)，這首歌已從同步推薦中排除"
+],
+"결과 화면 읽음: MAX 100%% %d · 100%% 아님 %d · BREAK %d  (분석기 범위 밖 %d)%s%s%s%s": [
+"Result screen read: MAX 100% %s · not 100% %s · BREAK %s  (outside the analyzer's range %s)%s%s%s%s",
+"リザルト画面を読みました: MAX 100% %s · 100%以外 %s · BREAK %s  (分析ツールの範囲外 %s)%s%s%s%s",
+"已读取结算画面: MAX 100% %s · 非 100% %s · BREAK %s  (分析器范围外 %s)%s%s%s%s",
+"已讀取結算畫面: MAX 100% %s · 非 100% %s · BREAK %s  (分析器範圍外 %s)%s%s%s%s"
+],
+"적어서": [
+"fewer",
+"少なく",
+"少",
+"少"
+],
+"많아서": [
+"more",
+"多く",
+"多",
+"多"
+],
+"래더 %d라운드 점수 읽음: %s점 (분석기 예상 %s점)%s  · 래더 곡으로 저장%s": [
+"Ladder round %s score read: %s pts (analyzer estimate %s pts)%s  · saved as a Ladder song%s",
+"ラダー %sラウンドのスコアを読みました: %s点 (分析ツールの予想 %s点)%s  · ラダー曲として保存%s",
+"已读取天梯第 %s 轮分数: %s 分 (分析器预计 %s 分)%s  · 保存为天梯歌曲%s",
+"已讀取天梯第 %s 輪分數: %s 分 (分析器預計 %s 分)%s  · 儲存為天梯歌曲%s"
+],
+"분석기 창이 결과 화면의 %s 숫자를 가려서 못 읽고 있어요. 결과 화면이 떠 있는 동안 창을 %s으로 옮기면 바로 읽어요.": [
+"The analyzer window covers the %s number on the result screen, so it can't be read. Move the window to the %s while the result screen is up and it will be read right away.",
+"分析ツールのウィンドウがリザルト画面の%sの数字を隠していて読めません。リザルト画面が出ている間にウィンドウを%sへ移すとすぐ読みます。",
+"分析器窗口挡住了结算画面的 %s 数字，无法读取。结算画面显示期间把窗口移到%s即可立即读取。",
+"分析器視窗擋住了結算畫面的 %s 數字，無法讀取。結算畫面顯示期間把視窗移到%s即可立即讀取。"
+],
+"왼쪽": [
+"Left",
+"左",
+"左侧",
+"左側"
+],
+"오른쪽": [
+"Right",
+"右",
+"右侧",
+"右側"
+],
+"방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 결과 화면은 디맥을 Borderless Windowed(또는 전체 화면)로 켜야 읽어요. 창 모드이거나 분석기 창이 결과 숫자를 가리면 못 읽고, 그러면 영점 추천도 안 나와요.": [
+"The result screen wasn't read for that song (fine if you quit midway). It can only be read when DJMAX runs in Borderless Windowed mode (or full screen). In windowed mode, or when the analyzer window covers the result numbers, it can't be read, and then no sync recommendation appears either.",
+"今の曲はリザルト画面を読めませんでした (途中で抜けたなら問題ありません)。DJMAXをBorderless Windowed(または全画面)で起動しているときだけ読めます。ウィンドウモードだったり分析ツールのウィンドウが数字を隠していると読めず、ズレ補正のおすすめも出ません。",
+"刚才的歌曲未能读取结算画面 (如果中途退出则没关系)。只有以 Borderless Windowed (或全屏) 运行 DJMAX 时才能读取。窗口模式或分析器窗口挡住结算数字时无法读取，也就不会有同步推荐。",
+"剛才的歌曲未能讀取結算畫面 (如果中途退出則沒關係)。只有以 Borderless Windowed (或全螢幕) 執行 DJMAX 時才能讀取。視窗模式或分析器視窗擋住結算數字時無法讀取，也就不會有同步推薦。"
+],
+"아직 몇 버튼인지 확인하지 못했어요 (지금은 %s로 보는 중). 계속 이러면 [영역 보정]을 다시 해 주세요.": [
+"The button count isn't confirmed yet (currently treated as %s). If this continues, run [Calibrate area] again.",
+"まだ何ボタンか確認できていません (今は%sとして見ています)。続くようなら[エリア補正]をやり直してください。",
+"尚未确认是几键 (目前按 %s 处理)。如果一直这样，请重新执行 [区域校准]。",
+"尚未確認是幾鍵 (目前按 %s 處理)。如果一直這樣，請重新執行 [區域校正]。"
+],
+"자동 판별: %s": [
+"Auto detect: %s",
+"自動判別: %s",
+"自动识别: %s",
+"自動辨識: %s"
+],
+"%s로 골라져 있는데 %s 노트가 내려와서 %s로 바꿔 분석해요": [
+"%s is selected but %s notes are coming down, so analysis switched to %s",
+"%sが選ばれていますが%sのノーツが落ちてくるので、%sに変えて分析します",
+"选择的是 %s，但落下的是 %s 音符，因此改为按 %s 分析",
+"選擇的是 %s，但落下的是 %s 音符，因此改為按 %s 分析"
+],
+"캡처 오류": [
+"Capture error",
+"キャプチャエラー",
+"捕获错误",
+"擷取錯誤"
+],
+"화면 캡처 장치": [
+"Screen capture device",
+"画面キャプチャ装置",
+"画面捕获设备",
+"畫面擷取裝置"
+],
+"화면 캡처": [
+"Screen capture",
+"画面キャプチャ",
+"画面捕获",
+"畫面擷取"
+],
+"화면 캡처가 끊겨서 다시 연결했어요 (%d번째)": [
+"Screen capture was cut off and has been reconnected (attempt %s)",
+"画面キャプチャが切れたので再接続しました (%s回目)",
+"画面捕获中断，已重新连接 (第 %s 次)",
+"畫面擷取中斷，已重新連線 (第 %s 次)"
+],
+"MX 10 이하": [
+"MX 10 or below",
+"MX 10以下",
+"MX 10 以下",
+"MX 10 以下"
+],
+"곡 흐름 + 패턴 분류 + 밀도": [
+"Song flow + patterns + density",
+"曲の流れ + パターン分類 + 密度",
+"歌曲走势 + 键型分类 + 密度",
+"歌曲走勢 + 鍵型分類 + 密度"
+],
+"배우기": [
+"Learn",
+"学ぶ",
+"学习",
+"學習"
+],
+"연결": [
+"Connect",
+"接続",
+"连接",
+"連線"
+],
+"키": [
+"Keys",
+"キー",
+"按键",
+"按鍵"
+],
+"첫 판": [
+"First song",
+"最初の1回",
+"第一局",
+"第一局"
+],
+"확인": [
+"Check",
+"確認",
+"确认",
+"確認"
+],
+"내 타이밍": [
+"My timing",
+"自分の判定",
+"我的时机",
+"我的時機"
+],
+"완료": [
+"Done",
+"完了",
+"完成",
+"完成"
+],
+"FAST/SLOW 배우기": [
+"Learn FAST/SLOW",
+"FAST/SLOWを学ぶ",
+"学习 FAST/SLOW",
+"學習 FAST/SLOW"
+],
+"게임 연결하기": [
+"Connect the game",
+"ゲームをつなぐ",
+"连接游戏",
+"連線遊戲"
+],
+"게임 설정 옮겨 적기": [
+"Copy game settings",
+"ゲーム設定を写す",
+"照抄游戏设置",
+"照抄遊戲設定"
+],
+"버튼과 키 설정": [
+"Set buttons and keys",
+"ボタンとキーの設定",
+"设置按键数和按键",
+"設定按鍵數和按鍵"
+],
+"첫 판 치기": [
+"Play the first song",
+"最初の1回を叩く",
+"打第一局",
+"打第一局"
+],
+"찾은 것 확인": [
+"Check what was found",
+"見つけたものを確認",
+"确认找到的内容",
+"確認找到的內容"
+],
+"영점 맞추기": [
+"Sync with the game",
+"ゲームとのズレを合わせる",
+"与游戏同步",
+"與遊戲同步"
+],
+"내 판정 타이밍": [
+"My judgement time",
+"自分の判定タイミング",
+"我的判定时机",
+"我的判定時機"
+],
+"마무리": [
+"Finish up",
+"仕上げ",
+"收尾",
+"收尾"
+],
+"다음": [
+"Next",
+"次へ",
+"下一步",
+"下一步"
+],
+"나중에 하기": [
+"Later",
+"あとで",
+"以后再说",
+"以後再說"
+],
+"게임에서 쓰는 판정을 여기서 눌러 주세요. 잘 모르면 노멀 그대로 두면 돼요.": [
+"Choose the judgement you use in the game here. If you're not sure, leave it at Normal.",
+"ゲームで使う判定をここで押してください。よく分からなければノーマルのままで大丈夫です。",
+"请在这里选择游戏中使用的判定。不清楚的话保持普通即可。",
+"請在這裡選擇遊戲中使用的判定。不清楚的話保持普通即可。"
+],
+"방금 정한 판정 타이밍은 여기 있어요. 게임에서 바꾸면 여기도 똑같이 바꿔요.": [
+"The judgement time you just set is here. If you change it in the game, change it here too.",
+"今決めた判定タイミングはここにあります。ゲームで変えたらここも同じに変えます。",
+"刚才设定的判定时机在这里。游戏里改了，这里也要改成一样。",
+"剛才設定的判定時機在這裡。遊戲裡改了，這裡也要改成一樣。"
+],
+"치는 버튼은 여기서 바꿔요. [자동]이면 저절로 알아봐요.": [
+"Change the buttons you play here. [Auto] detects them by itself.",
+"叩くボタンはここで変えます。[自動]なら自動で見分けます。",
+"在这里更改按键数。[自动] 会自行识别。",
+"在這裡變更按鍵數。[自動] 會自行辨識。"
+],
+"방금 확인한 키는 [설정]의 [키 설정]에 있어요. 게임에서 키를 바꾸면 여기로 오세요.": [
+"The keys you just checked are in [Key settings] under [Settings]. Come here if you change keys in the game.",
+"今確認したキーは[設定]の[キー設定]にあります。ゲームでキーを変えたらここに来てください。",
+"刚才确认的按键在 [设置] 的 [按键设置] 中。游戏里改键后请来这里。",
+"剛才確認的按鍵在 [設定] 的 [按鍵設定] 中。遊戲裡改鍵後請來這裡。"
+],
+"게임에서 사이드·트리거 노트 색을 바꿨다면 지금 [게임에서 읽기]를 눌러 주세요. 색이 다르면 노트를 못 찾아요. 바꾼 적이 없으면 그냥 넘어가요.": [
+"If you changed side/trigger note colors in the game, press [Read from game] now. Notes can't be found if the colors differ. If you never changed them, just move on.",
+"ゲームでサイド·トリガーノーツの色を変えたなら、今[ゲームから読む]を押してください。色が違うとノーツを見つけられません。変えたことがなければそのまま進みます。",
+"如果在游戏里改过侧键·扳机音符颜色，请现在按 [从游戏读取]。颜色不同就找不到音符。没改过就直接继续。",
+"如果在遊戲裡改過側鍵·扳機音符顏色，請現在按 [從遊戲讀取]。顏色不同就找不到音符。沒改過就直接繼續。"
+],
+"방금 찾은 기어 위치예요. 게임에서 기어를 옮기면 여기도 똑같이 골라요.": [
+"This is the gear position just found. If you move the gear in the game, choose the same here.",
+"今見つけたギアの位置です。ゲームでギアを動かしたらここも同じに選びます。",
+"这是刚找到的下落区位置。游戏里移动后，这里也要选成一样。",
+"這是剛找到的下落區位置。遊戲裡移動後，這裡也要選成一樣。"
+],
+"노트 스킨을 바꾸고 노트를 놓치면 여기를 봐요.": [
+"Look here if notes are missed after changing the note skin.",
+"ノーツスキンを変えてノーツを見落とすときはここを見ます。",
+"更换音符皮肤后漏读音符时看这里。",
+"更換音符皮膚後漏讀音符時看這裡。"
+],
+"방금 맞춘 영점이에요. 모니터나 해상도를 바꾸면 [영점 조절하기]로 다시 맞춰요.": [
+"This is the sync offset you just set. If you change monitor or resolution, redo it with [Sync with game].",
+"今合わせたズレ補正です。モニターや解像度を変えたら[ゲームと合わせる]で合わせ直します。",
+"这是刚校准的同步值。更换显示器或分辨率后，请用 [与游戏同步] 重新校准。",
+"這是剛校正的同步值。更換螢幕或解析度後，請用 [與遊戲同步] 重新校正。"
+],
+"방금 쓴 자동 중점은 여기 있어요. 치는 자리가 바뀐 것 같으면 다시 켜서 재 봐요.": [
+"The auto center you just used is here. If your timing seems to have changed, turn it on and measure again.",
+"今使った自動中心合わせはここです。叩く位置が変わったと思ったら、またオンにして測ってください。",
+"刚才用的自动居中在这里。觉得击打位置变了，就再开启测一次。",
+"剛才用的自動居中在這裡。覺得擊打位置變了，就再開啟測一次。"
+],
+"추천은 곡이 끝날 때마다 여기에도 나와요.": [
+"The recommendation also appears here after each song.",
+"おすすめは曲が終わるたびにここにも出ます。",
+"每首歌结束后推荐值也会显示在这里。",
+"每首歌結束後推薦值也會顯示在這裡。"
+],
+"이번 곡을 그래프로 보는 곳이에요. 보고 싶은 그래프는 위 칸에서 골라요.": [
+"See this song as graphs here. Choose the graph you want in the box above.",
+"この曲をグラフで見る所です。見たいグラフは上の欄で選びます。",
+"在这里用图表查看这首歌。在上方选择想看的图表。",
+"在這裡用圖表查看這首歌。在上方選擇想看的圖表。"
+],
+"저장된 곡을 여기서 고르면 어디서 밀리고 당겼는지, 어떻게 고칠지 알려줘요.": [
+"Choose a saved song here to see where you drag or rush and how to fix it.",
+"保存された曲をここで選ぶと、どこで遅れ·走ったか、どう直すかを教えます。",
+"在这里选择已保存的歌曲，就会告诉你哪里打慢或打快，以及如何改进。",
+"在這裡選擇已儲存的歌曲，就會告訴你哪裡打慢或打快，以及如何改進。"
+],
+"친 곡을 게임처럼 다시 봐요. 아래 [자동으로 저장]을 켜 두면 곡마다 기록이 쌓여요.": [
+"Watch a played song again like the game. Keep [Save automatically] below on and a record is saved for each song.",
+"叩いた曲をゲームのように見直せます。下の[自動で保存]をオンにしておくと曲ごとに記録がたまります。",
+"像游戏一样重看打过的歌曲。开启下方的 [自动保存]，每首歌都会留下记录。",
+"像遊戲一樣重看打過的歌曲。開啟下方的 [自動儲存]，每首歌都會留下記錄。"
+],
+"나머지는 모두 [설정]에 있어요. 기어·키·스킨은 [화면·키], 표시 모양은 [인디케이터]에서 바꿔요.": [
+"Everything else is in [Settings]. Gear, keys and skin are under [Screen & keys]; the display style is under [Indicator].",
+"残りはすべて[設定]にあります。ギア·キー·スキンは[画面·キー]、表示の形は[インジケーター]で変えます。",
+"其余都在 [设置] 中。下落区·按键·皮肤在 [画面·按键]，显示外观在 [指示器] 中更改。",
+"其餘都在 [設定] 中。下落區·按鍵·皮膚在 [畫面·按鍵]，顯示外觀在 [指示器] 中變更。"
+],
+"이전": [
+"Back",
+"前へ",
+"上一步",
+"上一步"
+],
+"빠름과 늦음을 직접 눌러 보기": [
+"Press early and late yourself",
+"早い·遅いを自分で押してみる",
+"亲自按出偏快和偏慢",
+"親自按出偏快和偏慢"
+],
+"디맥을 켜면 저절로 확인": [
+"Checked automatically when DJMAX is on",
+"DJMAXを起動すると自動で確認",
+"打开 DJMAX 后自动确认",
+"開啟 DJMAX 後自動確認"
+],
+"바꾼 적 없으면 버튼 한 번": [
+"One button if you never changed them",
+"変えたことがなければボタン1つ",
+"没改过就只需按一次",
+"沒改過就只需按一次"
+],
+"게임에서 쓰는 키 확인": [
+"Check the keys used in the game",
+"ゲームで使うキーを確認",
+"确认游戏中使用的按键",
+"確認遊戲中使用的按鍵"
+],
+"치는 동안 기어와 노트를 저절로 찾기": [
+"Finds the gear and notes while you play",
+"叩く間にギアとノーツを自動で探す",
+"打歌时自动找到下落区和音符",
+"打歌時自動找到下落區和音符"
+],
+"잘 찾았는지 보기": [
+"See if it was found well",
+"うまく見つけたか見る",
+"查看是否找对",
+"查看是否找對"
+],
+"빠르게 한 판, 늦게 한 판": [
+"One song early, one late",
+"早く1回、遅く1回",
+"打快一局，打慢一局",
+"打快一局，打慢一局"
+],
+"귀판정을 재고 자동 중점 써 보기": [
+"Measure by ear and try auto center",
+"音合わせを測り、自動中心合わせを試す",
+"测音押并试用自动居中",
+"測音押並試用自動居中"
+],
+"기록 저장과 그래프 고르기": [
+"Choose record saving and graphs",
+"記録保存とグラフを選ぶ",
+"选择记录保存和图表",
+"選擇記錄儲存和圖表"
+],
+"화면과 키보드만 보고, 인터넷으로는 아무것도 보내지 않아요. 대전 모드에서는 권하지 않아요.": [
+"It only watches the screen and keyboard and sends nothing over the internet. Not recommended in versus modes.",
+"画面とキーボードを見るだけで、インターネットには何も送りません。対戦モードではおすすめしません。",
+"只读取画面和键盘，不会向网络发送任何内容。不建议在对战模式中使用。",
+"只讀取畫面和鍵盤，不會向網路發送任何內容。不建議在對戰模式中使用。"
+],
+"ms가 뭐예요?": [
+"What is ms?",
+"msって何ですか?",
+"ms 是什么？",
+"ms 是什麼？"
+],
+"준비": [
+"Get ready",
+"準備",
+"准备",
+"準備"
+],
+"• 게임 설정의 디스플레이 모드를 Borderless Windowed로 고르기": [
+"• In the game's settings, set the display mode to Borderless Windowed",
+"• ゲーム設定でディスプレイモードを Borderless Windowed にする",
+"• 在游戏设置中把显示模式选为 Borderless Windowed",
+"• 在遊戲設定中把顯示模式選為 Borderless Windowed"
+],
+"• 디맥냥이 창은 노트가 내려오는 곳을 가리지 않게 두기": [
+"• Keep the DmJudge window off the area where notes fall",
+"• DmJudgeのウィンドウでノーツが落ちる所を隠さない",
+"• 不要让 DmJudge 窗口挡住音符下落的位置",
+"• 不要讓 DmJudge 視窗擋住音符下落的位置"
+],
+"켜져 있어요": [
+"Running",
+"起動しています",
+"正在运行",
+"正在執行"
+],
+"판정 타이밍 · 출력 타이밍": [
+"Judgement time · note output time",
+"判定タイミング · ノーツ出力タイミング",
+"判定时机 · 音符显示时机",
+"判定時機 · 音符顯示時機"
+],
+"게임 설정에 있는 숫자예요. 잘 모르겠으면 게임 설정을 열어서 두 숫자가 0인지 봐 주세요.": [
+"These numbers are in the game's settings. If you're not sure, open them and see whether both are 0.",
+"ゲーム設定にある数字です。よく分からなければゲーム設定を開いて、2つの数字が0か見てください。",
+"这是游戏设置中的数字。不清楚的话，请打开游戏设置看看两个数字是否为 0。",
+"這是遊戲設定中的數字。不清楚的話，請開啟遊戲設定看看兩個數字是否為 0。"
+],
+"좋은 값을 찾으려고 하지 않아도 돼요. 나에게 맞는 값은 뒤에서 알려 드려요.": [
+"You don't need to look for good values. You'll be told what suits you later.",
+"良い値を探さなくて大丈夫です。自分に合う値は後でお知らせします。",
+"不必寻找合适的值。适合你的值稍后会告诉你。",
+"不必尋找合適的值。適合你的值稍後會告訴你。"
+],
+"둘이 뭐가 달라요?": [
+"What's the difference?",
+"2つは何が違いますか?",
+"两者有什么区别？",
+"兩者有什麼區別？"
+],
+"판정 타이밍은 '언제 누르면 100%인지'를, 출력 타이밍은 '노트가 언제 내려오는지'를 옮기는 값이에요. 디맥냥이는 이 숫자를 보고 게임과 같은 기준으로 계산하니, 게임에서 바꾸면 여기도 꼭 같이 바꿔 주세요.": [
+"Judgement time shifts when a press counts as 100%; note output time shifts when the notes come down. DmJudge uses these numbers to calculate on the same basis as the game, so whenever you change them in the game, change them here too.",
+"判定タイミングは「いつ押せば100%か」を、ノーツ出力タイミングは「ノーツがいつ落ちてくるか」をずらす値です。DmJudgeはこの数字を見てゲームと同じ基準で計算するので、ゲームで変えたらここも必ず変えてください。",
+"判定时机移动的是“何时按下算 100%”，音符显示时机移动的是“音符何时落下”。DmJudge 根据这些数字按与游戏相同的基准计算，因此游戏里改了，这里也务必一起改。",
+"判定時機移動的是「何時按下算 100%」，音符顯示時機移動的是「音符何時落下」。DmJudge 根據這些數字按與遊戲相同的基準計算，因此遊戲裡改了，這裡也務必一起改。"
+],
+"게임에서 하나만 켜 주세요": [
+"Turn on just one thing in the game",
+"ゲームで一つだけオンにしてください",
+"请在游戏里只开启一项",
+"請在遊戲裡只開啟一項"
+],
+"게임 설정 → GAME → PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 켜고, 출력 내용은 TEXT로 두세요. 영점을 더 빨리 맞출 수 있어요.": [
+"In the game: settings → GAME → PLAY HUD SETTINGS. Turn on the FAST/SLOW guide and set its content to TEXT. You can sync faster.",
+"ゲーム設定 → GAME → PLAY HUD SETTINGS で FAST/SLOW ガイドをオンにし、表示内容は TEXT にしてください。ズレ補正を早く合わせられます。",
+"游戏设置 → GAME → PLAY HUD SETTINGS 中打开 FAST/SLOW 指示，显示内容选 TEXT。这样能更快同步。",
+"遊戲設定 → GAME → PLAY HUD SETTINGS 中開啟 FAST/SLOW 指示，顯示內容選 TEXT。這樣能更快同步。"
+],
+"순서대로 다시 정하기": [
+"Set again in order",
+"順番に決め直す",
+"按顺序重新指定",
+"按順序重新指定"
+],
+"여러 버튼을 치나요?": [
+"Do you play more than one button mode?",
+"複数のボタンで叩きますか?",
+"会打多种按键数吗？",
+"會打多種按鍵數嗎？"
+],
+"내가 치는 버튼은 모두 위에서 골라 키를 확인해 주세요.": [
+"Choose every button mode you play above and check its keys.",
+"叩くボタンはすべて上で選んでキーを確認してください。",
+"请在上方逐一选择你会打的按键数并确认按键。",
+"請在上方逐一選擇你會打的按鍵數並確認按鍵。"
+],
+"이렇게 치면 잘 찾아요": [
+"Play like this for best results",
+"こう叩くと見つけやすいです",
+"这样打更容易找到",
+"這樣打更容易找到"
+],
+"• 편하게 칠 수 있는 곡. 노트가 300개 넘게 나오면 좋아요": [
+"• A song you can play comfortably, ideally with over 300 notes",
+"• 楽に叩ける曲。ノーツが300個以上あると良いです",
+"• 能轻松打的歌曲，最好超过 300 个音符",
+"• 能輕鬆打的歌曲，最好超過 300 個音符"
+],
+"• 디맥냥이 창은 기어와 결과 숫자를 안 가리는 곳에": [
+"• Keep the DmJudge window off the gear and result numbers",
+"• DmJudgeのウィンドウはギアとリザルトの数字を隠さない所に",
+"• DmJudge 窗口放在不挡住下落区和结算数字的地方",
+"• DmJudge 視窗放在不擋住下落區和結算數字的地方"
+],
+"• 끝나면 결과 화면에서 숫자가 다 올라갈 때까지 3초만 기다려 주세요": [
+"• When it ends, wait about 3 seconds on the result screen until the numbers stop counting",
+"• 終わったら、リザルト画面の数字が上がりきるまで3秒ほど待ってください",
+"• 结束后在结算画面等约 3 秒，直到数字全部显示完",
+"• 結束後在結算畫面等約 3 秒，直到數字全部顯示完"
+],
+"기본 자리에서 봐요": [
+"Looking at the default position",
+"基本の位置で見ます",
+"按默认位置查看",
+"按預設位置查看"
+],
+"다음 판에서 마저 확인해요": [
+"The rest is checked next song",
+"残りは次の回で確認します",
+"下一局继续确认",
+"下一局繼續確認"
+],
+"친 키가 모자라 비교하지 못했어요. 보통 스킨으로 두었어요": [
+"Too few key presses to compare. Left as a normal skin",
+"叩いたキーが足りず比べられませんでした。普通のスキンにしました",
+"按键数量不足，无法比较。已设为普通皮肤",
+"按鍵數量不足，無法比較。已設為普通皮膚"
+],
+"누른 키와 노트가 잘 안 맞아서 정하지 못했어요. 키가 맞는지 보고 한 판 다시 쳐 주세요": [
+"Key presses and notes didn't match well, so nothing was set. Check your keys and play one more song",
+"押したキーとノーツがあまり合わず決められませんでした。キーが合っているか見て、もう1回叩いてください",
+"按键与音符不太匹配，未能确定。请检查按键后再打一局",
+"按鍵與音符不太符合，未能確定。請檢查按鍵後再打一局"
+],
+"보통 스킨 설정이 잘 맞아요": [
+"Normal skin settings fit well",
+"普通のスキン設定がよく合っています",
+"普通皮肤设置很合适",
+"普通皮膚設定很合適"
+],
+"안 맞으면": [
+"If it doesn't fit",
+"合わないときは",
+"不合适的话",
+"不合適的話"
+],
+"기어 위치만 고르면 화면 크기에 맞춰 자동으로 잡아요. 그래도 어긋나면 직접 끌어서 맞춰 주세요.": [
+"Just choose the gear position and it fits your screen size automatically. If it's still off, drag to set it yourself.",
+"ギアの位置を選ぶだけで画面サイズに合わせて自動で決めます。それでもずれるなら自分でドラッグして合わせてください。",
+"只要选择下落区位置，就会按画面大小自动对准。如果仍有偏差，请手动拖动调整。",
+"只要選擇下落區位置，就會按畫面大小自動對準。如果仍有偏差，請手動拖曳調整。"
+],
+"이대로 쓰기": [
+"Use this",
+"このまま使う",
+"就这样使用",
+"就這樣使用"
+],
+"이렇게 보여요": [
+"This is how it looks",
+"こう見えます",
+"显示效果如下",
+"顯示效果如下"
+],
+"가운데가 딱 맞음, 왼쪽이 빠름, 오른쪽이 늦음. 굵은 선이 방금 친 노트예요.": [
+"Center is just right, left is early, right is late. The thick line is the note you just hit.",
+"中央がぴったり、左が早い、右が遅い。太い線が今叩いたノーツです。",
+"中央为正好，左边偏快，右边偏慢。粗线是刚打的音符。",
+"中央為正好，左邊偏快，右邊偏慢。粗線是剛打的音符。"
+],
+"시작하기": [
+"Start",
+"始める",
+"开始",
+"開始"
+],
+"영점, 궁금하면": [
+"Sync questions",
+"ズレ補正のよくある質問",
+"同步常见问题",
+"同步常見問題"
+],
+"일부러 어긋나게 친 판이 판정 타이밍 추천에 섞이지 않게 비워 주세요. 영점과 저장된 기록은 그대로예요.": [
+"Clear the songs you mistimed on purpose so they don't mix into the judgement time recommendation. The sync offset and saved records stay.",
+"わざとずらした回が判定タイミングのおすすめに混ざらないよう空にしてください。ズレ補正と保存した記録はそのままです。",
+"请清空故意打偏的局，以免混入判定时机推荐。同步值和已保存的记录不变。",
+"請清空故意打偏的局，以免混入判定時機推薦。同步值和已儲存的記錄不變。"
+],
+"① 귀판정 재기 (출력 타이밍)": [
+"① Measure by ear (note output time)",
+"① 音合わせを測る (ノーツ出力タイミング)",
+"① 测音押 (音符显示时机)",
+"① 測音押 (音符顯示時機)"
+],
+"② 자동 중점 써 보기 (판정 타이밍)": [
+"② Try auto center (judgement time)",
+"② 自動中心合わせを試す (判定タイミング)",
+"② 试用自动居中 (判定时机)",
+"② 試用自動居中 (判定時機)"
+],
+"같이 켜 두면 좋은 것": [
+"Useful to keep on",
+"一緒にオンにすると便利",
+"建议一起开启",
+"建議一起開啟"
+],
+"필요 없으면 꺼 주세요. [완료]를 누르면 적용돼요.": [
+"Turn off what you don't need. Applied when you press [Done].",
+"不要ならオフにしてください。[完了]を押すと適用されます。",
+"不需要的请关闭。按 [完成] 后生效。",
+"不需要的請關閉。按 [完成] 後生效。"
+],
+"자주 바꾸는 것": [
+"Things you'll change often",
+"よく変えるもの",
+"经常更改的项目",
+"經常變更的項目"
+],
+"[바꾸기]를 누르면 바꾸는 자리로 가요.": [
+"Press [Change] to go to where it is.",
+"[変える]を押すとその場所へ移ります。",
+"按 [更改] 前往对应位置。",
+"按 [變更] 前往對應位置。"
+],
+"버튼": [
+"Buttons",
+"ボタン",
+"按键数",
+"按鍵數"
+],
+"치는 버튼을 바꿀 때": [
+"When you play a different button mode",
+"叩くボタンを変えるとき",
+"更换按键数时",
+"更換按鍵數時"
+],
+"치는 버튼을 골라요. [자동]이면 저절로 알아봐요.": [
+"Choose the buttons you play. [Auto] detects them by itself.",
+"叩くボタンを選びます。[自動]なら自動で見分けます。",
+"选择要打的按键数。[自动] 会自行识别。",
+"選擇要打的按鍵數。[自動] 會自行辨識。"
+],
+"게임 판정을 하드·맥스로 바꿀 때": [
+"When you switch the game to Hard or Max judgement",
+"ゲームの判定をハード·マックスに変えるとき",
+"把游戏判定改为困难·MAX 时",
+"把遊戲判定改為困難·MAX 時"
+],
+"게임에서 고른 판정과 똑같이 골라 주세요.": [
+"Choose the same judgement as in the game.",
+"ゲームで選んだ判定と同じものを選んでください。",
+"请选择与游戏相同的判定。",
+"請選擇與遊戲相同的判定。"
+],
+"게임에서 이 숫자를 바꿨을 때": [
+"When you change this number in the game",
+"ゲームでこの数字を変えたとき",
+"在游戏里更改此数字时",
+"在遊戲裡變更此數字時"
+],
+"게임 설정의 판정 타이밍과 같은 숫자를 넣어 주세요.": [
+"Enter the same number as the game's judgement time.",
+"ゲーム設定の判定タイミングと同じ数字を入れてください。",
+"请输入与游戏判定时机相同的数字。",
+"請輸入與遊戲判定時機相同的數字。"
+],
+"모니터나 해상도를 바꿨을 때": [
+"When you change monitor or resolution",
+"モニターや解像度を変えたとき",
+"更换显示器或分辨率时",
+"更換螢幕或解析度時"
+],
+"[영점 조절하기]를 누르고 빠르게 한 판, 늦게 한 판 치면 추천값이 나와요.": [
+"Press [Sync with game], play one song early and one late, and a recommendation appears.",
+"[ゲームと合わせる]を押して早く1回、遅く1回叩くとおすすめ値が出ます。",
+"按 [与游戏同步]，打快一局、打慢一局，就会出现推荐值。",
+"按 [與遊戲同步]，打快一局、打慢一局，就會出現推薦值。"
+],
+"치는 자리가 바뀐 것 같을 때": [
+"When your timing seems to have changed",
+"叩く位置が変わったと思ったとき",
+"觉得击打位置变了时",
+"覺得擊打位置變了時"
+],
+"켜 두고 편하게 치면 게임에 넣을 판정 타이밍을 알려줘요.": [
+"Turn it on and play comfortably, and you'll get the judgement time to enter in the game.",
+"オンにして楽に叩くと、ゲームに入れる判定タイミングを教えます。",
+"开启后轻松地打，就会告诉你要填入游戏的判定时机。",
+"開啟後輕鬆地打，就會告訴你要填入遊戲的判定時機。"
+],
+"게임에서 기어를 옮겼을 때": [
+"When you move the gear in the game",
+"ゲームでギアを動かしたとき",
+"在游戏里移动下落区时",
+"在遊戲裡移動下落區時"
+],
+"[기어 위치]를 게임과 똑같이 골라요. 어긋나면 [영역 보정]을 눌러 주세요.": [
+"Choose the same [Gear position] as the game. If it's off, press [Calibrate area].",
+"[ギアの位置]をゲームと同じに選びます。ずれていたら[エリア補正]を押してください。",
+"把 [下落区位置] 选成与游戏相同。有偏差请按 [区域校准]。",
+"把 [下落區位置] 選成與遊戲相同。有偏差請按 [區域校正]。"
+],
+"스킨을 바꾸고 노트를 놓칠 때": [
+"When notes are missed after changing skin",
+"スキンを変えてノーツを見落とすとき",
+"换皮肤后漏读音符时",
+"換皮膚後漏讀音符時"
+],
+"내 스킨에 해당하는 것만 켜요. 보통 스킨이면 모두 꺼 두면 돼요.": [
+"Turn on only what fits your skin. With a normal skin, leave everything off.",
+"自分のスキンに当てはまるものだけオンにします。普通のスキンならすべてオフで大丈夫です。",
+"只开启符合你皮肤的项目。普通皮肤全部关闭即可。",
+"只開啟符合你皮膚的項目。普通皮膚全部關閉即可。"
+],
+"게임에서 노트 색을 바꿨을 때": [
+"When you change note colors in the game",
+"ゲームでノーツの色を変えたとき",
+"在游戏里更改音符颜色时",
+"在遊戲裡變更音符顏色時"
+],
+"[게임에서 읽기]를 누르고, 게임 설정에서 사이드 노트·L & R 노트 색을 고르는 화면을 띄워 주세요.": [
+"Press [Read from game], then open the game's settings screen where side note and L & R note colors are chosen.",
+"[ゲームから読む]を押し、ゲーム設定でサイドノーツ·L & Rノーツの色を選ぶ画面を出してください。",
+"按 [从游戏读取]，并打开游戏设置中选择侧键音符和 L & R 音符颜色的画面。",
+"按 [從遊戲讀取]，並開啟遊戲設定中選擇側鍵音符和 L & R 音符顏色的畫面。"
+],
+"게임에서 키를 바꿨을 때": [
+"When you change keys in the game",
+"ゲームでキーを変えたとき",
+"在游戏里改键时",
+"在遊戲裡改鍵時"
+],
+"[키 설정]에서 게임과 똑같이 맞춰 주세요.": [
+"Set the same keys as the game in [Key settings].",
+"[キー設定]でゲームと同じに合わせてください。",
+"请在 [按键设置] 中设成与游戏相同。",
+"請在 [按鍵設定] 中設成與遊戲相同。"
+],
+"어디서 틀렸는지 볼 때": [
+"To see where you went wrong",
+"どこで間違えたか見るとき",
+"想看哪里打错时",
+"想看哪裡打錯時"
+],
+"곡이 끝난 뒤 [오답노트 열기]를 누르면 고칠 곳이 나와요.": [
+"After a song ends, press [Open mistake review] to see what to fix.",
+"曲が終わった後[ミス分析を開く]を押すと、直す所が出ます。",
+"歌曲结束后按 [打开错题本]，就会显示需要改进的地方。",
+"歌曲結束後按 [開啟錯題本]，就會顯示需要改進的地方。"
+],
+"그만 보기": [
+"Close tips",
+"もう見ない",
+"不再查看",
+"不再查看"
+],
+"리플레이와 기록": [
+"Replay and records",
+"リプレイと記録",
+"回放与记录",
+"重播與記錄"
+],
+"차례로 따라 하면 설정이 끝나요. 중간에 닫아도 이어서 할 수 있어요.": [
+"Follow the steps in order and setup is done. You can close it midway and continue later.",
+"順番に進めれば設定が終わります。途中で閉じても続きからできます。",
+"按顺序操作即可完成设置。中途关闭也能继续。",
+"按順序操作即可完成設定。中途關閉也能繼續。"
+],
+"FAST/SLOW를 게임 위에": [
+"FAST/SLOW over the game",
+"FAST/SLOWをゲームの上に",
+"在游戏上方显示 FAST/SLOW",
+"在遊戲上方顯示 FAST/SLOW"
+],
+"OBS 방송 화면에": [
+"On your OBS stream",
+"OBS配信画面に",
+"在 OBS 直播画面中",
+"在 OBS 直播畫面中"
+],
+"처음부터 차례로": [
+"Start from the beginning",
+"最初から順番に",
+"从头依次进行",
+"從頭依次進行"
+],
+"노트가 노란 선에 닿는 순간 아무 키나 눌러 보세요. 빨리 누르면 FAST, 늦게 누르면 SLOW예요.": [
+"Press any key the moment the note touches the yellow line. Early is FAST, late is SLOW.",
+"ノーツが黄色い線に触れる瞬間に何かキーを押してください。早く押すとFAST、遅く押すとSLOWです。",
+"音符碰到黄线的瞬间请按任意键。按早了是 FAST，按晚了是 SLOW。",
+"音符碰到黃線的瞬間請按任意鍵。按早了是 FAST，按晚了是 SLOW。"
+],
+"일부러 빨리": [
+"Early on purpose",
+"わざと早く",
+"故意按早",
+"故意按早"
+],
+"일부러 늦게": [
+"Late on purpose",
+"わざと遅く",
+"故意按晚",
+"故意按晚"
+],
+"딱 맞게": [
+"Just right",
+"ぴったり",
+"正好",
+"正好"
+],
+"노트가 선에 닿기 전에 눌러 보세요": [
+"Press before the note touches the line",
+"ノーツが線に触れる前に押してください",
+"请在音符碰到线之前按",
+"請在音符碰到線之前按"
+],
+"이게 FAST예요": [
+"This is FAST",
+"これがFASTです",
+"这就是 FAST",
+"這就是 FAST"
+],
+"선을 살짝 지나간 다음 눌러 보세요": [
+"Press just after it passes the line",
+"線を少し過ぎてから押してください",
+"请在稍微过线后按",
+"請在稍微過線後按"
+],
+"이게 SLOW예요": [
+"This is SLOW",
+"これがSLOWです",
+"这就是 SLOW",
+"這就是 SLOW"
+],
+"선에 닿는 순간 눌러 보세요": [
+"Press the moment it touches the line",
+"線に触れる瞬間に押してください",
+"请在碰到线的瞬间按",
+"請在碰到線的瞬間按"
+],
+"이게 MAX 100%예요": [
+"This is MAX 100%",
+"これがMAX 100%です",
+"这就是 MAX 100%",
+"這就是 MAX 100%"
+],
+"건너뛰기": [
+"Skip",
+"スキップ",
+"跳过",
+"跳過"
+],
+"아무 키나 누르기": [
+"Press any key",
+"何かキーを押す",
+"按任意键",
+"按任意鍵"
+],
+"늦음": [
+"Late",
+"遅い",
+"偏慢",
+"偏慢"
+],
+"디맥을 켜 주세요. 세 개가 모두 초록색이 되면 저절로 다음으로 가요.": [
+"Start DJMAX. When all three turn green, it moves on by itself.",
+"DJMAXを起動してください。3つとも緑になると自動で次へ進みます。",
+"请打开 DJMAX。三项都变绿后会自动进入下一步。",
+"請開啟 DJMAX。三項都變綠後會自動進入下一步。"
+],
+"게임": [
+"Game",
+"ゲーム",
+"游戏",
+"遊戲"
+],
+"창 방식": [
+"Window type",
+"ウィンドウ方式",
+"窗口方式",
+"視窗方式"
+],
+"모니터": [
+"Monitor",
+"モニター",
+"显示器",
+"螢幕"
+],
+"아직 안 보여요. 디맥을 켜 주세요.": [
+"Not found yet. Start DJMAX.",
+"まだ見えません。DJMAXを起動してください。",
+"还没找到。请打开 DJMAX。",
+"還沒找到。請開啟 DJMAX。"
+],
+"게임을 켜면 확인해요": [
+"Checked once the game is on",
+"ゲームを起動すると確認します",
+"打开游戏后确认",
+"開啟遊戲後確認"
+],
+"게임 창이 내려가 있어요. 한 번 띄워 주세요.": [
+"The game window is minimized. Bring it up once.",
+"ゲームのウィンドウが最小化されています。一度表示してください。",
+"游戏窗口已最小化。请显示一次。",
+"遊戲視窗已最小化。請顯示一次。"
+],
+"게임 창을 띄우면 확인해요": [
+"Checked once the game window is up",
+"ゲームのウィンドウを表示すると確認します",
+"显示游戏窗口后确认",
+"顯示遊戲視窗後確認"
+],
+"주 모니터에 있어요": [
+"On the main monitor",
+"メインモニターにあります",
+"在主显示器上",
+"在主螢幕上"
+],
+"다른 모니터에 있어요. 주 모니터로 옮겨 주세요.": [
+"On another monitor. Move it to the main monitor.",
+"別のモニターにあります。メインモニターに移してください。",
+"在其他显示器上。请移到主显示器。",
+"在其他螢幕上。請移到主螢幕。"
+],
+"연결됐어요.": [
+"Connected.",
+"つながりました。",
+"已连接。",
+"已連線。"
+],
+"디맥냥이는 게임과 같은 기준으로 재야 해요. 게임에서 이 두 숫자를 바꾼 적이 있나요?": [
+"DmJudge must measure on the same basis as the game. Have you ever changed these two numbers in the game?",
+"DmJudgeはゲームと同じ基準で測る必要があります。ゲームでこの2つの数字を変えたことがありますか?",
+"DmJudge 必须按与游戏相同的基准测量。你在游戏里改过这两个数字吗？",
+"DmJudge 必須按與遊戲相同的基準測量。你在遊戲裡改過這兩個數字嗎？"
+],
+"치는 버튼을 고르고, 게임에서 쓰는 키를 하나씩 눌러 보세요. 맞는 칸은 초록색이 돼요.": [
+"Choose the buttons you play and press each key you use in the game. Correct boxes turn green.",
+"叩くボタンを選び、ゲームで使うキーを一つずつ押してください。合っている欄は緑になります。",
+"选择你打的按键数，然后逐个按下游戏中使用的键。正确的格子会变绿。",
+"選擇你打的按鍵數，然後逐一按下遊戲中使用的鍵。正確的格子會變綠。"
+],
+"확인 없이 넘어가기": [
+"Go on without checking",
+"確認せずに進む",
+"不确认直接继续",
+"不確認直接繼續"
+],
+"없음": [
+"None",
+"なし",
+"无",
+"無"
+],
+"게임에서 아무 곡이나 끝까지 쳐 주세요. 치는 동안 아래 네 가지를 저절로 찾아요.": [
+"Play any song in the game to the end. While you play, these four things are found automatically.",
+"ゲームで好きな曲を最後まで叩いてください。その間に下の4つを自動で探します。",
+"请在游戏里把任意歌曲打到最后。期间会自动找到下面四项。",
+"請在遊戲裡把任意歌曲打到最後。期間會自動找到下面四項。"
+],
+"기어 위치·영역": [
+"Gear & area",
+"ギアの位置·エリア",
+"下落区位置·区域",
+"下落區位置·區域"
+],
+"노트 모양": [
+"Note shape",
+"ノーツの形",
+"音符形状",
+"音符形狀"
+],
+"결과 화면": [
+"Result screen",
+"リザルト画面",
+"结算画面",
+"結算畫面"
+],
+"곡이 끝나면 확인해요": [
+"Checked when the song ends",
+"曲が終わると確認します",
+"歌曲结束后确认",
+"歌曲結束後確認"
+],
+"결과 화면이 나오면 읽어요": [
+"Read when the result screen appears",
+"リザルト画面が出ると読みます",
+"出现结算画面后读取",
+"出現結算畫面後讀取"
+],
+"자리를 찾았어요": [
+"Position found",
+"位置を見つけました",
+"已找到位置",
+"已找到位置"
+],
+"게임에서 꺼져 있는 것 같아요 (없어도 괜찮아요)": [
+"Seems to be off in the game (that's okay)",
+"ゲームでオフになっているようです (なくても大丈夫です)",
+"游戏里似乎已关闭 (没有也没关系)",
+"遊戲裡似乎已關閉 (沒有也沒關係)"
+],
+"%s 설정이 잘 맞아요": [
+"%s settings fit well",
+"%sの設定がよく合っています",
+"%s设置很合适",
+"%s設定很合適"
+],
+"보통 스킨이면 모두 꺼 두면 돼요.": [
+"With a normal skin, leave everything off.",
+"普通のスキンならすべてオフのままで大丈夫です。",
+"普通皮肤全部关闭即可。",
+"普通皮膚全部關閉即可。"
+],
+"결과 화면은 못 읽었어요. 게임 창이 화면을 꽉 채우는지, 디맥냥이 창이 결과 숫자를 가리지 않는지 봐 주세요.": [
+"The result screen wasn't read. Check that the game fills the screen and the DmJudge window doesn't cover the result numbers.",
+"リザルト画面を読めませんでした。ゲームが画面いっぱいか、DmJudgeのウィンドウが数字を隠していないか確認してください。",
+"未能读取结算画面。请确认游戏窗口是否占满屏幕，以及 DmJudge 窗口是否挡住了结算数字。",
+"未能讀取結算畫面。請確認遊戲視窗是否佔滿螢幕，以及 DmJudge 視窗是否擋住了結算數字。"
+],
+"키가 다른 것 같아요": [
+"The keys seem different",
+"キーが違うようです",
+"按键似乎不同",
+"按鍵似乎不同"
+],
+"직접 끌어서 맞추기": [
+"Drag to set it",
+"ドラッグで合わせる",
+"手动拖动调整",
+"手動拖曳調整"
+],
+"노트 따라가는지 보기": [
+"See if it follows notes",
+"ノーツを追えているか見る",
+"查看能否跟踪音符",
+"查看能否追蹤音符"
+],
+"한 판 다시 치기": [
+"Play one more song",
+"もう1回叩く",
+"再打一局",
+"再打一局"
+],
+"자리와 크기": [
+"Position and size",
+"位置とサイズ",
+"位置和大小",
+"位置和大小"
+],
+"치면서 눈에 잘 들어오는 높이로 옮겨 보세요.": [
+"Move it to a height that is easy to see while playing.",
+"叩きながら見やすい高さに動かしてください。",
+"移到打歌时容易看到的高度。",
+"移到打歌時容易看到的高度。"
+],
+"자리 옮기기": [
+"Move it",
+"位置を動かす",
+"移动位置",
+"移動位置"
+],
+"방송이나 녹화를 하나요?": [
+"Do you stream or record?",
+"配信や録画をしますか?",
+"会直播或录制吗？",
+"會直播或錄製嗎？"
+],
+"OBS에 넣기": [
+"Add to OBS",
+"OBSに入れる",
+"添加到 OBS",
+"新增到 OBS"
+],
+"OBS → 소스 추가 → 브라우저 → 복사한 주소를 URL에 붙여넣기. 안 하면 넘어가도 돼요.": [
+"OBS → Add source → Browser → paste the copied address into URL. You can skip this if you don't.",
+"OBS → ソース追加 → ブラウザ → コピーしたアドレスをURLに貼り付け。しないなら飛ばして構いません。",
+"OBS → 添加来源 → 浏览器 → 将复制的地址粘贴到 URL。不需要可跳过。",
+"OBS → 新增來源 → 瀏覽器 → 將複製的網址貼上到 URL。不需要可跳過。"
+],
+"OBS → 소스 추가 → 브라우저 → 복사한 주소를 URL에 붙여넣으면 돼요.": [
+"OBS → Add source → Browser → paste the copied address into URL.",
+"OBS → ソース追加 → ブラウザ → コピーしたアドレスをURLに貼り付けてください。",
+"OBS → 添加来源 → 浏览器 → 将复制的地址粘贴到 URL 即可。",
+"OBS → 新增來源 → 瀏覽器 → 將複製的網址貼上到 URL 即可。"
+],
+"① 게임과 똑같이 맞추기": [
+"① Match the game",
+"① ゲームと同じに合わせる",
+"① 与游戏设置一致",
+"① 與遊戲設定一致"
+],
+"게임 설정을 열고 둘 다 똑같이 맞춰 주세요. 다르면 그 차이만큼 틀린 값이 나와요.": [
+"Open the game's settings and make both the same. Any difference makes the result wrong by that amount.",
+"ゲーム設定を開いて両方同じに合わせてください。違うと、その差だけ間違った値が出ます。",
+"请打开游戏设置，把两者调成一致。如果不同，结果就会偏差那么多。",
+"請開啟遊戲設定，把兩者調成一致。如果不同，結果就會偏差那麼多。"
+],
+"판정 종류": [
+"Judgement type",
+"判定の種類",
+"判定类型",
+"判定類型"
+],
+"판정 종류 확인": [
+"Judgement type check",
+"判定の種類の確認",
+"判定类型确认",
+"判定類型確認"
+],
+"FAST/SLOW 표시": [
+"FAST/SLOW",
+"FAST/SLOW表示",
+"FAST/SLOW",
+"FAST/SLOW"
+],
+"② 두 판 치기": [
+"② Play two songs",
+"② 2回叩く",
+"② 打两局",
+"② 打兩局"
+],
+"한 판은 빠르게": [
+"One song early",
+"1回は早く",
+"一局打快",
+"一局打快"
+],
+"한 판은 늦게": [
+"One song late",
+"1回は遅く",
+"一局打慢",
+"一局打慢"
+],
+"내 영점": [
+"My sync",
+"自分のズレ補正",
+"我的同步值",
+"我的同步值"
+],
+"③ 원래대로 되돌리기": [
+"③ Put things back",
+"③ 元に戻す",
+"③ 恢复原状",
+"③ 恢復原狀"
+],
+"비웠어요": [
+"Cleared",
+"空にしました",
+"已清空",
+"已清空"
+],
+"한 판 치면 게임과 같은지 확인해요": [
+"Play a song to check that it matches the game",
+"1回叩くとゲームと同じか確認します",
+"打一局后确认是否与游戏一致",
+"打一局後確認是否與遊戲一致"
+],
+"노트가 선에 닿기 조금 전에 누르세요. FAST와 MAX 90%가 많이 뜨면 돼요.": [
+"Press slightly before the note touches the line. Lots of FAST and MAX 90% is what you want.",
+"ノーツが線に触れる少し前に押してください。FASTとMAX 90%がたくさん出ればOKです。",
+"在音符碰到线之前稍早按下。出现很多 FAST 和 MAX 90% 就对了。",
+"在音符碰到線之前稍早按下。出現很多 FAST 和 MAX 90% 就對了。"
+],
+"선을 살짝 지난 다음 누르세요. SLOW와 MAX 90%가 많이 뜨면 돼요.": [
+"Press slightly after it passes the line. Lots of SLOW and MAX 90% is what you want.",
+"線を少し過ぎてから押してください。SLOWとMAX 90%がたくさん出ればOKです。",
+"稍微过线后再按。出现很多 SLOW 和 MAX 90% 就对了。",
+"稍微過線後再按。出現很多 SLOW 和 MAX 90% 就對了。"
+],
+"다 맞췄어요. 모니터나 해상도를 바꾸면 그때 다시 맞춰 주세요.": [
+"All set. Sync again if you change monitor or resolution.",
+"すべて合いました。モニターや解像度を変えたら、そのとき合わせ直してください。",
+"全部校准完成。更换显示器或分辨率后再重新校准。",
+"全部校正完成。更換螢幕或解析度後再重新校正。"
+],
+"[시작하기]를 누르고 빠르게 한 판, 늦게 한 판 쳐 주세요.": [
+"Press [Start], then play one song early and one late.",
+"[始める]を押して、早く1回、遅く1回叩いてください。",
+"请按 [开始]，然后打快一局、打慢一局。",
+"請按 [開始]，然後打快一局、打慢一局。"
+],
+"이제 평소대로 한 판 더 치면 두 판이 서로 맞는지 확인돼요.": [
+"Now play one more song normally to check that the two agree.",
+"次に普段どおりもう1回叩くと、2回分が互いに合うか確認できます。",
+"现在照常再打一局，即可确认两局是否一致。",
+"現在照常再打一局，即可確認兩局是否一致。"
+],
+"나중에 이어서": [
+"Continue later",
+"あとで続ける",
+"以后继续",
+"以後繼續"
+],
+"영점을 아직 안 맞춰서 추천이 조금 어긋날 수 있어요. 영점부터 맞추는 게 좋아요.": [
+"You haven't synced yet, so the recommendation may be slightly off. It's better to sync first.",
+"ズレをまだ合わせていないので、おすすめが少しずれることがあります。先にズレを合わせるのがおすすめです。",
+"尚未同步，推荐可能略有偏差。建议先同步。",
+"尚未同步，推薦可能略有偏差。建議先同步。"
+],
+"2. 노트를 보지 말고 소리에만 맞춰 한 판 쳐요.": [
+"2. Play one song by sound only, without watching the notes.",
+"2. ノーツを見ずに音だけに合わせて1回叩きます。",
+"2. 不看音符，只跟着声音打一局。",
+"2. 不看音符，只跟著聲音打一局。"
+],
+"3. 여기 나온 숫자로 게임 설정의 출력 타이밍을 바꿔요.": [
+"3. Change the game's note output time to the number shown here.",
+"3. ここに出た数字にゲーム設定のノーツ出力タイミングを変えます。",
+"3. 按这里显示的数字修改游戏设置的音符显示时机。",
+"3. 按這裡顯示的數字變更遊戲設定的音符顯示時機。"
+],
+"1. 게임의 PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 잠깐 꺼요. 그걸 보고 치면 내 자리가 안 나와요.": [
+"1. Turn off the FAST/SLOW guide in the game's PLAY HUD SETTINGS for a moment. If you play while watching it, your natural timing won't show.",
+"1. ゲームの PLAY HUD SETTINGS で FAST/SLOW ガイドを一時的にオフにします。それを見ながら叩くと、自分本来のタイミングが出ません。",
+"1. 在游戏的 PLAY HUD SETTINGS 中暂时关闭 FAST/SLOW 指示。看着它打就测不出自己本来的位置。",
+"1. 在遊戲的 PLAY HUD SETTINGS 中暫時關閉 FAST/SLOW 指示。看著它打就測不出自己本來的位置。"
+],
+"2. 쉬운 곡을 편하게 한두 판 쳐요. 디맥냥이 판정선이 내가 치는 자리로 저절로 옮겨 가요.": [
+"2. Play one or two easy songs comfortably. DmJudge's judgement line moves to where you hit.",
+"2. 簡単な曲を楽に1~2回叩きます。DmJudgeの判定ラインが自分の叩く位置へ自動で動きます。",
+"2. 轻松地打一两局简单的歌曲。DmJudge 的判定线会自动移到你击打的位置。",
+"2. 輕鬆地打一兩局簡單的歌曲。DmJudge 的判定線會自動移到你擊打的位置。"
+],
+"3. 곡이 끝나면 나오는 숫자로 게임 설정을 바꿔요. FAST/SLOW 표시는 다시 켜도 돼요.": [
+"3. Change the game's settings to the number shown when the song ends. You can turn the FAST/SLOW display back on.",
+"3. 曲が終わったら出る数字にゲーム設定を変えます。FAST/SLOW表示はまたオンにして構いません。",
+"3. 按照歌曲结束后显示的数字修改游戏设置。FAST/SLOW 显示可以重新打开。",
+"3. 按照歌曲結束後顯示的數字變更遊戲設定。FAST/SLOW 顯示可以重新開啟。"
+],
+"버튼을 누르고 치세요. 그동안 모은 연습 기록은 비우고 새로 재요 (영점과 저장된 기록은 그대로예요).": [
+"Press the button, then play. Practice records so far are cleared and measuring starts fresh (the sync offset and saved records stay).",
+"ボタンを押してから叩いてください。これまでの練習記録は空にして新しく測ります (ズレ補正と保存した記録はそのまま)。",
+"按下按钮后再打。目前的练习记录会清空并重新测量 (同步值和已保存的记录不变)。",
+"按下按鈕後再打。目前的練習記錄會清空並重新測量 (同步值和已儲存的記錄不變)。"
+],
+"귀판정 재기 시작": [
+"Start measuring by ear",
+"音合わせの測定を始める",
+"开始测音押",
+"開始測音押"
+],
+"남은 것": [
+"Left to do",
+"残り",
+"剩余项目",
+"剩餘項目"
+],
+"곡마다 기록 저장": [
+"Save a record per song",
+"曲ごとに記録を保存",
+"每首歌保存记录",
+"每首歌儲存記錄"
+],
+"나중에 리플레이와 오답노트를 볼 수 있어요": [
+"You can watch replays and mistake review later",
+"後でリプレイとミス分析を見られます",
+"以后可以查看回放和错题本",
+"以後可以查看重播和錯題本"
+],
+"그래프를 추천 보기로": [
+"Set the graph to the recommended view",
+"グラフをおすすめ表示に",
+"图表设为推荐视图",
+"圖表設為推薦視圖"
+],
+"곡 흐름 · 패턴 · 밀도를 한 화면에서": [
+"Song flow, patterns and density on one screen",
+"曲の流れ · パターン · 密度を一画面で",
+"歌曲走势 · 键型 · 密度同屏显示",
+"歌曲走勢 · 鍵型 · 密度同時顯示"
+],
+"설정을 하나하나 만지고 싶은 분만": [
+"Only if you want to adjust each setting yourself",
+"設定を一つずつ触りたい方だけ",
+"仅供想逐项调整设置的人",
+"僅供想逐項調整設定的人"
+],
+"직접 정함": [
+"Set by you",
+"自分で決定",
+"手动设定",
+"手動設定"
+],
+"켜짐": [
+"On",
+"オン",
+"已开启",
+"已開啟"
+],
+"모양을 바꿀 때": [
+"When you change the look",
+"形を変えるとき",
+"更改外观时",
+"變更外觀時"
+],
+"모양이나 자리를 바꿀 때": [
+"When you change the look or position",
+"形や位置を変えるとき",
+"更改外观或位置时",
+"變更外觀或位置時"
+],
+"방송 화면에 보일 모양을 바꿔요. 켜고 끄기는 바로 아래에 있어요.": [
+"Changes how it looks on your stream. The on/off switch is right below.",
+"配信画面に出る形を変えます。オン·オフはすぐ下にあります。",
+"更改直播画面中的外观。开关就在下方。",
+"變更直播畫面中的外觀。開關就在下方。"
+],
+"켜고 끄기와 자리는 여기, 모양은 바로 아래에서 바꿔요.": [
+"On/off and position are here; the look is right below.",
+"オン·オフと位置はここ、形はすぐ下で変えます。",
+"开关和位置在这里，外观在下方更改。",
+"開關和位置在這裡，外觀在下方變更。"
+],
+"정함": [
+"Set",
+"決定済み",
+"已设定",
+"已設定"
+],
+"확인함": [
+"Checked",
+"確認済み",
+"已确认",
+"已確認"
+],
+"아직": [
+"Not yet",
+"まだ",
+"尚未",
+"尚未"
+],
+"튜토리얼": [
+"Tutorial",
+"チュートリアル",
+"教程",
+"教學"
+],
+"이어서 하기: ": [
+"Continue: ",
+"続きから: ",
+"继续: ",
+"繼續: "
+],
+"1000분의 1초예요. 디맥 노멀 판정은 앞뒤로 약 42ms 안에 누르면 MAX 100%%예요. 숫자의 +는 빨리, −는 늦게 눌렀다는 뜻이에요.": [
+"One thousandth of a second. DJMAX Normal judgement gives MAX 100% within about 42 ms either side. + means you pressed early, − means late.",
+"1000分の1秒です。DJMAXのノーマル判定は前後約42ms以内に押すとMAX 100%です。数字の+は早く、−は遅く押したという意味です。",
+"千分之一秒。DJMAX 普通判定在前后约 42ms 以内按下即为 MAX 100%。数字的 + 表示按早，− 表示按晚。",
+"千分之一秒。DJMAX 普通判定在前後約 42ms 以內按下即為 MAX 100%。數字的 + 表示按早，− 表示按晚。"
+],
+" · 조금만 천천히": [
+" · a little slower",
+" · もう少しだけゆっくり",
+" · 稍微慢一点",
+" · 稍微慢一點"
+],
+"디맥냥이는 이걸 모든 노트마다 재서 알려 줘요.": [
+"DmJudge measures this for every note.",
+"DmJudgeはこれをすべてのノーツで測って教えます。",
+"DmJudge 会测量每个音符并告诉你。",
+"DmJudge 會測量每個音符並告訴你。"
+],
+"화면을 꽉 채우고 있어요 (%d×%d)": [
+"Filling the screen (%s×%s)",
+"画面いっぱいです (%s×%s)",
+"已占满屏幕 (%s×%s)",
+"已佔滿螢幕 (%s×%s)"
+],
+"창 모드예요 (%d×%d). 게임 설정에서 Borderless Windowed로 바꿔 주세요.": [
+"Windowed mode (%s×%s). Change to Borderless Windowed in the game's settings.",
+"ウィンドウモードです (%s×%s)。ゲーム設定で Borderless Windowed に変えてください。",
+"当前为窗口模式 (%s×%s)。请在游戏设置中改为 Borderless Windowed。",
+"目前為視窗模式 (%s×%s)。請在遊戲設定中改為 Borderless Windowed。"
+],
+"바꾼 적 없어요 (둘 다 0)": [
+"Never changed (both 0)",
+"変えたことがない (両方0)",
+"没改过 (都是 0)",
+"沒改過 (都是 0)"
+],
+"숫자가 있어요, 직접 넣을게요": [
+"There are numbers, I'll enter them",
+"数字があるので自分で入れる",
+"有数字，我自己填",
+"有數字，我自己填"
+],
+"4·5·6·8버튼을 저절로 알아보기 (추천)": [
+"Detect 4·5·6·8 buttons automatically (recommended)",
+"4·5·6·8ボタンを自動で見分ける (おすすめ)",
+"自动识别 4·5·6·8 键 (推荐)",
+"自動辨識 4·5·6·8 鍵 (推薦)"
+],
+"%s 키가 모두 맞아요. 다른 버튼도 치면 위에서 골라 확인해 보세요.": [
+"All %s keys are right. If you play other buttons too, choose them above and check.",
+"%sのキーはすべて合っています。他のボタンも叩くなら上で選んで確認してください。",
+"%s 按键全部正确。如果还打其他按键数，请在上方选择并确认。",
+"%s 按鍵全部正確。如果還打其他按鍵數，請在上方選擇並確認。"
+],
+"%s · 레인": [
+"%s · lanes",
+"%s · レーン",
+"%s · 轨道",
+"%s · 軌道"
+],
+"%s 키는 %s에서 안 써요. 게임에서 이 키를 쓰면, 그 자리 칸을 누른 다음 이 키를 눌러 주세요.": [
+"The %s key isn't used in %s. If you use it in the game, click its box, then press this key.",
+"%sキーは%sでは使いません。ゲームでこのキーを使うなら、その場所の欄を押してからこのキーを押してください。",
+"%s 键在 %s 中不使用。如果游戏里用这个键，请先点击对应格子，再按此键。",
+"%s 鍵在 %s 中不使用。如果遊戲裡用這個鍵，請先點擊對應格子，再按此鍵。"
+],
+"%s 자리의 다른 손 키도 눌러 주세요. 한 키만 쓰면 방금 누른 키를 한 번 더 누르세요.": [
+"Press the other hand's key for %s too. If you use only one key, press the same key again.",
+"%sの反対の手のキーも押してください。1つだけ使うなら、今のキーをもう一度押してください。",
+"也请按下%s的另一只手的键。如果只用一个键，请再按一次刚才的键。",
+"也請按下%s的另一隻手的鍵。如果只用一個鍵，請再按一次剛才的鍵。"
+],
+"%s 자리에서 치는 키를 눌러 주세요%s": [
+"Press the key you use for %s%s",
+"%sで使うキーを押してください%s",
+"请按%s使用的键%s",
+"請按%s使用的鍵%s"
+],
+"정했어요. 한 번씩 눌러서 확인해 보세요.": [
+"All set. Press each one to check.",
+"決まりました。一度ずつ押して確認してください。",
+"已设定。请各按一次确认。",
+"已設定。請各按一次確認。"
+],
+"처음부터 다시 찾기": [
+"Search again from the start",
+"最初から探し直す",
+"从头重新查找",
+"從頭重新尋找"
+],
+"직접 맞추기": [
+"Set it myself",
+"自分で合わせる",
+"手动调整",
+"手動調整"
+],
+"아직 기어를 못 찾았어요. 디맥냥이 창이 기어를 가리고 있지 않은지 봐 주세요. 계속 안 되면 [직접 맞추기]를 눌러 주세요.": [
+"The gear isn't found yet. Check that the DmJudge window isn't covering it. If it keeps failing, press [Set it myself].",
+"まだギアが見つかりません。DmJudgeのウィンドウがギアを隠していないか見てください。だめなら[自分で合わせる]を押してください。",
+"还没找到下落区。请看看 DmJudge 窗口是否挡住了它。如果一直不行，请按 [手动调整]。",
+"還沒找到下落區。請看看 DmJudge 視窗是否擋住了它。如果一直不行，請按 [手動調整]。"
+],
+"%s 기어를 찾았어요 (%d레인)%s": [
+"Gear found: %s (%s lanes)%s",
+"%sのギアを見つけました (%sレーン)%s",
+"找到%s下落区 (%s 轨)%s",
+"找到%s下落區 (%s 軌)%s"
+],
+"노트가 내려오면 찾아요": [
+"Found once notes come down",
+"ノーツが落ちてくると見つけます",
+"音符落下后即可找到",
+"音符落下後即可找到"
+],
+"치는 키와 견주는 중이에요": [
+"Comparing with your key presses",
+"叩くキーと比べています",
+"正在与按键比较",
+"正在與按鍵比較"
+],
+"기어를 찾은 다음에 봐요": [
+"Checked after the gear is found",
+"ギアを見つけた後に見ます",
+"找到下落区后再查看",
+"找到下落區後再查看"
+],
+"읽었어요": [
+"Read",
+"読みました",
+"已读取",
+"已讀取"
+],
+"초록 상자가 레인에, 빨간 선이 판정선 가운데에 있으면 잘 맞은 거예요.": [
+"It fits well when the green box is on the lanes and the red line is in the middle of the judgement line.",
+"緑の枠がレーンに、赤い線が判定ラインの中央にあれば合っています。",
+"绿框对准轨道、红线位于判定线中央就表示对准了。",
+"綠框對準軌道、紅線位於判定線中央就表示對準了。"
+],
+"아직 안 맞췄어요": [
+"Not set yet",
+"まだ合わせていません",
+"尚未对准",
+"尚未對準"
+],
+"버튼이 달라요": [
+"Buttons differ",
+"ボタンが違います",
+"按键数不同",
+"按鍵數不同"
+],
+"전에 쓰던 영역으로": [
+"Back to the previous area",
+"前のエリアに戻す",
+"恢复之前的区域",
+"恢復之前的區域"
+],
+"%s 기어로 맞췄어요. 곡을 틀고 [노트 따라가는지 보기]로 확인해 보세요.": [
+"Set to the %s gear. Play a song and check with [See if it follows notes].",
+"%sのギアに合わせました。曲を流して[ノーツを追えているか見る]で確認してください。",
+"已对准%s下落区。请播放歌曲并用 [查看能否跟踪音符] 确认。",
+"已對準%s下落區。請播放歌曲並用 [查看能否追蹤音符] 確認。"
+],
+"추천 모양으로": [
+"Use the recommended look",
+"おすすめの形にする",
+"使用推荐外观",
+"使用推薦外觀"
+],
+"숫자는 벗어났을 때만": [
+"Numbers only when outside",
+"数字は外れたときだけ",
+"仅在超出时显示数字",
+"僅在超出時顯示數字"
+],
+"내 마음대로 바꾸기": [
+"Change it my way",
+"好きなように変える",
+"按自己喜好更改",
+"按自己喜好變更"
+],
+"OBS로 내보내기": [
+"Send to OBS",
+"OBSに出す",
+"输出到 OBS",
+"輸出到 OBS"
+],
+"FAST/SLOW 글자는 100% 범위를 벗어났을 때만 떠요. ": [
+"FAST/SLOW text appears only outside the 100% range. ",
+"FAST/SLOWの文字は100%範囲を外れたときだけ出ます。 ",
+"FAST/SLOW 文字仅在超出 100% 范围时出现。",
+"FAST/SLOW 文字僅在超出 100% 範圍時出現。"
+],
+"다 맞췄어요. 이제 디맥냥이와 게임이 똑같이 봐요.": [
+"All set. DmJudge and the game now see the same thing.",
+"すべて合いました。これでDmJudgeとゲームが同じように見ます。",
+"全部校准完成。现在 DmJudge 和游戏的判断一致了。",
+"全部校正完成。現在 DmJudge 和遊戲的判斷一致了。"
+],
+"디맥냥이가 게임과 똑같이 보도록 맞춰요. 한 판은 일부러 빠르게, 한 판은 일부러 늦게 치면 돼요. 점수는 신경 쓰지 마세요.": [
+"This makes DmJudge see exactly what the game sees. Play one song early and one late on purpose. Don't worry about the score.",
+"DmJudgeがゲームと同じように見るように合わせます。1回はわざと早く、1回はわざと遅く叩いてください。スコアは気にしないでください。",
+"让 DmJudge 与游戏的判断完全一致。请故意打快一局、打慢一局，不用在意分数。",
+"讓 DmJudge 與遊戲的判斷完全一致。請故意打快一局、打慢一局，不用在意分數。"
+],
+"편하게 칠 수 있는 곡으로 쳐요 (추천: %s). 판마다 결과 화면의 숫자가 다 올라갈 때까지 봐 주세요.": [
+"Use a song you can play comfortably (recommended: %s). Stay on the result screen each time until the numbers stop counting.",
+"楽に叩ける曲で叩きます (おすすめ: %s)。毎回リザルト画面の数字が上がりきるまで見てください。",
+"请选择能轻松打的歌曲 (推荐: %s)。每局都请等结算画面的数字全部显示完。",
+"請選擇能輕鬆打的歌曲 (推薦: %s)。每局都請等結算畫面的數字全部顯示完。"
+],
+"게임의 판정 종류를 %s으로 되돌린 다음 눌러 주세요. 계속 지금 판정으로 칠 거면 그냥 넘어가도 돼요.": [
+"Set the game's judgement type back to %s, then press this. If you'll keep the current judgement, you can just move on.",
+"ゲームの判定の種類を%sに戻してから押してください。今の判定のまま叩くなら、そのまま進んで構いません。",
+"请先把游戏的判定类型改回%s再按。如果要继续使用当前判定，直接继续即可。",
+"請先把遊戲的判定類型改回%s再按。如果要繼續使用目前判定，直接繼續即可。"
+],
+"연습 기록 비우기": [
+"Clear practice records",
+"練習記録を空にする",
+"清空练习记录",
+"清空練習記錄"
+],
+"게임이 띄운 글자를 읽고 있어요 (%d개)": [
+"Reading the text shown by the game (%s)",
+"ゲームが出した文字を読んでいます (%s個)",
+"正在读取游戏显示的文字 (%s 个)",
+"正在讀取遊戲顯示的文字 (%s 個)"
+],
+"글자를 하나도 못 읽었어요. 영점 맞출 때는 게임에서 켜 주세요. 끄는 건 자동 중점 때만이에요.": [
+"No text was read. Turn it on in the game while syncing. You only turn it off for auto center.",
+"文字を1つも読めませんでした。ズレ補正のときはゲームでオンにしてください。オフにするのは自動中心合わせのときだけです。",
+"一个文字都没读到。同步时请在游戏里打开，只有使用自动居中时才关闭。",
+"一個文字都沒讀到。同步時請在遊戲裡開啟，只有使用自動置中時才關閉。"
+],
+"PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 켜고 TEXT로 두세요. 치면 확인해요.": [
+"In PLAY HUD SETTINGS, turn on the FAST/SLOW guide and set it to TEXT. Checked once you play.",
+"PLAY HUD SETTINGS で FAST/SLOW ガイドをオンにし、TEXT にしてください。叩くと確認します。",
+"在 PLAY HUD SETTINGS 中打开 FAST/SLOW 指示并选 TEXT。打歌后确认。",
+"在 PLAY HUD SETTINGS 中開啟 FAST/SLOW 指示並選 TEXT。打歌後確認。"
+],
+"영점 %+.1f": [
+"Sync %s",
+"ズレ補正 %s",
+"同步值 %s",
+"同步值 %s"
+],
+"일부러 빠르게 한 판, 늦게 한 판 쳐 주세요.": [
+"Play one song early and one late on purpose.",
+"わざと早く1回、遅く1回叩いてください。",
+"请故意打快一局、打慢一局。",
+"請故意打快一局、打慢一局。"
+],
+"맞는 값을 못 찾았어요. 게임의 판정 종류와 판정 타이밍을 디맥냥이에도 똑같이 넣었는지 봐 주세요.": [
+"No matching value was found. Check that the game's judgement type and judgement time are the same in DmJudge.",
+"合う値が見つかりません。ゲームの判定の種類と判定タイミングをDmJudgeにも同じに入れたか見てください。",
+"未找到匹配值。请确认游戏的判定类型和判定时机在 DmJudge 中也相同。",
+"未找到符合值。請確認遊戲的判定類型和判定時機在 DmJudge 中也相同。"
+],
+"추천 %+.1f을 넣어 뒀어요 (맞는 범위 ±%.1f). %s ±2.0 안으로 들어오면 끝이고, 이 화면을 닫고 쳐도 위쪽 막대가 알려 드려요.": [
+"Recommended %s is already entered (matching range ±%s). %s It's done within ±2.0; you can close this and play, the bar at the top will tell you.",
+"おすすめ %s を入れておきました (合う範囲 ±%s)。%s ±2.0以内に入れば完了で、この画面を閉じて叩いても上のバーがお知らせします。",
+"已填入推荐值 %s (匹配范围 ±%s)。%s 进入 ±2.0 以内即完成，关闭此画面继续打，上方的提示条也会告诉你。",
+"已填入推薦值 %s (符合範圍 ±%s)。%s 進入 ±2.0 以內即完成，關閉此畫面繼續打，上方的提示條也會告訴你。"
+],
+"소리부터 맞추고, 그다음 판정 타이밍을 맞춰요. 다 해서 두세 판이면 돼요.": [
+"First match the sound, then the judgement time. Two or three songs in total.",
+"先に音を合わせ、次に判定タイミングを合わせます。全部で2~3回で済みます。",
+"先对准声音，再对准判定时机。总共两三局即可。",
+"先對準聲音，再對準判定時機。總共兩三局即可。"
+],
+"다 맞췄어요. 이제 평소처럼 치면 돼요.": [
+"All set. Now just play as usual.",
+"すべて合いました。あとは普段どおり叩いてください。",
+"全部完成。现在照常打就行。",
+"全部完成。現在照常打就行。"
+],
+"끝났어요. 출력 타이밍 %+d, 귀판정 유지 %s.": [
+"Done. Note output time %s, ear timing lock %s.",
+"終わりました。ノーツ出力タイミング %s、音合わせ維持 %s。",
+"已完成。音符显示时机 %s，保持音押%s。",
+"已完成。音符顯示時機 %s，保持音押%s。"
+],
+"1. 게임 소리를 켜고 아주 쉬운 곡을 골라요 (추천: %s).": [
+"1. Turn the game's sound on and choose a very easy song (recommended: %s).",
+"1. ゲームの音をオンにして、とても簡単な曲を選びます (おすすめ: %s)。",
+"1. 打开游戏声音，选择非常简单的歌曲 (推荐: %s)。",
+"1. 開啟遊戲聲音，選擇非常簡單的歌曲 (推薦: %s)。"
+],
+"소리 싱크는 이미 맞아요": [
+"The sound is already in sync",
+"音はもう合っています",
+"声音已经同步",
+"聲音已經同步"
+],
+"이 순서는 건너뛰고 아래 버튼을 눌러 주세요. 출력 타이밍은 지금 그대로 둬요.": [
+"Skip this step and press the button below. Note output time stays as it is.",
+"この手順は飛ばして下のボタンを押してください。ノーツ出力タイミングは今のままにします。",
+"请跳过此步骤并按下面的按钮。音符显示时机保持不变。",
+"請跳過此步驟並按下面的按鈕。音符顯示時機保持不變。"
+],
+"끝났어요. 판정 타이밍 %+d.": [
+"Done. Judgement time %s.",
+"終わりました。判定タイミング %s。",
+"已完成。判定时机 %s。",
+"已完成。判定時機 %s。"
+],
+"①이 끝나면 시작해요.": [
+"Starts after ① is done.",
+"①が終わったら始めます。",
+"① 完成后开始。",
+"① 完成後開始。"
+],
+"다 끝났어요. 이제 디맥냥이를 켜 두고 평소처럼 치면 돼요.": [
+"All done. Keep DmJudge on and just play as usual.",
+"すべて終わりました。DmJudgeをつけたまま普段どおり叩いてください。",
+"全部完成。开着 DmJudge 照常打就行。",
+"全部完成。開著 DmJudge 照常打就行。"
+],
+"남은 것은 나중에 [튜토리얼 보기]로 이어서 해도 돼요.": [
+"You can do the rest later from [Tutorial].",
+"残りは後で[チュートリアル]から続けられます。",
+"剩下的可以以后从 [教程] 继续。",
+"剩下的可以以後從 [教學] 繼續。"
+],
+"알겠어요": [
+"Got it",
+"分かりました",
+"知道了",
+"知道了"
+],
+" · 조금만 빨리": [
+" · a little faster",
+" · もう少しだけ早く",
+" · 稍微快一点",
+" · 稍微快一點"
+],
+" · 딱 맞아요": [
+" · just right",
+" · ぴったりです",
+" · 正好",
+" · 正好"
+],
+"%d / %d칸 확인했어요.": [
+"%s / %s boxes checked.",
+"%s / %s 個確認しました。",
+"已确认 %s / %s 格。",
+"已確認 %s / %s 格。"
+],
+"다르면 그 칸을 눌러서 키를 바꿔 주세요. (한 칸에 두 키를 쓰면 [키 설정]에서 추가)": [
+"If one is different, click its box and change the key. (For two keys in one box, add it in [Key settings])",
+"違うならその欄を押してキーを変えてください。(1つの欄に2つのキーを使うなら[キー設定]で追加)",
+"如果不同，请点击该格更改按键。(一格用两个键请在 [按键设置] 中添加)",
+"如果不同，請點擊該格變更按鍵。(一格用兩個鍵請在 [按鍵設定] 中新增)"
+],
+"읽었어요: MAX 100%% %d개 · 나머지 %d개": [
+"Read: MAX 100% %s · others %s",
+"読みました: MAX 100% %s個 · その他 %s個",
+"已读取: MAX 100% %s 个 · 其余 %s 个",
+"已讀取: MAX 100% %s 個 · 其餘 %s 個"
+],
+"기어 위치를 고르거나, 화면에서 직접 끌어서 맞춰 주세요.": [
+"Choose a gear position, or drag on the screen to set it.",
+"ギアの位置を選ぶか、画面で直接ドラッグして合わせてください。",
+"请选择下落区位置，或在画面上直接拖动调整。",
+"請選擇下落區位置，或在畫面上直接拖曳調整。"
+],
+"지금 맞춰 둔 값이에요.": [
+"This is what is set now.",
+"今合わせてある値です。",
+"这是当前设定的值。",
+"這是目前設定的值。"
+],
+" · 맞춰 둔 값 그대로예요": [
+" · same as before",
+" · 合わせてある値のままです",
+" · 与已设定的值相同",
+" · 與已設定的值相同"
+],
+"이번 판": [
+"This song",
+"この回",
+"这一局",
+"這一局"
+],
+"게임 노트 %d개 중 %d개를 읽었어요.": [
+"Of the game's %s notes, %s were read.",
+"ゲームのノーツ%s個のうち%s個を読みました。",
+"游戏的 %s 个音符中读取了 %s 个。",
+"遊戲的 %s 個音符中讀取了 %s 個。"
+],
+" 다 읽지는 못해서 이 판은 영점에 안 써요.": [
+" Not all were read, so this song isn't used for syncing.",
+" 全部は読めなかったので、この回はズレ補正に使いません。",
+" 未能全部读取，因此这一局不用于同步。",
+" 未能全部讀取，因此這一局不用於同步。"
+],
+" 자리에서 노트를 쳤는데 정해 둔 키가 안 눌렸어요.": [
+": you hit notes there, but the assigned key wasn't pressed.",
+"でノーツを叩きましたが、決めたキーが押されていません。",
+": 打到了音符，但设定的键没有被按下。",
+": 打到了音符，但設定的鍵沒有被按下。"
+],
+"%s로 골라 두셨는데 %d레인 노트가 내려왔어요.": [
+"%s is selected, but %s-lane notes came down.",
+"%sを選んでいますが、%sレーンのノーツが落ちてきました。",
+"选择的是 %s，但落下的是 %s 轨音符。",
+"選擇的是 %s，但落下的是 %s 軌音符。"
+],
+"아직 영역이 없어요. 위에서 기어 위치를 고르거나 한 판 쳐 주세요. 나중에 하려면 한 번 더 누르세요.": [
+"No area yet. Choose a gear position above or play a song. To do it later, press once more.",
+"まだエリアがありません。上でギアの位置を選ぶか1回叩いてください。後にするならもう一度押してください。",
+"还没有区域。请在上方选择下落区位置或打一局。想以后再做请再按一次。",
+"還沒有區域。請在上方選擇下落區位置或打一局。想以後再做請再按一次。"
+],
+"노트를 칠 때마다 빨랐는지 늦었는지 %s에 보여 줘요.": [
+"Shows whether each note was early or late, %s.",
+"ノーツを叩くたびに早かったか遅かったかを%sに表示します。",
+"每打一个音符，都会在%s显示偏快还是偏慢。",
+"每打一個音符，都會在%s顯示偏快還是偏慢。"
+],
+" 게임 위에는 안 떠요.": [
+" It is not shown over the game.",
+" ゲームの上には出ません。",
+" 不会显示在游戏上方。",
+" 不會顯示在遊戲上方。"
+],
+" 처음이라면 추천 모양으로 두면 돼요.": [
+" If you're new, the recommended look is fine.",
+" 初めてならおすすめの形のままで大丈夫です。",
+" 第一次使用的话，用推荐外观即可。",
+" 第一次使用的話，用推薦外觀即可。"
+],
+"게임 위에 켜기": [
+"Turn on over the game",
+"ゲームの上に表示する",
+"在游戏上方开启",
+"在遊戲上方開啟"
+],
+"처음 자리로": [
+"Back to the first position",
+"最初の位置に",
+"恢复初始位置",
+"恢復初始位置"
+],
+"견본을 못 그렸어요: %r": [
+"Couldn't draw the sample: %s",
+"見本を描けませんでした: %s",
+"无法绘制示例: %s",
+"無法繪製示例: %s"
+],
+"숫자도 벗어났을 때만 나와요.": [
+"Numbers also appear only when outside.",
+"数字も外れたときだけ出ます。",
+"数字也仅在超出时显示。",
+"數字也僅在超出時顯示。"
+],
+"숫자는 노트마다 나와요.": [
+"Numbers appear for every note.",
+"数字はノーツごとに出ます。",
+"每个音符都会显示数字。",
+"每個音符都會顯示數字。"
+],
+"방금 판은 게임이 %s 판정이었어요. 그 판은 %s로 계산했으니 괜찮아요. 다음 판부터는 게임과 위의 칸을 똑같이 맞춰 주세요.": [
+"The last song was on %s judgement in the game. It was calculated as %s, so that's fine. From the next song, make the game and the box above the same.",
+"今の回はゲームが%s判定でした。その回は%sで計算したので大丈夫です。次からはゲームと上の欄を同じにしてください。",
+"刚才一局游戏使用的是%s判定。该局已按%s计算，没有问题。从下一局起请让游戏与上方选项一致。",
+"剛才一局遊戲使用的是%s判定。該局已按%s計算，沒有問題。從下一局起請讓遊戲與上方選項一致。"
+],
+"방금 판은 %s 판정으로 계산했어요": [
+"The last song was calculated as %s judgement",
+"今の回は%s判定で計算しました",
+"刚才一局按%s判定计算",
+"剛才一局按%s判定計算"
+],
+"다시 맞추기": [
+"Sync again",
+"合わせ直す",
+"重新校准",
+"重新校正"
+],
+"%d판 모았어요": [
+"%s songs collected",
+"%s回集めました",
+"已收集 %s 局",
+"已收集 %s 局"
+],
+"이제 일부러 %s 한 판 쳐 주세요.": [
+"Now play one song %s on purpose.",
+"次はわざと%s1回叩いてください。",
+"现在请故意打%s一局。",
+"現在請故意打%s一局。"
+],
+"아직 계산할 노트가 모자라요. ": [
+"Not enough notes to calculate yet. ",
+"まだ計算するノーツが足りません。 ",
+"音符数量还不够计算。",
+"音符數量還不夠計算。"
+],
+"방금 판은 노트를 다 읽지 못해서 뺐어요 (%s). 디맥냥이 창이 기어를 가리지 않는지 봐 주세요.\n": [
+"The last song was left out because not all notes were read (%s). Check that the DmJudge window doesn't cover the gear.\n",
+"今の回はノーツを全部読めなかったので除きました (%s)。DmJudgeのウィンドウがギアを隠していないか見てください。\n",
+"刚才一局未能读取全部音符，已排除 (%s)。请检查 DmJudge 窗口是否挡住下落区。\n",
+"剛才一局未能讀取全部音符，已排除 (%s)。請檢查 DmJudge 視窗是否擋住下落區。\n"
+],
+"귀판정으로 재기 시작했어요.": [
+"Started measuring by ear.",
+"音合わせで測り始めました。",
+"已开始按音押测量。",
+"已開始按音押測量。"
+],
+"눈판정으로 돌아왔어요.": [
+"Back to measuring by eye.",
+"目押しに戻りました。",
+"已恢复目押测量。",
+"已恢復目押測量。"
+],
+"다시 재기": [
+"Measure again",
+"測り直す",
+"重新测量",
+"重新測量"
+],
+"재는 중": [
+"Measuring",
+"測定中",
+"测量中",
+"測量中"
+],
+" 그러면 귀판정 유지도 켜져서, 나중에 판정 타이밍을 바꿔도 소리가 같이 따라와요.": [
+" Ear timing lock then turns on too, so the sound follows when you change the judgement time later.",
+" すると音合わせ維持もオンになり、後で判定タイミングを変えても音が一緒についてきます。",
+" 同时会开启保持音押，以后修改判定时机时声音也会跟着变。",
+" 同時會開啟保持音押，以後變更判定時機時聲音也會跟著變。"
+],
+"게임의 FAST/SLOW 표시를 끈 다음 눌러 주세요.": [
+"Turn off the game's FAST/SLOW display, then press this.",
+"ゲームのFAST/SLOW表示をオフにしてから押してください。",
+"请先关闭游戏的 FAST/SLOW 显示再按。",
+"請先關閉遊戲的 FAST/SLOW 顯示再按。"
+],
+"%d개 켬": [
+"%s on",
+"%s個オン",
+"已开启 %s 个",
+"已開啟 %s 個"
+],
+"키가 비어 있어요: ": [
+"No key set: ",
+"キーが空です: ",
+"按键为空: ",
+"按鍵為空: "
+],
+"자동으로 찾다가 문제가 생겼어요. [처음부터 다시 찾기]나 [직접 맞추기]를 눌러 주세요.": [
+"Something went wrong while searching. Press [Search again from the start] or [Set it myself].",
+"自動で探す途中で問題が起きました。[最初から探し直す]か[自分で合わせる]を押してください。",
+"自动查找时出现问题。请按 [从头重新查找] 或 [手动调整]。",
+"自動尋找時出現問題。請按 [從頭重新尋找] 或 [手動調整]。"
+],
+" · 맞춰 둔 것과 같아요": [
+" · same as already set",
+" · 合わせてあるものと同じです",
+" · 与已设定的相同",
+" · 與已設定的相同"
+],
+"키 다시 정하기": [
+"Set keys again",
+"キーを決め直す",
+"重新设定按键",
+"重新設定按鍵"
+],
+"버튼 저절로 알아보기 켜기": [
+"Turn on automatic button detection",
+"ボタンの自動判別をオン",
+"开启自动识别按键数",
+"開啟自動辨識按鍵數"
+],
+"OBS 방송 화면": [
+"on the OBS stream",
+"OBS配信画面",
+"OBS 直播画面",
+"OBS 直播畫面"
+],
+"게임 위": [
+"over the game",
+"ゲームの上",
+"游戏上方",
+"遊戲上方"
+],
+"%s으로 되돌리기": [
+"Back to %s",
+"%sに戻す",
+"恢复为%s",
+"恢復為%s"
+],
+"지금": [
+"the current",
+"今の",
+"当前",
+"目前"
+],
+"%s %d개. 충분해요.": [
+"%s %s. Enough.",
+"%s %s個。十分です。",
+"%s %s 个。足够了。",
+"%s %s 個。足夠了。"
+],
+"%s %d개. %d개는 넘게, 조금 더 %s 한 판 쳐 주세요.": [
+"%s %s. It needs more than %s; play one more song a little %s.",
+"%s %s個。%s個以上必要です。もう少し%s1回叩いてください。",
+"%s %s 个。需要超过 %s 个，请再稍微打%s一局。",
+"%s %s 個。需要超過 %s 個，請再稍微打%s一局。"
+],
+"늦게": [
+"late",
+"遅く",
+"慢",
+"慢"
+],
+"빠르게": [
+"early",
+"早く",
+"快",
+"快"
+],
+"빠른 쪽과 느린 쪽 값이 비슷하게 맞아서 아직 못 정했어요. ": [
+"The early-side and late-side values fit about equally, so it isn't settled yet. ",
+"早い側と遅い側の値が同じくらい合い、まだ決められません。 ",
+"快侧和慢侧的值吻合程度相近，尚未确定。",
+"快側和慢側的值吻合程度相近，尚未確定。"
+],
+"지금 영점이 잘 맞아요. [끝내기]를 누르면 돼요.": [
+"The current sync offset fits well. Press [Finish].",
+"今のズレ補正がよく合っています。[終わる]を押してください。",
+"当前同步值很吻合。按 [完成] 即可。",
+"目前同步值很吻合。按 [完成] 即可。"
+],
+"적용했어요": [
+"Applied",
+"適用しました",
+"已应用",
+"已套用"
+],
+"건너뛰고 ②부터": [
+"Skip, start from ②",
+"飛ばして②から",
+"跳过，从 ② 开始",
+"跳過，從 ② 開始"
+],
+"소리에만 맞춰 한 판 치고 오세요.": [
+"Play one song by sound only, then come back.",
+"音だけに合わせて1回叩いてきてください。",
+"请只跟着声音打一局再回来。",
+"請只跟著聲音打一局再回來。"
+],
+"아직 몰라요": [
+"Not known yet",
+"まだ分かりません",
+"还不清楚",
+"還不清楚"
+],
+"치는 자리가 많이 흔들렸어요. 더 쉬운 곡으로 한 판 더 쳐 주세요.": [
+"Your timing varied a lot. Play one more on an easier song.",
+"叩く位置がかなりばらつきました。もっと簡単な曲でもう1回叩いてください。",
+"击打位置波动很大。请用更简单的歌曲再打一局。",
+"擊打位置波動很大。請用更簡單的歌曲再打一局。"
+],
+"얼마로 바꿀지는 영점을 맞춰야 알 수 있어요. 영점부터 맞춰 주세요.": [
+"You need to sync to know what to change it to. Sync first.",
+"いくつに変えるかはズレを合わせないと分かりません。先にズレを合わせてください。",
+"同步后才能知道该改成多少。请先同步。",
+"同步後才能知道該改成多少。請先同步。"
+],
+"영점 맞추러 가기": [
+"Go sync",
+"ズレを合わせに行く",
+"前往同步",
+"前往同步"
+],
+"[게임에서 바꿨어요]를 누르세요": [
+"press [Changed in game]",
+"[ゲームで変えました]を押してください",
+"按 [已在游戏中修改]",
+"按 [已在遊戲中變更]"
+],
+"아래 버튼을 누르세요": [
+"press the button below",
+"下のボタンを押してください",
+"按下面的按钮",
+"按下面的按鈕"
+],
+"자동 중점 끄고 끝내기": [
+"Turn off auto center and finish",
+"自動中心合わせをオフにして終わる",
+"关闭自动居中并完成",
+"關閉自動居中並完成"
+],
+"보기": [
+"View",
+"見る",
+"查看",
+"查看"
+],
+"바꾸기": [
+"Change",
+"変える",
+"更改",
+"變更"
+],
+"  (추천)": [
+"  (recommended)",
+"  (おすすめ)",
+"  (推荐)",
+"  (推薦)"
+],
+"치는 중": [
+"Playing",
+"プレイ中",
+"打歌中",
+"打歌中"
+],
+"아직 %d노트예요. %d노트쯤 모일 때까지 더 쳐 주세요.": [
+"%s notes so far. Keep playing until there are about %s.",
+"まだ%sノーツです。%sノーツほど集まるまで叩いてください。",
+"目前 %s 个音符。请继续打到约 %s 个。",
+"目前 %s 個音符。請繼續打到約 %s 個。"
+],
+"이대로 묶어 두고 ②로": [
+"Lock this in and go to ②",
+"このまま固定して②へ",
+"就此锁定并前往 ②",
+"就此鎖定並前往 ②"
+],
+"추천 출력 타이밍 %+d": [
+"Recommended note output time %s",
+"おすすめノーツ出力タイミング %s",
+"推荐音符显示时机 %s",
+"推薦音符顯示時機 %s"
+],
+"게임 설정의 출력 타이밍을 %s 바꾼 다음 눌러 주세요 (지금 %+d, %d노트로 쟀어요).": [
+"Change the game's note output time to %s, then press this (now %s, measured from %s notes).",
+"ゲーム設定のノーツ出力タイミングを%s変えてから押してください (今 %s、%sノーツで測定)。",
+"请先把游戏设置的音符显示时机改为 %s 再按 (当前 %s，由 %s 个音符测得)。",
+"請先把遊戲設定的音符顯示時機改為 %s 再按 (目前 %s，由 %s 個音符測得)。"
+],
+"게임에서 %+d로 바꿨어요": [
+"Changed to %s in the game",
+"ゲームで %s に変えました",
+"已在游戏中改为 %s",
+"已在遊戲中改為 %s"
+],
+"추천 판정 타이밍 %+d": [
+"Recommended judgement time %s",
+"おすすめ判定タイミング %s",
+"推荐判定时机 %s",
+"推薦判定時機 %s"
+],
+" (추천)": [
+" (recommended)",
+" (おすすめ)",
+" (推荐)",
+" (推薦)"
+],
+"다른": [
+"a different",
+"別の",
+"其他",
+"其他"
+],
+"충분히 정확해졌어요. [%+.1f로 맞추기]를 누르면 끝이에요.": [
+"Precise enough. Press [Set to %s] to finish.",
+"十分に正確になりました。[%s に合わせる]を押せば完了です。",
+"已足够准确。按 [设为 %s] 即完成。",
+"已足夠準確。按 [設為 %s] 即完成。"
+],
+"추천은 %+.1f이에요 (맞는 범위 ±%.1f). %s%s": [
+"Recommended: %s (matching range ±%s). %s%s",
+"おすすめは %s です (合う範囲 ±%s)。%s%s",
+"推荐值为 %s (匹配范围 ±%s)。%s%s",
+"推薦值為 %s (符合範圍 ±%s)。%s%s"
+],
+"%+.1f로 맞추기": [
+"Set to %s",
+"%s に合わせる",
+"设为 %s",
+"設為 %s"
+],
+"출력 타이밍 %+d 그대로": [
+"Note output time stays at %s",
+"ノーツ出力タイミング %s のまま",
+"音符显示时机保持 %s",
+"音符顯示時機保持 %s"
+],
+"소리가 이미 잘 맞아요 (%d노트로 쟀어요).": [
+"The sound already matches well (measured from %s notes).",
+"音はもうよく合っています (%sノーツで測定)。",
+"声音已经很吻合 (由 %s 个音符测得)。",
+"聲音已經很吻合 (由 %s 個音符測得)。"
+],
+"지금 넣어도 돼요. ": [
+"You can apply it now. ",
+"今入れても大丈夫です。 ",
+"现在就可以填入。",
+"現在就可以填入。"
+],
+"① 플레이 영역을 마우스로 드래그하세요": [
+"① Drag the play area with the mouse",
+"① プレイエリアをマウスでドラッグしてください",
+"① 请用鼠标拖出游玩区域",
+"① 請用滑鼠拖出遊玩區域"
+],
+"가로: 1번 레인 왼쪽 끝 ~ 마지막 레인 오른쪽 끝  ·  세로: 노트가 내려오는 맨 위 ~ 판정선": [
+"Width: left edge of lane 1 ~ right edge of the last lane  ·  Height: the very top where notes come down ~ judgement line",
+"横: 1番レーンの左端 ~ 最後のレーンの右端  ·  縦: ノーツが落ちてくる一番上 ~ 判定ライン",
+"横向: 第 1 轨左端 ~ 最后一轨右端  ·  纵向: 音符落下的最上方 ~ 判定线",
+"橫向: 第 1 軌左端 ~ 最後一軌右端  ·  縱向: 音符落下的最上方 ~ 判定線"
+],
+"게임은 노트가 없는 화면(곡 고르기·일시정지 등)을 띄워 두세요  ·  Enter = 확인,  C 또는 창 닫기 = 취소": [
+"Keep the game on a screen with no notes (song select, pause)  ·  Enter = OK,  C or close window = cancel",
+"ゲームはノーツのない画面(選曲·一時停止など)にしてください  ·  Enter = 決定,  C またはウィンドウを閉じる = 取消",
+"请让游戏停在没有音符的画面 (选歌·暂停等)  ·  Enter = 确认,  C 或关闭窗口 = 取消",
+"請讓遊戲停在沒有音符的畫面 (選歌·暫停等)  ·  Enter = 確認,  C 或關閉視窗 = 取消"
+],
+"② 선 맞추기  ·  Enter = 저장,  Esc 또는 창 닫기 = 취소": [
+"② Set the lines  ·  Enter = save,  Esc or close window = cancel",
+"② 線を合わせる  ·  Enter = 保存,  Esc またはウィンドウを閉じる = 取消",
+"② 对准线条  ·  Enter = 保存,  Esc 或关闭窗口 = 取消",
+"② 對準線條  ·  Enter = 儲存,  Esc 或關閉視窗 = 取消"
+],
+"빨간 선 = 판정선 정중앙: W 위로 / S 아래로 (Shift = 5배),  A = 자동 찾기 (노란 판정선만)": [
+"Red line = exact middle of the judgement line: W up / S down (Shift = 5x),  A = find automatically (yellow judgement line only)",
+"赤い線 = 判定ラインの真ん中: W 上へ / S 下へ (Shift = 5倍),  A = 自動で探す (黄色の判定ラインのみ)",
+"红线 = 判定线正中: W 上移 / S 下移 (Shift = 5 倍),  A = 自动查找 (仅黄色判定线)",
+"紅線 = 判定線正中: W 上移 / S 下移 (Shift = 5 倍),  A = 自動尋找 (僅黃色判定線)"
+],
+"보라 선 = 추적 한계선 (판정 이펙트에 가려 노트를 더 못 따라가는 곳): E 위로 / D 아래로": [
+"Purple line = tracking limit (where hit effects hide notes and they can't be followed): E up / D down",
+"紫の線 = 追跡の限界線 (判定エフェクトに隠れてノーツを追えなくなる所): E 上へ / D 下へ",
+"紫线 = 跟踪界限 (被判定特效挡住而无法继续跟踪音符的位置): E 上移 / D 下移",
+"紫線 = 追蹤界限 (被判定特效擋住而無法繼續追蹤音符的位置): E 上移 / D 下移"
+],
+"미리보기  ·  Esc / Q / 창 닫기 = 끝": [
+"Preview  ·  Esc / Q / close window = end",
+"プレビュー  ·  Esc / Q / ウィンドウを閉じる = 終了",
+"预览  ·  Esc / Q / 关闭窗口 = 结束",
+"預覽  ·  Esc / Q / 關閉視窗 = 結束"
+],
+"초록 테두리 = 레인 노트 인식, 주황 = 트리거, 하늘 = 사이드, 빨간 칸 = 판정선 도달 (회색 = 덜 확실)": [
+"Green outline = lane note found, orange = trigger, sky blue = side, red box = reached the judgement line (gray = less certain)",
+"緑の枠 = レーンノーツ認識、オレンジ = トリガー、水色 = サイド、赤い枠 = 判定ライン到達 (灰色 = やや不確か)",
+"绿框 = 识别到轨道音符，橙色 = 扳机，天蓝 = 侧键，红框 = 到达判定线 (灰色 = 不太确定)",
+"綠框 = 辨識到軌道音符，橙色 = 扳機，天藍 = 側鍵，紅框 = 到達判定線 (灰色 = 不太確定)"
+],
+"너무 작게 끌었어요. 노트가 내려오는 곳 전체를 다시 끌어 주세요": [
+"Too small. Drag again over the whole area where notes come down",
+"小さすぎます。ノーツが落ちてくる所全体をもう一度ドラッグしてください",
+"拖得太小了。请重新拖出音符落下的整个区域",
+"拖得太小了。請重新拖出音符落下的整個區域"
+],
+"박수": [
+"Clap",
+"拍手",
+"拍手",
+"拍手"
+],
+"틱": [
+"Tick",
+"チック",
+"滴答",
+"滴答"
+],
+"우드블록": [
+"Woodblock",
+"ウッドブロック",
+"木鱼",
+"木魚"
+],
+"드럼 비트": [
+"Drum beat",
+"ドラムビート",
+"鼓点",
+"鼓點"
+],
+"피아노": [
+"Piano",
+"ピアノ",
+"钢琴",
+"鋼琴"
+],
+"오르골": [
+"Music box",
+"オルゴール",
+"八音盒",
+"八音盒"
+],
+"마림바": [
+"Marimba",
+"マリンバ",
+"马林巴",
+"馬林巴"
+],
+"8비트": [
+"8-bit",
+"8ビット",
+"8 位",
+"8 位"
+],
+"도레미": [
+"Major scale",
+"ドレミ",
+"大调音阶",
+"大調音階"
+],
+"단음계": [
+"Minor scale",
+"短音階",
+"小调音阶",
+"小調音階"
+],
+"펜타토닉": [
+"Pentatonic",
+"ペンタトニック",
+"五声音阶",
+"五聲音階"
+],
+"블루스": [
+"Blues",
+"ブルース",
+"布鲁斯",
+"藍調"
+],
+"도미솔도": [
+"Do-mi-sol-do",
+"ドミソド",
+"哆咪嗦哆",
+"哆咪嗦哆"
+],
+"반음씩": [
+"Chromatic",
+"半音ずつ",
+"半音阶",
+"半音階"
+],
+"올라가기": [
+"Going up",
+"上がる",
+"上行",
+"上行"
+],
+"내려가기": [
+"Going down",
+"下がる",
+"下行",
+"下行"
+],
+"왕복": [
+"Up and down",
+"往復",
+"往返",
+"往返"
+],
+"채보": [
+"Chart",
+"譜面",
+"谱面",
+"譜面"
+],
+"내 입력": [
+"My input",
+"自分の入力",
+"我的输入",
+"我的輸入"
+],
+"둘 다": [
+"Both",
+"両方",
+"两者",
+"兩者"
+],
+"끔": [
+"Off",
+"オフ",
+"关",
+"關"
+],
+"킥": [
+"Kick",
+"キック",
+"底鼓",
+"底鼓"
+],
+"스네어": [
+"Snare",
+"スネア",
+"军鼓",
+"軍鼓"
+],
+"하이햇": [
+"Hi-hat",
+"ハイハット",
+"踩镲",
+"踩鈸"
+],
+"속도": [
+"Speed",
+"速度",
+"速度",
+"速度"
+],
+"노트 배속": [
+"Note speed",
+"ノーツ速度",
+"流速",
+"流速"
+],
+"단노트 기준": [
+"Tap note position",
+"単ノーツの基準",
+"单点音符基准",
+"單點音符基準"
+],
+"클랩음": [
+"Clap sound",
+"クラップ音",
+"拍手音",
+"拍手音"
+],
+"소리": [
+"Sound",
+"音",
+"声音",
+"聲音"
+],
+"크기": [
+"Volume",
+"大きさ",
+"音量",
+"音量"
+],
+"음계": [
+"Scale",
+"音階",
+"音阶",
+"音階"
+],
+"개마다 반복": [
+"notes per loop",
+"個ごとに繰り返し",
+"个一循环",
+"個一循環"
+],
+"100% 범위": [
+"100% range",
+"100%範囲",
+"100% 范围",
+"100% 範圍"
+],
+"%s · 복원한 노트 %d": [
+"%s · %s notes restored",
+"%s · 復元したノーツ %s",
+"%s · 还原音符 %s",
+"%s · 還原音符 %s"
+],
+"곡이 끝나고 결과 화면을 읽은 뒤에 볼 수 있어요.": [
+"Available after the song ends and the result screen is read.",
+"曲が終わりリザルト画面を読んだ後に見られます。",
+"歌曲结束并读取结算画面后才能查看。",
+"歌曲結束並讀取結算畫面後才能查看。"
+],
+"리플레이를 만드는 중…": [
+"Making the replay…",
+"リプレイを作っています…",
+"正在生成回放…",
+"正在生成重播…"
+],
+"리플레이 - %s": [
+"Replay - %s",
+"リプレイ - %s",
+"回放 - %s",
+"重播 - %s"
+],
+"재생": [
+"Play",
+"再生",
+"播放",
+"播放"
+],
+"여기부터": [
+"From here",
+"ここから",
+"从这里",
+"從這裡"
+],
+"여기까지": [
+"To here",
+"ここまで",
+"到这里",
+"到這裡"
+],
+"구간 지우기": [
+"Clear section",
+"区間を消す",
+"清除区间",
+"清除區間"
+],
+"켬": [
+"On",
+"オン",
+"开",
+"開"
+],
+" / 게임 %d": [
+" / game %s",
+" / ゲーム %s",
+" / 游戏 %s",
+" / 遊戲 %s"
+],
+" · 다시 시작하기 전 %d개는 뺐어요": [
+" · %s before a restart were left out",
+" · やり直す前の%s個は除きました",
+" · 已排除重新开始前的 %s 个",
+" · 已排除重新開始前的 %s 個"
+],
+"100% 안·맞는 노트 없음": [
+"Within 100% · no matching note",
+"100%以内 · 合うノーツなし",
+"100% 以内 · 无对应音符",
+"100% 以內 · 無對應音符"
+],
+"빨리(FAST)": [
+"Early (FAST)",
+"早い(FAST)",
+"偏快 (FAST)",
+"偏快 (FAST)"
+],
+"늦게(SLOW)": [
+"Late (SLOW)",
+"遅い(SLOW)",
+"偏慢 (SLOW)",
+"偏慢 (SLOW)"
+],
+"놓친 노트": [
+"Missed note",
+"逃したノーツ",
+"漏掉的音符",
+"漏掉的音符"
+],
+"곡을 치는 중에는 재생하지 않아요. 곡이 끝난 뒤에 눌러 주세요.": [
+"It won't play while you are playing a song. Press it after the song ends.",
+"プレイ中は再生しません。曲が終わってから押してください。",
+"打歌过程中不会播放。请在歌曲结束后再按。",
+"打歌過程中不會播放。請在歌曲結束後再按。"
+],
+"멈춤": [
+"Stop",
+"停止",
+"停止",
+"停止"
+],
+"배": [
+"x",
+"倍",
+"倍",
+"倍"
+],
+"기록 설정": [
+"Record's settings",
+"記録時の設定",
+"记录时的设置",
+"記錄時的設定"
+],
+"%.2f초": [
+"%s s",
+"%s秒",
+"%s 秒",
+"%s 秒"
+],
+"지나간 노트 %d  ·  100%% 안 %d  ·  빨리 %d  ·  늦게 %d  ·  놓침 %d  ·  노트 없는 입력 %d  ·  평균 %sms": [
+"Notes %s  ·  in 100% %s  ·  early %s  ·  late %s  ·  missed %s  ·  extra keys %s  ·  avg %sms",
+"過ぎたノーツ %s  ·  100%以内 %s  ·  早い %s  ·  遅い %s  ·  逃し %s  ·  ノーツのない入力 %s  ·  平均 %sms",
+"已过音符 %s  ·  100% 以内 %s  ·  偏快 %s  ·  偏慢 %s  ·  漏键 %s  ·  无音符按键 %s  ·  平均 %sms",
+"已過音符 %s  ·  100% 以內 %s  ·  偏快 %s  ·  偏慢 %s  ·  漏鍵 %s  ·  無音符按鍵 %s  ·  平均 %sms"
+],
+"만들지 못했어요: %r": [
+"Couldn't make it: %s",
+"作れませんでした: %s",
+"无法生成: %s",
+"無法生成: %s"
+],
+"보여 줄 곡이 없어요. 한 곡을 끝까지 친 뒤에 누르거나, 저장한 기록을 골라 주세요.": [
+"No song to show. Play a song to the end first, or pick a saved record.",
+"表示する曲がありません。1曲を最後まで叩いてから押すか、保存した記録を選んでください。",
+"没有可显示的歌曲。请先把一首歌打到最后，或选择已保存的记录。",
+"沒有可顯示的歌曲。請先把一首歌打到最後，或選擇已儲存的記錄。"
+],
+"반복": [
+"Repeat",
+"繰り返し",
+"循环",
+"循環"
+],
+"채워진 노트 = 채보": [
+"Filled = chart",
+"塗りつぶしのノーツ = 譜面",
+"实心音符 = 谱面",
+"實心音符 = 譜面"
+],
+"정해 둔 기록 폴더에 쓸 수 없어서 프로그램 옆 '기록' 폴더에 저장했어요": [
+"Couldn't write to the chosen records folder, so it was saved in the '기록' folder next to the program",
+"指定した記録フォルダーに書き込めないため、プログラム横の「기록」フォルダーに保存しました",
+"无法写入指定的记录文件夹，已保存到程序旁的“기록”文件夹",
+"無法寫入指定的記錄資料夾，已儲存到程式旁的「기록」資料夾"
+],
+"레인 1": [
+"Lane 1",
+"レーン1",
+"轨道 1",
+"軌道 1"
+],
+"레인 2": [
+"Lane 2",
+"レーン2",
+"轨道 2",
+"軌道 2"
+],
+"레인 3": [
+"Lane 3",
+"レーン3",
+"轨道 3",
+"軌道 3"
+],
+"레인 4": [
+"Lane 4",
+"レーン4",
+"轨道 4",
+"軌道 4"
+],
+"레인 5": [
+"Lane 5",
+"レーン5",
+"轨道 5",
+"軌道 5"
+],
+"레인 6": [
+"Lane 6",
+"レーン6",
+"轨道 6",
+"軌道 6"
+],
+"트리거 왼쪽": [
+"Left trigger",
+"左トリガー",
+"左扳机",
+"左扳機"
+],
+"트리거 오른쪽": [
+"Right trigger",
+"右トリガー",
+"右扳机",
+"右扳機"
+],
+"사이드 왼쪽": [
+"Left side",
+"左サイド",
+"左侧键",
+"左側鍵"
+],
+"사이드 오른쪽": [
+"Right side",
+"右サイド",
+"右侧键",
+"右側鍵"
+],
+"왼손": [
+"Left hand",
+"左手",
+"左手",
+"左手"
+],
+"오른손": [
+"Right hand",
+"右手",
+"右手",
+"右手"
+],
+" (원래 파일은 %s 로 남겨 둠)": [
+" (the original file is kept as %s)",
+" (元のファイルは %s として残しました)",
+" (原文件保留为 %s)",
+" (原檔案保留為 %s)"
+],
+"%s 파일이 깨졌고 사본도 없어서 새로 시작해요%s": [
+"%s is damaged and has no copy, so it starts fresh%s",
+"%s ファイルが壊れていて控えもないため、新しく始めます%s",
+"%s 文件已损坏且没有副本，将重新开始%s",
+"%s 檔案已損壞且沒有副本，將重新開始%s"
+],
+"%s 파일을 저장하지 못했어요: %r": [
+"Couldn't save %s: %s",
+"%s ファイルを保存できませんでした: %s",
+"无法保存 %s 文件: %s",
+"無法儲存 %s 檔案: %s"
+],
+"형식이 다름": [
+"wrong format",
+"形式が違う",
+"格式不符",
+"格式不符"
+],
+"%s 파일이 깨져서 지난번 사본으로 되살렸어요%s": [
+"%s was damaged, so the last copy was restored%s",
+"%s ファイルが壊れたため、前回の控えで復元しました%s",
+"%s 文件已损坏，已用上次的副本恢复%s",
+"%s 檔案已損壞，已用上次的副本恢復%s"
+],
+"%s 파일을 다른 프로그램이 쓰고 있어서 지난번 사본으로 켰어요. 디맥냥이를 다시 켜 주세요 (그전까지 바꾼 것은 저장하지 않아요)": [
+"Another program is using %s, so the last copy was opened. Please restart DmJudge (changes until then are not saved)",
+"%s ファイルを他のプログラムが使っているため、前回の控えで起動しました。DmJudgeを起動し直してください (それまでの変更は保存しません)",
+"其他程序正在使用 %s 文件，已用上次的副本启动。请重新启动 DmJudge (在此之前的更改不会保存)",
+"其他程式正在使用 %s 檔案，已用上次的副本啟動。請重新啟動 DmJudge (在此之前的變更不會儲存)"
+],
+"화면 캡처 장치를 만들 수 없어요 (모니터 번호 확인)": [
+"Couldn't create the screen capture device (check the monitor number)",
+"画面キャプチャ装置を作れません (モニター番号を確認)",
+"无法创建画面捕获设备 (请检查显示器编号)",
+"無法建立畫面擷取裝置 (請檢查螢幕編號)"
+],
+"캡처 시작: 영역 %s": [
+"Capture started: area %s",
+"キャプチャ開始: エリア %s",
+"开始捕获: 区域 %s",
+"開始擷取: 區域 %s"
+],
+"캡처 오류: %r\n%s": [
+"Capture error: %s\n%s",
+"キャプチャエラー: %s\n%s",
+"捕获错误: %s\n%s",
+"擷取錯誤: %s\n%s"
+],
+"버전 정보를 읽지 못했어요": [
+"Couldn't read the version information",
+"バージョン情報を読めませんでした",
+"无法读取版本信息",
+"無法讀取版本資訊"
+],
+"새 버전이 켜지지 않음\n": [
+"The new version doesn't start\n",
+"新しいバージョンが起動しません\n",
+"新版本无法启动\n",
+"新版本無法啟動\n"
+],
+"파일이 너무 커요": [
+"The file is too large",
+"ファイルが大きすぎます",
+"文件过大",
+"檔案過大"
+],
+"바꾸는 중에 꺼졌어요": [
+"It was closed while files were being replaced",
+"入れ替えの途中で終了しました",
+"替换过程中被关闭",
+"替換過程中被關閉"
+],
+"새 버전이 아직 다 올라오지 않았어요. 잠시 뒤에 다시 해 주세요.": [
+"The new version isn't fully uploaded yet. Try again in a little while.",
+"新しいバージョンがまだ全部上がっていません。少し後でやり直してください。",
+"新版本尚未完全上传。请稍后再试。",
+"新版本尚未完全上傳。請稍後再試。"
+],
+"이번 버전은 필요한 부품이 달라서 새로 받아야 해요. [깃허브로 가기]에서 받아 주세요.": [
+"This version needs different components, so it must be downloaded again. Get it from [Go to GitHub].",
+"今回のバージョンは必要な部品が違うため、新しくダウンロードする必要があります。[GitHubへ]から入手してください。",
+"此版本所需组件不同，需要重新下载。请从 [前往 GitHub] 获取。",
+"此版本所需組件不同，需要重新下載。請從 [前往 GitHub] 取得。"
+],
+"새 버전 정보를 받지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.": [
+"Couldn't get the new version's information. Check your internet connection and try again.",
+"新しいバージョンの情報を受信できませんでした。インターネット接続を確認してやり直してください。",
+"无法获取新版本信息。请检查网络连接后重试。",
+"無法取得新版本資訊。請檢查網路連線後重試。"
+],
+"업데이트하지 못했어요. 지금 버전은 그대로예요.": [
+"The update failed. Your current version is unchanged.",
+"アップデートできませんでした。今のバージョンはそのままです。",
+"更新失败。当前版本不变。",
+"更新失敗。目前版本不變。"
+],
+"키 입력 준비 완료": [
+"Key input ready",
+"キー入力の準備完了",
+"按键输入准备就绪",
+"按鍵輸入準備就緒"
+],
+"키 입력 창 생성 실패: %d": [
+"Couldn't create the key input window: %s",
+"キー入力ウィンドウの作成に失敗: %s",
+"创建按键输入窗口失败: %s",
+"建立按鍵輸入視窗失敗: %s"
+],
+"Raw Input 등록 실패: %d": [
+"Couldn't register Raw Input: %s",
+"Raw Inputの登録に失敗: %s",
+"注册 Raw Input 失败: %s",
+"註冊 Raw Input 失敗: %s"
+],
+"키 로거 오류: %r": [
+"Key logger error: %s",
+"キー記録のエラー: %s",
+"按键记录错误: %s",
+"按鍵記錄錯誤: %s"
+],
+"PNG 변환 실패": [
+"PNG conversion failed",
+"PNG変換に失敗",
+"PNG 转换失败",
+"PNG 轉換失敗"
+],
+"OBS 서버를 열 수 없어요 (포트 %d~%d 사용 중): %s": [
+"Couldn't open the OBS server (ports %s~%s are in use): %s",
+"OBSサーバーを開けません (ポート %s~%s は使用中): %s",
+"无法打开 OBS 服务器 (端口 %s~%s 已被占用): %s",
+"無法開啟 OBS 伺服器 (連接埠 %s~%s 已被佔用): %s"
+],
+"OBS 그림 오류: %r": [
+"OBS drawing error: %s",
+"OBS描画エラー: %s",
+"OBS 绘图错误: %s",
+"OBS 繪圖錯誤: %s"
+],
+"판정 이펙트 큰 스킨": [
+"Skin with large hit effects",
+"判定エフェクトが大きいスキン",
+"判定特效较大的皮肤",
+"判定特效較大的皮膚"
+],
+"화면 캡처 장치를 만들 수 없어요": [
+"Couldn't create the screen capture device",
+"画面キャプチャ装置を作れません",
+"无法创建画面捕获设备",
+"無法建立畫面擷取裝置"
+],
+"이름 없는 곡": [
+"Untitled song",
+"名前のない曲",
+"无名歌曲",
+"無名歌曲"
+],
+"곡이 너무 적어요: %d": [
+"Too few songs: %s",
+"曲が少なすぎます: %s",
+"歌曲太少: %s",
+"歌曲太少: %s"
+],
+"드래그 = 이동 · 휠 = 폭": [
+"Drag = move · wheel = width",
+"ドラッグ = 移動 · ホイール = 幅",
+"拖动 = 移动 · 滚轮 = 宽度",
+"拖曳 = 移動 · 滾輪 = 寬度"
+],
+"느린 단타": [
+"Slow singles",
+"遅い単打",
+"慢速单点",
+"慢速單點"
+],
+"쉼(1박 이상) 뒤 첫 노트": [
+"First note after a rest (1+ beat)",
+"休み(1拍以上)の後の最初のノーツ",
+"停顿 (1 拍以上) 后的首个音符",
+"停頓 (1 拍以上) 後的首個音符"
+],
+"빠른 덩어리 첫 노트": [
+"First note of a fast group",
+"速いかたまりの最初のノーツ",
+"快速段首个音符",
+"快速段首個音符"
+],
+"빠른 덩어리 마지막 노트": [
+"Last note of a fast group",
+"速いかたまりの最後のノーツ",
+"快速段末个音符",
+"快速段末個音符"
+],
+"햄부기": [
+"Hambugi",
+"ハンブギ",
+"Hambugi",
+"Hambugi"
+],
+"레이저": [
+"Laser",
+"レーザー",
+"激光",
+"激光"
+],
+"트릴": [
+"Trill",
+"トリル",
+"交互",
+"交互"
+],
+"드르륵": [
+"Drrk (quick roll)",
+"ドゥルルク",
+"Drrk (快速滚奏)",
+"Drrk (快速滾奏)"
+],
+"알약폭타": [
+"Pill stream",
+"錠剤乱打",
+"药丸乱打",
+"藥丸亂打"
+],
+"알약": [
+"Pill",
+"錠剤",
+"药丸",
+"藥丸"
+],
+"겹계단": [
+"Double stairs",
+"二重階段",
+"双押楼梯",
+"雙押樓梯"
+],
+"계단": [
+"Stairs",
+"階段",
+"楼梯",
+"樓梯"
+],
+"따닥": [
+"Ttadak (flam)",
+"タダッ",
+"Ttadak (前后双点)",
+"Ttadak (前後雙點)"
+],
+"폭타": [
+"Stream",
+"乱打",
+"乱打",
+"亂打"
+],
+"연타": [
+"Jacks",
+"縦連",
+"纵连",
+"縱連"
+],
+"즈레": [
+"Zeure",
+"ズレ",
+"Zeure (错位)",
+"Zeure (錯位)"
+],
+"3개 이상 동치": [
+"Chords of 3+",
+"3個以上の同時押し",
+"3 押以上",
+"3 押以上"
+],
+"2개 동치": [
+"Chords of 2",
+"2個の同時押し",
+"双押",
+"雙押"
+],
+"롱잡": [
+"Hold + notes",
+"ロング拘束",
+"长条夹键",
+"長條夾鍵"
+],
+"롱노트": [
+"Long notes",
+"ロングノーツ",
+"长条",
+"長條"
+],
+"이 곡": [
+"This song",
+"この曲",
+"这首歌",
+"這首歌"
+],
+"왼쪽 사이드": [
+"Left side",
+"左サイド",
+"左侧键",
+"左側鍵"
+],
+"오른쪽 사이드": [
+"Right side",
+"右サイド",
+"右侧键",
+"右側鍵"
+],
+"왼쪽 트리거": [
+"Left trigger",
+"左トリガー",
+"左扳机",
+"左扳機"
+],
+"오른쪽 트리거": [
+"Right trigger",
+"右トリガー",
+"右扳机",
+"右扳機"
+],
+"32분": [
+"32nd",
+"32分",
+"32 分",
+"32 分"
+],
+"24분": [
+"24th",
+"24分",
+"24 分",
+"24 分"
+],
+"16분": [
+"16th",
+"16分",
+"16 分",
+"16 分"
+],
+"셋잇단 8분": [
+"8th triplet",
+"3連8分",
+"八分三连音",
+"八分三連音"
+],
+"8분": [
+"8th",
+"8分",
+"8 分",
+"8 分"
+],
+"셋잇단 4분": [
+"4th triplet",
+"3連4分",
+"四分三连音",
+"四分三連音"
+],
+"점8분": [
+"Dotted 8th",
+"付点8分",
+"附点 8 分",
+"附點 8 分"
+],
+"4분": [
+"4th",
+"4分",
+"4 分",
+"4 分"
+],
+"2분": [
+"Half",
+"2分",
+"2 分",
+"2 分"
+],
+"특별한 패턴 없는 노트": [
+"Notes with no special pattern",
+"特別なパターンのないノーツ",
+"无特殊键型的音符",
+"無特殊鍵型的音符"
+],
+"전체 노트": [
+"All notes",
+"全ノーツ",
+"所有音符",
+"所有音符"
+],
+"고속 계단": [
+"Fast stairs",
+"高速階段",
+"高速楼梯",
+"高速樓梯"
+],
+"동치": [
+"Chords",
+"同時押し",
+"多押",
+"多押"
+],
+"복잡박자": [
+"Complex rhythm",
+"複雑な拍",
+"复杂节奏",
+"復雜節奏"
+],
+"대계단": [
+"Long stairs",
+"大階段",
+"长楼梯",
+"長樓梯"
+],
+"왕복 계단": [
+"Back-and-forth stairs",
+"往復階段",
+"往返楼梯",
+"往返樓梯"
+],
+"롱노트 시작": [
+"Long note start",
+"ロングノーツの始点",
+"长条起点",
+"長條起點"
+],
+"단타(패턴 밖 노트)": [
+"Singles (outside patterns)",
+"単打(パターン外)",
+"单点 (键型之外)",
+"單點 (鍵型之外)"
+],
+"%+d으로": [
+"%s",
+"%sに",
+"%s",
+"%s"
+],
+"%+d로": [
+"%s",
+"%sに",
+"%s",
+"%s"
+],
+"게임 노트 %d개 중 %d개": [
+"%s game notes, %s read",
+"ゲームのノーツ%s個のうち%s個",
+"游戏音符 %s 个中的 %s 个",
+"遊戲音符 %s 個中的 %s 個"
+],
+"글 복사": [
+"Copy text",
+"文をコピー",
+"复制文字",
+"複製文字"
+],
+"복사했어요": [
+"Copied",
+"コピーしました",
+"已复制",
+"已複製"
+],
+"보이는 글을 모두 복사해요.": [
+"Copies all the text shown.",
+"表示中の文をすべてコピーします。",
+"复制当前显示的全部文字。",
+"複製目前顯示的全部文字。"
+],
+"오답노트 본문은 한국어로만 나와요. 오답노트의 [글 복사]를 눌러 번역기에 붙여 넣으면 돼요.": [
+"The mistake review text is in Korean only. Press [Copy text] there and paste it into a translator.",
+"ミス分析の本文は韓国語のみです。ミス分析の[文をコピー]を押して翻訳ツールに貼り付けてください。",
+"错题本正文只有韩语。请在错题本中按 [复制文字]，粘贴到翻译工具。",
+"錯題本正文只有韓文。請在錯題本中按 [複製文字]，貼上到翻譯工具。"
+],
+"맞춤 (%s)": [
+"set (%s)",
+"OK (%s)",
+"已校准 (%s)",
+"已校正 (%s)"
+],
+"안 맞춤": [
+"not set",
+"未調整",
+"未校准",
+"未校正"
+],
+"맞추는 중 (%d판)": [
+"syncing (%s songs)",
+"合わせ中 (%s回)",
+"校准中 (%s 局)",
+"校正中 (%s 局)"
+],
+"다시 맞추기 (화면이 바뀜)": [
+"sync again (display changed)",
+"合わせ直す (画面が変わった)",
+"重新校准 (画面已改变)",
+"重新校正 (畫面已改變)"
+],
+"▸ %s": [
+"▸ %s",
+"▸ %s",
+"▸ %s",
+"▸ %s"
+],
+"■ %s": [
+"■ %s",
+"■ %s",
+"■ %s",
+"■ %s"
+],
+"  %s %s": [
+"  %s %s",
+"  %s %s",
+"  %s %s",
+"  %s %s"
+],
+"전체 %d곡": [
+"All %s songs",
+"全%s曲",
+"全部 %s 首",
+"全部 %s 首"
+],
+"최근 %d곡": [
+"Last %s songs",
+"最近%s曲",
+"最近 %s 首",
+"最近 %s 首"
+],
+"표시": [
+"Display",
+"表示",
+"显示",
+"顯示"
+],
+"기록 저장: %s  (Lv.%s · %s층)": [
+"Record saved: %s  (Lv.%s · floor %s)",
+"記録を保存: %s  (Lv.%s · %s階)",
+"记录已保存: %s  (Lv.%s · %s 层)",
+"記錄已儲存: %s  (Lv.%s · %s 層)"
+],
+"영점 조절 방법": [
+"How to sync",
+"ズレの合わせ方",
+"如何同步",
+"如何同步"
+],
+"영점은 게임 설정과 관계없는 디맥냥이 전용 값이에요. 게임에 넣지 마세요.": [
+"The sync offset is for DmJudge only. It has nothing to do with the game's settings, so don't enter this number in the game.",
+"ズレ補正はDmJudge専用の値です。ゲームの設定とは関係ないので、この数字をゲームに入れないでください。",
+"同步值是 DmJudge 专用的数值，与游戏设置无关，请不要把这个数字填进游戏。",
+"同步值是 DmJudge 專用的數值，與遊戲設定無關，請不要把這個數字填進遊戲。"
+],
+"게임의 FAST/SLOW 표시를 반드시 켜 주세요. 꺼져 있으면 영점이 틀릴 수 있어요.": [
+"Be sure to turn on the game's FAST/SLOW display. If it is off, the sync offset can be wrong.",
+"ゲームのFAST/SLOW表示を必ずオンにしてください。オフだとズレ補正が間違うことがあります。",
+"请务必打开游戏的 FAST/SLOW 显示。如果关闭，同步值可能会出错。",
+"請務必開啟遊戲的 FAST/SLOW 顯示。如果關閉，同步值可能會出錯。"
+]
+}

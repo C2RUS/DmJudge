@@ -283,21 +283,20 @@ def colors_of(cfg):
         c["v_min"] = min(int(c.get("v_min", 140)), 90)
     from .tracker import wide_colors
     wide_colors(c, cfg.get("wide_rgb"))                      # 게임에서 바꾼 사이드·트리거 색
+    c["cat"] = bool(cfg.get("cat_notes", False))             # 고양이 노트 스킨: 레인 노트의 기준 자리 (tracker.lift)
     c["ring_merge"] = bool(cfg.get("ring_notes", False))     # 동그란(고리) 노트 스킨: 위·아래 테두리 조각 합치기
     return c
 
 
 def make_tracker(geom, cfg, lanes):
-    """노트 추적기. '정교한 캡처'(기본 켜짐, 모든 버튼)를 끄면 기본 추적만. FADE IN을 골랐으면 그 전용 추적"""
+    """노트 추적기: 늘 정교한 추적(precise.py). 예전에 있던 끄는 칸은 없앴고, 설정에 남은 "precise" 값은 보지 않음 (2026-12-28).
+    FADE IN을 골랐으면 그 전용 추적"""
     if cfg.get("fade_in"):
         from .fade import FadeTracker, kind_of
         if kind_of(cfg):
             return FadeTracker(geom, colors_of(cfg), lanes=lanes, kind=kind_of(cfg), dark=bool(cfg.get("dark_notes")))
-    if cfg.get("precise", True):
-        from .precise import PreciseTracker
-        return PreciseTracker(geom, colors_of(cfg), lanes=lanes)
-    from .tracker import NoteTracker
-    return NoteTracker(geom, colors_of(cfg), lanes=lanes)
+    from .precise import PreciseTracker
+    return PreciseTracker(geom, colors_of(cfg), lanes=lanes)
 
 
 BIG_EFFECT_FRAC = 0.30

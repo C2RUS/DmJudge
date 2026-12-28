@@ -217,7 +217,7 @@ class Second:
                 k.miss += 1
                 if k.miss > max(4, k.n):
                     continue
-            tgt = J - k.p + k.h / 2.0
+            tgt = J - k.p + self.lift(k)
             if G0 < tgt <= G:
                 ta = self.t + (tgt - G0) / (G - G0) * dt
                 f = self._fit(t, 100.0)
@@ -300,6 +300,7 @@ class PreciseTracker(NoteTracker):
         c["v_min"] = min(int(c.get("v_min", 140)), 90)    # 어두운 노트도 봄 (설정의 '어두운 노트'와 같은 기준)
         super().__init__(geom, c, lanes)
         self.second = Second(self.g)
+        self.second.lift = self.lift
 
     def update(self, frame, t):
         super().update(frame, t)
@@ -318,7 +319,7 @@ class PreciseTracker(NoteTracker):
         for k in s.tr:
             if k.ref or k.n < 3 or k.n < k.miss:
                 continue
-            dt = (self.g["judge_y"] - k.p + k.h / 2.0 - G) / v
+            dt = (self.g["judge_y"] - k.p + self.lift(k) - G) / v
             if -30.0 < dt < horizon:
                 out.append((k.nid, k.ch, t + dt, k.long, rel and k.n >= 5))
         return out

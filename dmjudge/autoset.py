@@ -184,7 +184,7 @@ class GearFinder:
 
 
 SKIN_KEYS = ("dark_notes", "ring_notes", "big_effects")
-SKIN_NAME = {"dark_notes": "어두운 노트", "ring_notes": "동그란 노트", "big_effects": "판정 이펙트 큰 스킨"}
+SKIN_NAME = {"dark_notes": "어두운 노트", "ring_notes": "동그란 노트", "cat_notes": "고양이 노트", "big_effects": "판정 이펙트 큰 스킨"}
 
 
 def match_keys(arrs, keys, tol=90.0):

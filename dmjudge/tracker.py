@@ -79,9 +79,6 @@ class Note:
         self.anchor = anchor    # 롱노트 윗면(스크롤 기준점 전용, 판정 이벤트 없음)
         self.nid = next(_NID)   # 노트 고유 번호 (예측 ↔ 실제 도달 연결용)
 
-    @property
-    def p_center(self):
-        return self.p_bot - self.h / 2.0
 
 
 class NoteTracker:
@@ -534,6 +531,14 @@ class NoteTracker:
             self._thin_seen = [n // 2, t // 2]
 
     # ------------------------------------------------------------ 갱신
+    # 고양이 스킨: 게임의 기준 자리는 그림 한가운데(아랫면에서 35.5px)가 아니라 아랫면에서 17.5px 위 (1080p, 노트 너비 단위 83.4px).
+    # 같은 영상에서 같이 내려오는 트리거의 한가운데와 견줘 잰 값, 짧은 노트와 롱노트가 같음 (2026-12-28 Rush 8B)
+    CAT_LIFT = 0.21
+
+    def lift(self, n):
+        """노트 아랫면에서 게임의 기준 자리까지의 높이(px). 보통은 두께의 절반"""
+        return self.CAT_LIFT * self.hu if self.c.get("cat") and n.ch[0] == "L" else n.h / 2.0
+
     def update(self, frame, t):
         """한 프레임 처리. 반환: 판정선 도달 이벤트 [(ch, t_arrival, conf, is_long)]"""
         self.last_ids = []
@@ -670,7 +675,7 @@ class NoteTracker:
         for key, y, bi in new_tops:
             self.notes.append(Note(key, y - self.S, 0, t, True, anchor=True))
 
-        # 도달 판정: S가 (judge_y - p_center)를 지나갔는가
+        # 도달 판정: S가 (judge_y - 노트의 기준 자리)를 지나갔는가
         ev = []
         J = self.g["judge_y"]
         # 관측이 끊긴 구간(추정 스크롤)에서 계산된 도달은 보류했다가, 다음 관측으로 검증
@@ -691,7 +696,7 @@ class NoteTracker:
         for nt in self.notes:
             if nt.done or nt.anchor:
                 continue
-            target = J - nt.p_center
+            target = J - (nt.p_bot - self.lift(nt))
             if S_prev < target <= S_now:
                 frac = (target - S_prev) / (S_now - S_prev)
                 t_arr = self.prev_t + frac * dt
@@ -907,7 +912,7 @@ class NoteTracker:
         if b is None or not b[3] or b[0] != self.last_obs_t or e[5].n < self.BLIND_MIN_OBS or len(self.hist) < 9:
             return False
         frame = (self.hist[-1][0] - self.hist[-9][0]) / 8.0
-        bottom = self.g["judge_y"] + e[5].h / 2.0 - (e[1] - b[0]) * b[2]       # 끊긴 순간 노트 아랫면
+        bottom = self.g["judge_y"] + self.lift(e[5]) - (e[1] - b[0]) * b[2]       # 끊긴 순간 노트 아랫면
         return bottom >= self.g["occl_y"] - self.head_h - b[2] * frame
 
     def _gap_time(self, e, t):
@@ -929,8 +934,8 @@ class NoteTracker:
         va = (self.S - b[1]) / (t - b[0])
         if va <= 0.05:
             return None
-        ta = b[0] + (self.g["judge_y"] - e[5].p_center - b[1]) / va
-        bottom = self.g["judge_y"] + e[5].h / 2.0 - (ta - b[0]) * va            # 끊긴 순간 노트 아랫면
+        ta = b[0] + (self.g["judge_y"] - (e[5].p_bot - self.lift(e[5])) - b[1]) / va
+        bottom = self.g["judge_y"] + self.lift(e[5]) - (ta - b[0]) * va            # 끊긴 순간 노트 아랫면
         return ta if ta <= t and bottom >= self.g["occl_y"] - self.head_h - va * frame else None
 
     def blind_fit(self, t, span=350.0, nmax=64):
@@ -1018,7 +1023,7 @@ class NoteTracker:
         for nt in self.notes:
             if nt.done or nt.anchor or nt.n < 3:
                 continue
-            dt = (J - nt.p_center - S) / v
+            dt = (J - (nt.p_bot - self.lift(nt)) - S) / v
             if -30.0 < dt < horizon:
                 out.append((nt.nid, nt.ch, t + dt, nt.long, rel and nt.n >= 5))
         return out

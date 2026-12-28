@@ -49,7 +49,7 @@ STOPS = {"values": (("judge", "게임에서 쓰는 판정을 여기서 눌러 �
                   ("t_rec", "친 곡을 게임처럼 다시 봐요. 아래 [자동으로 저장]을 켜 두면 곡마다 기록이 쌓여요."),
                   ("t_set", "나머지는 모두 [설정]에 있어요. 기어·키·스킨은 [화면·키], 표시 모양은 [인디케이터]에서 바꿔요."))}
 EASY = "AURORA 4B NORMAL"           # 노트가 드문드문하고 게임에 기본으로 든 곡 (172노트)
-ZERO_SONG = "SC 5 이하나 MX 12 이하"      # 영점용: 일부러 어긋나게 칠 여유가 있으면서 노트도 넉넉한 곡
+ZERO_SONG = "MX 10 이하"      # 영점용: 일부러 어긋나게 칠 여유가 있으면서 노트도 넉넉한 곡
 GRAPH_BEST = "곡 흐름 + 패턴 분류 + 밀도"
 
 
@@ -516,7 +516,7 @@ class Tutorial:
         for k, n in (("g_on", "게임"), ("g_full", "창 방식"), ("g_main", "모니터")):
             self.check_line(c, k, n)
         c = self.card("준비")
-        self.text(c, "• 게임 설정에서 화면 모드를 '보더리스 창'으로 고르기")
+        self.text(c, "• 게임 설정의 디스플레이 모드를 Borderless Windowed로 고르기")
         self.text(c, "• 디맥냥이 창은 노트가 내려오는 곳을 가리지 않게 두기")
 
     def t_game(self):
@@ -534,7 +534,7 @@ class Tutorial:
             self.set_line("g_main", None, "게임 창을 띄우면 확인해요")
             return
         self.set_line("g_full", g["full"], "화면을 꽉 채우고 있어요 (%d×%d)" % g["size"] if g["full"] else
-                      "창 모드예요 (%d×%d). 게임 설정에서 보더리스 창으로 바꿔 주세요." % g["size"])
+                      "창 모드예요 (%d×%d). 게임 설정에서 Borderless Windowed로 바꿔 주세요." % g["size"])
         self.set_line("g_main", g["main"], "주 모니터에 있어요" if g["main"] else "다른 모니터에 있어요. 주 모니터로 옮겨 주세요.")
         if self.auto_ok and g["full"] and g["main"]:
             self.auto_ok = False
@@ -562,7 +562,7 @@ class Tutorial:
                                    "디맥냥이는 이 숫자를 보고 게임과 같은 기준으로 계산하니, 게임에서 바꾸면 여기도 꼭 같이 바꿔 주세요.")
         self.set_ready(self.v_sel is not None)
         c = self.card("게임에서 하나만 켜 주세요")
-        self.text(c, "게임 설정에서 플레이 화면의 FAST/SLOW 표시를 켜 주세요. 영점을 더 빨리 맞출 수 있어요.")
+        self.text(c, "게임 설정 → GAME → PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 켜고, 출력 내용은 TEXT로 두세요. 영점을 더 빨리 맞출 수 있어요.")
 
     def judge_now(self):
         return self.app._fs_preset_name(float(self.cfg.get("window_ms", 125 / 3.0)))
@@ -941,8 +941,8 @@ class Tutorial:
             self.text(r, "결과 화면은 못 읽었어요. 게임 창이 화면을 꽉 채우는지, 디맥냥이 창이 결과 숫자를 가리지 않는지 봐 주세요.", 9, pal.WARN)
         self.sk = {}
         from .autoset import SKIN_KEYS, SKIN_NAME
-        for k in SKIN_KEYS:
-            v = tk.IntVar(value=1 if (rec or self.cfg).get(k) else 0)
+        for k in SKIN_KEYS + ("cat_notes",):              # 고양이는 저절로 못 알아봐서 지금 설정을 그대로 보여 줌
+            v = tk.IntVar(value=1 if (rec if rec and k in SKIN_KEYS else self.cfg).get(k) else 0)
             self.sk[k] = v
             a._ck(r, SKIN_NAME[k] + ("  (추천)" if rec and rec.get(k) else ""), v, lambda: None).pack(anchor="w")
         q = tk.Frame(r, bg=r["bg"])
@@ -1028,7 +1028,7 @@ class Tutorial:
         a = self.app
         try:
             a.var_gear.set(self.cfg.get("gear_pos") or "가운데")
-            for v, k in ((a.var_dark, "dark_notes"), (a.var_ring, "ring_notes"), (a.var_big, "big_effects")):
+            for v, k in ((a.var_dark, "dark_notes"), (a.var_ring, "ring_notes"), (a.var_cat, "cat_notes"), (a.var_big, "big_effects")):
                 v.set(1 if self.cfg.get(k) else 0)
         except Exception:
             pass
@@ -1166,6 +1166,7 @@ class Tutorial:
             self.z_auto = True
         if not self.z_fin():
             c = self.card("① 게임과 똑같이 맞추기", "게임 설정을 열고 둘 다 똑같이 맞춰 주세요. 다르면 그 차이만큼 틀린 값이 나와요.")
+            self.text(c, "게임의 FAST/SLOW 표시를 반드시 켜 주세요. 꺼져 있으면 영점이 틀릴 수 있어요.", 11, pal.WARN, bold=True)
             r = a._row(c, "판정 종류")
             self.judge_row(r, self.z_judge)
             r = a._row(c, "판정 타이밍")
@@ -1187,20 +1188,19 @@ class Tutorial:
         self.z_sub.pack(anchor="w")
         self.z_btn = a._btn(h, "시작하기", self.z_click, primary=True)
         self.z_btn.configure(font=("Malgun Gothic", 11, "bold"), padx=16, pady=6)
+        q = a._btn(h, "궁금하면 ?", self.z_help)                   # 자주 묻는 것: 누르면 작은 창으로
+        q.configure(font=("Malgun Gothic", 10), padx=10, pady=7)
+        q.pack(side="right", padx=(6, 0))
         self.z_btn.pack(side="right")
+        self.text(c, a.ZERO_ONLY, 10, pal.WARN)
         self.z_cv = tk.Canvas(c, height=12, width=200, bg=self.CARD, highlightthickness=0)
         self.z_cv.pack(fill="x", pady=(10, 4))
         self.z_txt = self.text(c, "", 10)
         if self.z_fin() and not old:
             self.p_zero_end()
-        c = self.card("궁금하면")
-        self.more(c, "두 판이면 얼마나 정확해요?", "사람과 PC를 바꿔 가며 흉내 내 보니, 빠른 판 하나와 늦은 판 하나면 100명 중 95명이 1.5ms 안으로 맞았어요. "
-                                          "키를 띄엄띄엄(60Hz) 받는 PC에서는 3ms 안이에요. 평소대로 한 판을 더 치면 두 판이 서로 맞는지까지 확인돼요.")
-        self.more(c, "한 판만 칠 수 있어요", "그 판의 앞 절반은 빠르게, 뒤 절반은 늦게 쳐 주세요. 게임의 FAST/SLOW 표시를 꼭 켜야 해요. "
-                                       "꺼져 있으면 크게 틀릴 수 있어요. 대개 2ms 안으로 맞지만, 한 판으로는 맞는지 확인할 수 없어요.")
-        self.more(c, "일부러 어긋나게 치기 싫어요", "평소대로 쳐도 돼요. 대신 서너 판쯤 걸리고, 거의 다 100%만 나오면 더 걸려요.")
-        self.more(c, "언제 다시 맞춰야 해요?", "모니터, 주사율, 해상도, 전체 화면·창 모드, 수직동기화를 바꿨을 때예요. 배속, 버튼, 키보드, 판정 타이밍을 바꾼 것은 "
-                                        "다시 안 맞춰도 돼요.")
+
+    def z_help(self):
+        self.app._help("영점, 궁금하면", self.app.zero_faq())
 
     def z_fin(self):
         return not self.ses.zero_run_on() and self.ses.zero_status().startswith("영점 맞춤")
@@ -1264,9 +1264,9 @@ class Tutorial:
         if k:
             self.set_line("z_fs", True, "게임이 띄운 글자를 읽고 있어요 (%d개)" % k)
         elif miss >= 5:
-            self.set_line("z_fs", False, "글자를 하나도 못 읽었어요. 게임 설정에서 켜 주세요. 없으면 훨씬 많이 쳐야 해요.")
+            self.set_line("z_fs", False, "글자를 하나도 못 읽었어요. 영점 맞출 때는 게임에서 켜 주세요. 끄는 건 자동 중점 때만이에요.")
         else:
-            self.set_line("z_fs", None, "게임 설정에서 플레이 화면의 FAST/SLOW 표시를 켜 주세요. 치면 확인해요.")
+            self.set_line("z_fs", None, "PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 켜고 TEXT로 두세요. 치면 확인해요.")
         return rs, miss
 
     Z_MIN = 30                               # 한쪽에 이만큼은 있어야 경계가 잡힘 (가상 시험: 이보다 적으면 범위 ±3에서 안 줄어듦)
@@ -1428,7 +1428,7 @@ class Tutorial:
             self.text(c, "끝났어요. 판정 타이밍 %+d." % int(self.cfg.get("judge_setting_ms", 0)))
             a._btn(c, "다시 재기", self.m_auto_go).pack(anchor="w", pady=(6, 0))
         else:
-            self.text(c, "1. 게임 설정에서 FAST/SLOW 표시를 잠깐 꺼요. 그걸 보고 치면 내 자리가 안 나와요.")
+            self.text(c, "1. 게임의 PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 잠깐 꺼요. 그걸 보고 치면 내 자리가 안 나와요.")
             self.text(c, "2. 쉬운 곡을 편하게 한두 판 쳐요. 디맥냥이 판정선이 내가 치는 자리로 저절로 옮겨 가요.")
             self.text(c, "3. 곡이 끝나면 나오는 숫자로 게임 설정을 바꿔요. FAST/SLOW 표시는 다시 켜도 돼요.")
             if ear_ok:
@@ -1613,7 +1613,7 @@ def places(app):
     from .obs_server import obs_opts
     c, obs = app.cfg, app.obs_edition
     jn = app._fs_preset_name(float(c.get("window_ms", 125 / 3.0)))
-    skin = [SKIN_NAME[k] for k in SKIN_KEYS if c.get(k)]
+    skin = [SKIN_NAME[k] for k in SKIN_KEYS + ("cat_notes",) if c.get(k)]
     ind = obs_opts(c)["enabled"] if obs else c.get("indicator", {}).get("enabled", True)
     rows = (
         ("mode", "버튼", "자동" if c.get("auto_mode") else c.get("mode") or "4B", "치는 버튼을 바꿀 때", "판정선", app._seg,

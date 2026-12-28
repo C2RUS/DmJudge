@@ -103,8 +103,10 @@ def _save_pics(pics):
 def main():
     if not only_one():
         import ctypes
-        ctypes.windll.user32.MessageBoxW(None, "디맥냥이가 이미 켜져 있어요. 작업 표시줄에서 찾아 주세요.\n"
-                                         "(두 개를 켜면 곡 기록이 서로 지워질 수 있어서 하나만 켜져요)", "디맥냥이", 0x40)
+        from dmjudge import lang
+        lang.early()
+        ctypes.windll.user32.MessageBoxW(None, lang.tr("디맥냥이가 이미 켜져 있어요. 작업 표시줄에서 찾아 주세요.\n"
+                                         "(두 개를 켜면 곡 기록이 서로 지워질 수 있어서 하나만 켜져요)"), lang.tr("디맥냥이"), 0x40)
         return
     from dmjudge import update
     if update.startup():                 # 업데이트가 중간에 멈췄거나 새 버전이 안 켜져서 이전 버전으로 되돌림 → 새로 켬
@@ -748,7 +750,7 @@ def main():
                 elif m[0] == "rfail":              # 곡을 쳤는데 2분 동안 결과 화면을 못 읽음
                     ses.log("rfail", m[2])
                     app.set_status(alert=True, msg="방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 결과 화면은 디맥을 "
-                                       "보더리스 창(또는 전체 화면)으로 켜야 읽어요. 창 모드이거나 분석기 창이 결과 숫자를 "
+                                       "Borderless Windowed(또는 전체 화면)로 켜야 읽어요. 창 모드이거나 분석기 창이 결과 숫자를 "
                                        "가리면 못 읽고, 그러면 영점 추천도 안 나와요.")
                 elif m[0] == "lanes":              # 자동 판별: 곡 초반에 레인 수가 정해짐
                     old = cfg.get("mode")
@@ -946,10 +948,17 @@ def _run_logged():
         except Exception:
             path = None
         try:
+            from dmjudge import lang
+            lang.early()
+            tr = lang.tr
+        except Exception:                                   # 글 번역이 안 되어도 오류는 꼭 알림
+            def tr(s):
+                return s
+        try:
             ctypes.windll.user32.MessageBoxW(
-                None, "오류로 종료됐어요.\n\n" + txt[-1500:] +
-                ("\n\n자세한 내용: 디맥냥이 폴더의 error_log.txt" if path else "") +
-                "\n\nGitHub Issues에 이 내용을 올려 주세요.", "DmJudge 오류", 0x10)
+                None, tr("오류로 종료됐어요.\n\n") + txt[-1500:] +
+                (tr("\n\n자세한 내용: 디맥냥이 폴더의 error_log.txt") if path else "") +
+                tr("\n\nGitHub Issues에 이 내용을 올려 주세요."), tr("DmJudge 오류"), 0x10)
         except Exception:
             pass
         raise
