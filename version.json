@@ -9,13 +9,13 @@
   "영점은 게임 설정과 관계없는 값이라는 것과, 맞출 때 FAST/SLOW 표시를 꼭 켜야 한다는 안내를 넣었어요",
   "목록을 펼친 채 X를 누르면 한 번에 안 꺼지던 것을 고쳤어요"
  ],
- "bytes": 3169859,
+ "bytes": 3170271,
  "files": {
   "COACH.md": "52a8a48add08258c2e14789918c68727f828339e1baef237dbaf65b60ed76a1f",
   "INSTALL.bat": "8904bc6cdb6200d80361fac57840cf2719ba7548ff31fb74083d22c1158c3e8c",
   "LICENSE": "1dc4079bd1829793a637fd0c2defd96cc651f8318813fabc8dbf32d63c9c0600",
   "MANUAL.txt": "9d7084262cdeb033122853dcf9c7ba1c35e82f8f6554e35003d11fc8c6f93907",
-  "README.md": "34e2c749e7257d2577e183573154e32acb7c700ddbc5526b91aee53a8f4a5fd6",
+  "README.md": "20c3f13f984235dcac2e62910b523b5c9a69d143b3919f99a9129d212705ca86",
   "START.bat": "fef14a95771edaf7ad2d8be5f8c9a3c5b1255b073e533533b3c1f2af8a4e39f6",
   "dmjudge/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "dmjudge/analysis.py": "e146e5a43680348224fcb5ee2f72a64c44bfde730d96a5f65e1938b701839789",

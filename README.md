@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip">⬇️ 다운로드 (설치 없음)</a></b>
+  <b><a href="https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip">⬇️ 무설치판 다운로드</a></b>
+  &nbsp;·&nbsp; <b><a href="https://github.com/rne123/DmJudge/archive/refs/heads/main.zip">⬇️ 설치판 다운로드</a></b>
   <br><br>
   <a href="#시작하기">시작하기</a>
   &nbsp;·&nbsp; <a href="#기능">기능</a>
@@ -50,8 +51,16 @@
 
 ## 시작하기
 
-1. **[여기서 다운로드](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** 하고 압축을 풀어요. (약 63MB)
-2. **`START.bat`** 을 더블클릭해요. 파란 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행** 을 눌러요.
+| | 무설치판 (추천) | 설치판 |
+|---|---|---|
+| **받기** | **[⬇️ 무설치판 다운로드](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** | **[⬇️ 설치판 다운로드](https://github.com/rne123/DmJudge/archive/refs/heads/main.zip)** |
+| **켜는 법** | 압축 풀기 → **`START.bat`** 더블클릭 | 압축 풀기 → **`INSTALL.bat`** 더블클릭 (처음 한 번 5~10분) → 다음부터는 바탕화면의 **`DmJudge`** |
+| **크기** | 약 63MB | 약 3MB (설치할 때 파이썬과 부품을 더 받아요) |
+
+기능과 업데이트 방법은 둘 다 똑같아요.
+
+1. 위에서 하나를 골라 받고 압축을 풀어요.
+2. 무설치판은 **`START.bat`**, 설치판은 **`INSTALL.bat`** 을 더블클릭해요. 파란 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행** 을 눌러요.
 3. 오른쪽 위 종에 빨간 점이 있으면 **[업데이트하기]** 를 눌러요.
 4. 디맥을 **Borderless Windowed** 로 켜고, **[튜토리얼 보기]** 를 눌러 차례로 따라 해요.
 
@@ -93,7 +102,7 @@
 </details>
 
 <details>
-<summary><b>다운로드한 판 자세히</b></summary>
+<summary><b>자세히 보기: 무설치판</b></summary>
 <br>
 
 1. **[여기를 눌러 무설치판 다운로드](https://github.com/rne123/DmJudge/releases/latest/download/DmJudge.zip)** (약 63MB. 파이썬과 필요한 부품이 같이 들어 있어요)
@@ -106,7 +115,7 @@
 </details>
 
 <details>
-<summary><b>파이썬을 내 PC에 설치해서 쓰기 (설치판)</b></summary>
+<summary><b>자세히 보기: 설치판</b></summary>
 <br>
 
 파이썬과 부품을 공식 사이트에서 받아 내 PC에 설치하는 판이에요. 기능은 무설치판과 똑같아요.
