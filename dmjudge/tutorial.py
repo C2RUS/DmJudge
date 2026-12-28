@@ -45,7 +45,7 @@ STOPS = {"values": (("judge", "게임에서 쓰는 판정을 여기서 눌러 �
          "mine": (("auto", "방금 쓴 자동 중점은 여기 있어요. 치는 자리가 바뀐 것 같으면 다시 켜서 재 봐요."),
                   ("rec", "추천은 곡이 끝날 때마다 여기에도 나와요.")),
          "done": (("t_graph", "이번 곡을 그래프로 보는 곳이에요. 보고 싶은 그래프는 위 칸에서 골라요."),
-                  ("t_coach", "저장된 곡을 여기서 고르면 어디서 밀리고 당겼는지, 어떻게 고칠지 알려줘요."),
+                  ("t_coach", "저장한 곡을 여기서 고르면 어디서 밀리고 당겼는지, 어떻게 고칠지 알려줘요."),
                   ("t_rec", "친 곡을 게임처럼 다시 봐요. 아래 [자동으로 저장]을 켜 두면 곡마다 기록이 쌓여요."),
                   ("t_set", "나머지는 모두 [설정]에 있어요. 기어·키·스킨은 [화면·키], 표시 모양은 [인디케이터]에서 바꿔요."))}
 EASY = "AURORA 4B NORMAL"           # 노트가 드문드문하고 게임에 기본으로 든 곡 (172노트)
@@ -360,7 +360,7 @@ class Tutorial:
         r.pack(fill="x", pady=3)
         d = self.app._lbl(r, "●", 11, fg=pal.OFF)
         d.pack(side="left", anchor="n")
-        self.app._lbl(r, name, 10, True, width=13, anchor="w").pack(side="left", padx=(6, 6), anchor="n")
+        self.app._lbl(r, name, 10, True, width=15, anchor="w").pack(side="left", padx=(6, 6), anchor="n")
         t = self.app._para(r, "", 10)
         t.pack(side="left", fill="x", expand=True, anchor="n")
         self.live[key] = (d, t)
@@ -520,9 +520,10 @@ class Tutorial:
         self.text(c, "• 디맥냥이 창은 노트가 내려오는 곳을 가리지 않게 두기")
 
     def t_game(self):
-        from .gamewin import game_info
+        from .gamewin import game_info, window_ok
         g = game_info()
-        self.set_ready(bool(g and not g["min"] and g["full"] and g["main"]))
+        ok = bool(g and not g["min"] and g["main"] and (g["full"] or window_ok(g)))
+        self.set_ready(ok)
         if g is None:
             self.set_line("g_on", None, "아직 안 보여요. 디맥을 켜 주세요.")
             self.set_line("g_full", None, "게임을 켜면 확인해요")
@@ -533,10 +534,11 @@ class Tutorial:
             self.set_line("g_full", None, "게임 창이 내려가 있어요. 한 번 띄워 주세요.")
             self.set_line("g_main", None, "게임 창을 띄우면 확인해요")
             return
-        self.set_line("g_full", g["full"], "화면을 꽉 채우고 있어요 (%d×%d)" % g["size"] if g["full"] else
-                      "창 모드예요 (%d×%d). 게임 설정에서 Borderless Windowed로 바꿔 주세요." % g["size"])
+        self.set_line("g_full", ok or not g["main"] and g["full"], "화면을 꽉 채우고 있어요 (%d×%d)" % g["size"] if g["full"] else
+                      "창 모드예요 (%d×%d). 이대로 써도 돼요. 치는 중에는 창을 옮기지 마세요." % g["size"] if ok else
+                      "창이 너무 작거나 화면 밖으로 나가 있어요 (%d×%d). 1176×664 이상으로 키워 화면 안에 두거나, Borderless Windowed로 바꿔 주세요." % g["size"])
         self.set_line("g_main", g["main"], "주 모니터에 있어요" if g["main"] else "다른 모니터에 있어요. 주 모니터로 옮겨 주세요.")
-        if self.auto_ok and g["full"] and g["main"]:
+        if self.auto_ok and ok:
             self.auto_ok = False
             self.say("연결됐어요.")
             self.next_soon()
@@ -1166,13 +1168,13 @@ class Tutorial:
             self.z_auto = True
         if not self.z_fin():
             c = self.card("① 게임과 똑같이 맞추기", "게임 설정을 열고 둘 다 똑같이 맞춰 주세요. 다르면 그 차이만큼 틀린 값이 나와요.")
-            self.text(c, "게임의 FAST/SLOW 표시를 반드시 켜 주세요. 꺼져 있으면 영점이 틀릴 수 있어요.", 11, pal.WARN, bold=True)
+            self.text(c, "게임의 FAST/SLOW 가이드를 반드시 켜 주세요. 꺼져 있으면 영점이 틀릴 수 있어요.", 11, pal.WARN, bold=True)
             r = a._row(c, "판정 종류")
             self.judge_row(r, self.z_judge)
             r = a._row(c, "판정 타이밍")
             a._spin(r, a.var_judge, -150, 150, 1, "%.0f", a.on_settings).pack(side="left")
             self.check_line(c, "z_kind", "판정 종류 확인")
-            self.check_line(c, "z_fs", "FAST/SLOW 표시")
+            self.check_line(c, "z_fs", "FAST/SLOW 가이드")
             c = self.card("② 두 판 치기", "편하게 칠 수 있는 곡으로 쳐요 (추천: %s). 판마다 결과 화면의 숫자가 다 올라갈 때까지 봐 주세요." % ZERO_SONG)
             self.check_line(c, "z_f", "한 판은 빠르게")
             self.check_line(c, "z_s", "한 판은 늦게")
@@ -1223,10 +1225,10 @@ class Tutorial:
         if old:
             self.text(c, "게임의 판정 종류를 %s으로 되돌린 다음 눌러 주세요. 계속 지금 판정으로 칠 거면 그냥 넘어가도 돼요." % old)
             a._btn(c, "%s으로 되돌리기" % old, self.z_back, primary=True).pack(anchor="w", pady=(6, 8))
-        self.text(c, "일부러 어긋나게 친 판이 판정 타이밍 추천에 섞이지 않게 비워 주세요. 영점과 저장된 기록은 그대로예요.", 9, pal.DIM)
+        self.text(c, "일부러 어긋나게 친 판이 판정 타이밍 추천에 섞이지 않게 비워 주세요. 영점과 저장한 기록은 그대로예요.", 9, pal.DIM)
         f = tk.Frame(c, bg=self.CARD)
         f.pack(fill="x", pady=(4, 0))
-        a._btn(f, "연습 기록 비우기", self.z_clear).pack(side="left")
+        a._btn(f, "이번에 모은 기록 비우기", self.z_clear).pack(side="left")
         self.lbl_z = a._lbl(f, "", 9, fg=pal.GREEN)
         self.lbl_z.pack(side="left", padx=10)
 
@@ -1430,7 +1432,7 @@ class Tutorial:
         else:
             self.text(c, "1. 게임의 PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 잠깐 꺼요. 그걸 보고 치면 내 자리가 안 나와요.")
             self.text(c, "2. 쉬운 곡을 편하게 한두 판 쳐요. 디맥냥이 판정선이 내가 치는 자리로 저절로 옮겨 가요.")
-            self.text(c, "3. 곡이 끝나면 나오는 숫자로 게임 설정을 바꿔요. FAST/SLOW 표시는 다시 켜도 돼요.")
+            self.text(c, "3. 곡이 끝나면 나오는 숫자로 게임 설정을 바꿔요. FAST/SLOW 가이드는 다시 켜도 돼요.")
             if ear_ok:
                 self.m_ui(c)
             else:
@@ -1468,7 +1470,7 @@ class Tutorial:
             return
         self.m_v, fg = None, pal.DIM
         if at is None:
-            big, t, bt = "", "버튼을 누르고 치세요. 그동안 모은 연습 기록은 비우고 새로 재요 (영점과 저장된 기록은 그대로예요).", "귀판정 재기 시작"
+            big, t, bt = "", "버튼을 누르고 치세요. 이번에 모은 기록은 비우고 새로 재요 (영점과 저장한 기록은 그대로예요).", "귀판정 재기 시작"
         elif at == "ear":
             o, out = self.ses.stats()["overall"], int(self.cfg.get("output_setting_ms", 0))
             n = int(o.get("n") or 0)
@@ -1490,7 +1492,7 @@ class Tutorial:
                     bt = "게임에서 %+d로 바꿨어요" % v
                 t += " 그러면 귀판정 유지도 켜져서, 나중에 판정 타이밍을 바꿔도 소리가 같이 따라와요."
         elif at == "eye":
-            big, t, bt = "", "게임의 FAST/SLOW 표시를 끈 다음 눌러 주세요.", "자동 중점 켜기"
+            big, t, bt = "", "게임의 FAST/SLOW 가이드를 끈 다음 눌러 주세요.", "자동 중점 켜기"
             if not self.ses.zero_known():
                 t, bt = "얼마로 바꿀지는 영점을 맞춰야 알 수 있어요. 영점부터 맞춰 주세요.", "영점 맞추러 가기"
         else:

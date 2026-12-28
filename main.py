@@ -672,7 +672,7 @@ def main():
                         if rec.get("excl") and "%" not in rec["excl"]:
                             mt += "  · 버튼을 확인하지 못해서 이 곡은 영점 추천에서 뺐어요"
                         elif rec.get("excl"):
-                            mt += "  · 분석기가 잡은 노트가 게임보다 %s(%s) 이 곡은 영점 추천에서 뺐어요" % (
+                            mt += "  · 디맥냥이가 잡은 노트가 게임보다 %s(%s) 이 곡은 영점 추천에서 뺐어요" % (
                                 "적어서" if "-" in rec["excl"] else "많아서", rec["excl"])
                         if rec.get("judge_set"):
                             jn = {"normal": "노멀", "hard": "하드", "max": "맥스"}
@@ -685,7 +685,7 @@ def main():
                         for h_ in (ses.mode_hint(), ses.sync_hint(rec), ses.env_hint(rec)):   # 곡 끝 안내 (v0.6.2)
                             if h_:
                                 kh = (kh + "\n" + h_) if kh else h_
-                        app.set_status(msg="결과 화면 읽음: MAX 100%% %d · 100%% 아님 %d · BREAK %d  (분석기 범위 밖 %d)%s%s%s%s" % (
+                        app.set_status(msg="결과 화면 읽음: MAX 100%% %d · 100%% 아님 %d · BREAK %d  (디맥냥이 범위 밖 %d)%s%s%s%s" % (
                             rec["game"][0], rec["non100"], rec["brk"], ses.predicted_out(rec), zt, mt,
                             ses.gmode_hint(rec), ("\n" + kh) if kh else ""))
                         app.on_song_end()
@@ -723,7 +723,7 @@ def main():
                         zt = ("  · 영점 보정 추천 %+.1f (%d곡)" % (z["best"], z["n"])) if z and z.get("n", 0) >= 3 else ""
                         if ses.zero_run_on():
                             zt = "  · " + ses.zero_run_text(ses.zero_run_state()).split("\n")[0]
-                        app.set_status(msg="래더 %d라운드 점수 읽음: %s점 (분석기 예상 %s점)%s  · 래더 곡으로 저장%s" % (
+                        app.set_status(msg="래더 %d라운드 점수 읽음: %s점 (디맥냥이 예상 %s점)%s  · 래더 곡으로 저장%s" % (
                             rec["round"], format(rec["score"], ","),
                             format(ses.predicted_score(rec) or 0, ","), zt, ses.gmode_hint(rec)) + (
                             ("\n" + ses.key_hint()) if ses.key_hint() else ""))
@@ -741,7 +741,7 @@ def main():
                     root.after(300, ctrl.restart_capture)
                 elif m[0] == "rhid":               # 분석기 창이 결과 숫자 자리를 가려서 못 읽는 중
                     ses.log("rhid", m[2])
-                    app.set_status(alert=True, msg="분석기 창이 결과 화면의 %s 숫자를 가려서 못 읽고 있어요. 결과 화면이 떠 있는 동안 "
+                    app.set_status(alert=True, msg="디맥냥이 창이 결과 화면의 %s 숫자를 가려서 못 읽고 있어요. 결과 화면이 떠 있는 동안 "
                                        "창을 %s으로 옮기면 바로 읽어요." % (m[2], "왼쪽" if m[2] == "오른쪽" else "오른쪽"))
                 elif m[0] == "rstat":
                     ses.log("rstat", *m[1:])
@@ -749,9 +749,8 @@ def main():
                     ses.on_no_result(*m[1:3])
                 elif m[0] == "rfail":              # 곡을 쳤는데 2분 동안 결과 화면을 못 읽음
                     ses.log("rfail", m[2])
-                    app.set_status(alert=True, msg="방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 결과 화면은 디맥을 "
-                                       "Borderless Windowed(또는 전체 화면)로 켜야 읽어요. 창 모드이거나 분석기 창이 결과 숫자를 "
-                                       "가리면 못 읽고, 그러면 영점 추천도 안 나와요.")
+                    app.set_status(alert=True, msg="방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 디맥냥이 창이 결과 숫자를 "
+                                       "가렸거나, 창 모드인데 게임 창이 1176×664보다 작거나 화면 밖으로 나가면 못 읽어요.")
                 elif m[0] == "lanes":              # 자동 판별: 곡 초반에 레인 수가 정해짐
                     old = cfg.get("mode")
                     md = ses.on_lanes(m[1], m[2])

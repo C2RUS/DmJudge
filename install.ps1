@@ -1,4 +1,4 @@
-﻿# 디맥 판정 분석기(DmJudge) 설치 스크립트 — INSTALL.bat 이 실행합니다.
+﻿# 디맥냥이(DmJudge) 설치 스크립트 — INSTALL.bat 이 실행합니다.
 # 하는 일: 파이썬 찾기(없으면 winget으로 설치) → 이 폴더 안에 전용 공간(.venv) → 부품 설치 → 바탕화면 바로가기 → 실행
 $ErrorActionPreference = 'Continue'
 try { $Host.UI.RawUI.WindowTitle = 'DmJudge 설치' } catch {}
@@ -41,7 +41,7 @@ function Find-Py {
 }
 
 Say '=============================================' 'Cyan'
-Say '   디맥 판정 분석기 (DmJudge) 설치' 'Cyan'
+Say '   디맥냥이 (DmJudge) 설치' 'Cyan'
 Say '=============================================' 'Cyan'
 if (-not (Test-Path -LiteralPath (Join-Path $root 'runtime\pythonw.exe'))) { Say '처음 한 번은 5~10분쯤 걸려요. 창을 끄지 말고 기다려 주세요.' }
 Say ''
@@ -109,7 +109,7 @@ try {
     $lnk.TargetPath = $venvPyw
     $lnk.Arguments = '"' + (Join-Path $root 'main.py') + '"'
     $lnk.WorkingDirectory = $root
-    $lnk.Description = '디맥 판정 분석기'
+    $lnk.Description = '디맥냥이'
     $lnk.Save()
     Say '      바탕화면에 "DmJudge" 바로가기를 만들었어요' 'Green'
 } catch {
@@ -123,5 +123,5 @@ Say '   다음부터는 바탕화면의 "DmJudge" 를 더블클릭하세요.' 'G
 Say '   (설정과 기록은 이 폴더에 저장돼요. 폴더를 지우지 마세요)' 'Green'
 Say '=============================================' 'Green'
 Say ''
-Read-Host '엔터를 누르면 분석기를 실행해요'
+Read-Host '엔터를 누르면 디맥냥이를 실행해요'
 Start-Process -FilePath $venvPyw -ArgumentList ('"' + (Join-Path $root 'main.py') + '"') -WorkingDirectory $root

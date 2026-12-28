@@ -506,12 +506,12 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     grabber.start()
     seq, skipped = 0, 0
     # 곡 끝 → 결과 화면 숫자 읽기: 노트(확실한 도달)가 100개 넘게 나온 뒤 1.5초 넘게 끊기면 0.4초마다 전체 화면 확인
-    from .gamewin import game_in_front, mine_over_game
+    from .gamewin import game_box, game_in_front, mine_over_game
     from .result_ocr import read_button, read as read_result, read_mission, read_open, read_center, read_ladder, read_judge_badge, to_1080
     rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None,
           "m100": None, "told": False, "g": 0, "r": 0, "vals": None, "tdue": None, "tn": 0,
           "mid": None, "midp": None, "mids": 0.0, "lad": None, "btn": None,
-          "w0": None, "w": 0.0, "wg": 0.0, "saw": False, "blind": False, "said": False}      # w: 곡이 끝난 뒤 결과 화면이 나오는지 지켜본 것 (no_result)
+          "w0": None, "w": 0.0, "wg": 0.0, "saw": False, "blind": False, "said": False, "box": None}      # w: 곡이 끝난 뒤 결과 화면이 나오는지 지켜본 것 (no_result)
     # mid 등: 결과 화면 가운데 세 숫자: (멈춘 값, 화면, 가린 창) / 바로 앞에 읽은 값 / 마지막으로 보인 시각
 
     # 분석기 창이 결과 화면 숫자 자리를 가리는지 (1080p 기준 칸): 일반 결과 = 왼쪽 JUDGEMENT DETAILS,
@@ -521,9 +521,28 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     from .result_ocr import MISSION_BOX, OPEN_BOX, FREE_BOX, X0, X1, Y0, Y1
     NUM_AREAS = [[(X0, Y0, X1, Y1)]] + [[b_[:4] for b_ in bs] for bs in (MISSION_BOX, OPEN_BOX, FREE_BOX)]
 
+    mon0 = int(cfg.get("monitor", 0) or 0) == 0
+
+    def ask_full():
+        """화면 한 장을 찍어 달라고 함. 창 모드면 그때 게임 창이 있던 곳도 적어 둠"""
+        try:
+            rs["box"] = game_box() if mon0 else None
+        except Exception:
+            rs["box"] = None
+        grabber.full_req = True
+
+    def take_full():
+        """찍힌 화면 (없으면 None). 창 모드면 게임 창만큼만 잘라서: 뒤에서 쓰는 숫자 자리는 모두 게임 화면 기준"""
+        full, grabber.full = grabber.full, None
+        b = rs["box"]
+        return full if full is None or b is None else full[b[1]:b[3], b[0]:b[2]].copy()
+
     def cover_now():
-        """게임 화면을 가리는 분석기 창의 위치. 창이 게임보다 뒤에 있으면 None"""
-        return rs["cover"] if rs["cover"] and mine_over_game() else None
+        """게임 화면을 가리는 분석기 창의 위치 (x, y, w, h, 화면 폭, 화면 높이). 창 모드면 게임 창 기준. 창이 게임보다 뒤에 있으면 None"""
+        c, b = rs["cover"], rs["box"]
+        if not c or not mine_over_game():
+            return None
+        return c if b is None else (c[0] - b[0], c[1] - b[1], c[2], c[3], b[2] - b[0], b[3] - b[1])
 
     def cover_areas():
         """(일반 결과 숫자를 가림, 미션 결과 숫자를 가림, 오픈매치 결과 숫자를 가림, 일반 결과 가운데 숫자를 가림)"""
@@ -543,7 +562,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if rs["jwait"]:
             if grabber.full is None:
                 return
-            full, grabber.full = grabber.full, None
+            full = take_full()
             rs["jwait"] = False
             try:
                 kind = read_judge_badge(full)
@@ -556,7 +575,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             else:
                 rs["jtry"] += 1
         elif not grabber.full_req:
-            grabber.full_req = True
+            ask_full()
             rs["jwait"] = True
     # [기록 저장]이 켜져 있으면 확정된 결과 화면 한 장을 메인으로 넘긴다 (곡이 끝난 뒤 한 번, 플레이 중 부하 없음)
     rec = {"on": bool(cfg.get("record_save", False))}
@@ -626,13 +645,13 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if now < rs["tdue"]:
             return
         if rs["tn"] % 2 == 0:                     # 새로 찍어 달라고 함
-            grabber.full, grabber.full_req = None, True
+            grabber.full = None
+            ask_full()
             rs["tn"] += 1
             return
-        full = grabber.full
+        full = take_full()
         if full is None:
             return
-        grabber.full = None
         rs["tn"] += 1
         try:
             small = to_1080(full)
@@ -737,9 +756,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             rs["n"], rs["jtry"] = 0, 0
             rs["m100"], rs["told"] = None, False
             return
-        full = None
-        if grabber.full is not None:
-            full, grabber.full = grabber.full, None
+        full = take_full()
         cn, cm, co, cc = cover_areas()
         if (cn or co) and not rs["told"] and now - rs["last"] > 10000.0:
             rs["told"] = True                     # 10초가 지나도 못 읽음: 창이 왼쪽 숫자 자리에 있다고 알림
@@ -748,7 +765,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             if not game_in_front():               # 다른 창을 보는 중 (인터넷 글의 결과 사진을 읽지 않게)
                 rs["next"], rs["prev"] = now + 400.0, None
                 return
-            grabber.full_req = True
+            ask_full()
             rs["next"] = now + 400.0
         if full is None:
             return

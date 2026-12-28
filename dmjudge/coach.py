@@ -2005,7 +2005,7 @@ def _miss_sure(xs, ys, M, gap):
     return _binom_sf(int(round(len(ts) / d)), int(round(K / d)), len(xs) / float(len(ys))) < SIG_ALPHA / max(1, M)
 
 
-MISS_NOTE = " (분석기 놓침에는 노트를 잘못 본 경우가 섞일 수 있어요)"
+MISS_NOTE = " (디맥냥이 놓침에는 노트를 잘못 본 경우가 섞일 수 있어요)"
 
 
 def _miss_cells(rep):
@@ -2523,7 +2523,7 @@ def _find(rep, cfg=None):
             sc = abs(d) * 1.4 + min(abs(z), 8) * 0.3 + math.log10(s["n"])
             if tag == "bpm":
                 sc *= 0.6
-                lack += " (분석기도 변속 지점에선 측정이 몇 ms 덜 정확해요.)"
+                lack += " (디맥냥이도 변속 지점에선 측정이 몇 ms 덜 정확해요.)"
             out.append(_adv("pat_%s_%s" % (tag, k), sc, "%s %s%s 침" % (josa(name, "을를"), "다른 노트보다 " if s["mean"] * d <= 0 else "",
                                                                      "늦게" if d > 0 else "일찍"), name,
                             "평균 %s ms (노트 %d개), 이 곡 나머지 노트 %s ms → %.1f ms %s."
@@ -2532,7 +2532,7 @@ def _find(rep, cfg=None):
                             metric=round(d, 1), spans_=where_tag(tag, k)))
             out[-1]["p"] = _tail(z, s["n"])
         if s["n"] >= 30 and _wider(s, r, 1.35):
-            lack = ("속도가 바뀐 뒤 새 박자에 맞추는 동안 흔들려요 (분석기도 변속 지점에선 측정이 몇 ms 덜 정확해요)."
+            lack = ("속도가 바뀐 뒤 새 박자에 맞추는 동안 흔들려요 (디맥냥이도 변속 지점에선 측정이 몇 ms 덜 정확해요)."
                     if tag == "bpm" else "이 패턴에 아직 익숙하지 않아 칠 때마다 타이밍이 달라져요.")
             out.append(_adv("sd_" + tag, (1.5 if tag == "bpm" else 2.5) + (s["sd"] - r["sd"]) * 0.35,
                             "%s에서 판정이 흔들림" % name, name,
@@ -3910,7 +3910,7 @@ def _section_lines(rep, secs=None):
     L.append(("dim", "1마디 안에 100%% 밖·놓친 노트가 곡 전체 비율(%.1f%%)보다 우연으론 보기 어려울 만큼 몰린 곳을 모두, 손해 큰 순서로. "
                      "점수 손해 = 노트마다 100%%에서 깎인 만큼(놓친 노트는 1개 몫)을 점수로 바꾼 값." % secs.p0))
     if getattr(secs, "miss_off", False):
-        L.append(("dim", "분석기 놓침이 게임 BREAK보다 많아서(화면 효과를 노트로 잘못 봤을 수 있음) 놓침은 빼고 친 노트만으로 찾았어요."))
+        L.append(("dim", "디맥냥이 놓침이 게임 BREAK보다 많아서(화면 효과를 노트로 잘못 봤을 수 있음) 놓침은 빼고 친 노트만으로 찾았어요."))
     for k, s_ in enumerate(secs):
         when = ("%s~%s" % (mmss(s_["t0"]), mmss(s_["t1"]))) if s_["t1"] - s_["t0"] >= 1000 else ("%s 부근" % mmss(s_["t0"]))
         L.append(("t", "구간 %d. %s · %s" % (k + 1, when, s_["pat"])))
@@ -4099,7 +4099,7 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
                                                       _note_pat(x)[0], fmt(x["er"])) for x in sorted(rest, key=lambda x: x["t"]))))
             far = [x for x in rest if abs(x["er"]) > win_ * (1 + 0.4 * 10)]
             if far:
-                L.append(("dim", "이 중 %d개는 BREAK 범위 밖이라, 노트를 잘못 본 게 아니면 분석기가 키 누름을 다른 노트와 짝지었을 수 있어요." % len(far)))
+                L.append(("dim", "이 중 %d개는 BREAK 범위 밖이라, 노트를 잘못 본 게 아니면 디맥냥이가 키 누름을 다른 노트와 짝지었을 수 있어요." % len(far)))
     if miss_trust(rep) is not False:
         mt = {_item_tag(x["id"]) for x in fixes if x.get("lost")} - {None}
         ml = [x for x in rep.get("notes") or [] if x["e"] is None and not (x["tags"] & mt)
@@ -4170,7 +4170,7 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
                      "노트 20개 미만인 패턴은 비교하지 않고, 우연으로 보기 어려운 차이(약 99%)만 오답으로 적어요. "
                      "'어디서' 옆 괄호의 수는 그곳에서 놓치거나 크게 벗어난 노트 수예요. "
                      "'부족한 점'은 데이터로 확인한 게 아니라 공략·연구에서 흔한 원인이에요. 롱노트 끝(뗄 때) 판정은 재지 않아요. "
-                     "게임 결과보다 분석기 놓침이 많으면 놓침 관련 오답은 빼요."))
+                     "게임 결과보다 디맥냥이 놓침이 많으면 놓침 관련 오답은 빼요."))
     return L
 
 

@@ -110,7 +110,23 @@ def _covers(rc, w, h):
     return rc[0] <= 0 and rc[1] <= 0 and rc[2] >= w and rc[3] >= h
 
 
-def game_info():
+WIN_MIN = (1176, 664)      # 창 모드에서 결과 화면을 읽는 가장 작은 게임 화면. 이보다 작으면 숫자가 뭉개져 절반쯤 못 읽음 (저장된 결과 사진을 줄여 봄)
+
+
+def window_ok(g):
+    """창 모드인데 결과 화면까지 읽을 수 있는가: 충분히 크고, 화면 밖으로 안 나감. g = game_info()"""
+    r = g["rect"]
+    return bool(r and g["main"] and g["size"][0] >= WIN_MIN[0] and g["size"][1] >= WIN_MIN[1]
+                and r[0] >= 0 and r[1] >= 0 and r[2] <= g["screen"][0] and r[3] <= g["screen"][1])
+
+
+def game_box():
+    """창 모드면 주 모니터에서 게임 화면이 차지하는 곳 (x0, y0, x1, y1). 화면을 꽉 채웠거나 모르거나 읽을 수 없는 창이면 None"""
+    g = game_info(front=False)
+    return g["rect"] if g and not g["min"] and not g["full"] and window_ok(g) else None
+
+
+def game_info(front=True):
     """튜토리얼용: 게임 창 상태 (창 제목과 위치만 봄). 못 찾으면 None.
     {front: 앞에 보임, min: 최소화, rect: 게임 화면이 차지하는 곳(주 모니터 기준), full: 주 모니터를 꽉 채움, main: 주 모니터에 있음}"""
     global _u
@@ -126,14 +142,14 @@ def game_info():
             if _u.IsWindowVisible(h) and is_game(_u, h):
                 w, y = _u.GetSystemMetrics(0), _u.GetSystemMetrics(1)
                 if _u.IsIconic(h):
-                    return {"front": False, "min": True, "rect": None, "full": False, "main": True, "size": (0, 0)}
+                    return {"front": False, "min": True, "rect": None, "full": False, "main": True, "size": (0, 0), "screen": (w, y)}
                 c, p = wt.RECT(), wt.POINT(0, 0)
                 _u.GetClientRect(h, ctypes.byref(c))
                 _u.ClientToScreen(h, ctypes.byref(p))
                 rc = (p.x, p.y, p.x + c.right, p.y + c.bottom)
                 cx, cy = (rc[0] + rc[2]) // 2, (rc[1] + rc[3]) // 2
-                return {"front": game_in_front(), "min": False, "rect": rc, "full": _covers(rc, w, y),
-                        "main": 0 <= cx < w and 0 <= cy < y, "size": (c.right, c.bottom)}
+                return {"front": game_in_front() if front else None, "min": False, "rect": rc, "full": _covers(rc, w, y),
+                        "main": 0 <= cx < w and 0 <= cy < y, "size": (c.right, c.bottom), "screen": (w, y)}
             h = _u.GetWindow(h, 2)
     except Exception:
         pass

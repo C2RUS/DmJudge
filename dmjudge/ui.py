@@ -577,7 +577,7 @@ class App(GraphDraw):
         self.status = {"fps": 0.0, "speed": 0.0, "proc": 0.0, "skip": 0.0,
                        "keys": "대기", "msg": ""}
         lang.use(cfg["ui"].get("lang"))                           # 글을 만들기 전에 (한국어면 아무것도 안 함)
-        self._win_title = "디맥 판정 분석기" + (" (개인용)" if is_personal() else " (OBS판)" if self.obs_edition else "")
+        self._win_title = "디맥냥이" + (" (개인용)" if is_personal() else " (OBS판)" if self.obs_edition else "")
         root.title(self._win_title)
         look.use(cfg["ui"].get("theme"))
         old = self._join_colors()
@@ -1051,7 +1051,7 @@ class App(GraphDraw):
         self.lbl_now.pack(side="right")
         g = tk.Frame(b, bg=pal.CARD)
         g.pack(fill="x", pady=(2, 0))
-        for i, (k, name) in enumerate((("song", "이 곡만 보면"), ("all", "모은 기록 전체"))):
+        for i, (k, name) in enumerate((("song", "이 곡만 보면"), ("all", "이번에 모은 기록"))):
             g.columnconfigure(i, weight=1, uniform="b")
             c = tk.Frame(g, bg=pal.CARD)
             c.grid(row=0, column=i, sticky="w")
@@ -1919,10 +1919,10 @@ class App(GraphDraw):
         self.ctrl.save_cfg()
         self.schedule_restart()
 
-    AUTO_STEPS = ("영점을 맞춘 뒤, 게임 설정에서 FAST/SLOW 표시를 꺼요. 그걸 보고 치면 내 자리가 안 나와요.",
+    AUTO_STEPS = ("영점을 맞춘 뒤, 게임 설정에서 FAST/SLOW 가이드를 꺼요. 그걸 보고 치면 내 자리가 안 나와요.",
                   "자동 중점을 켜고 편한 곳을 보면서 플레이를 하다 보면 자동으로 판정선 위치를 바꿔줘요.",
                   "곡이 끝나면 나오는 숫자로 게임 설정을 바꿔요.",
-                  "[게임에서 바꿨어요]를 누르고, 자동 중점을 꺼요. 게임 FAST/SLOW 표시는 다시 켜도 돼요.")
+                  "[게임에서 바꿨어요]를 누르고, 자동 중점을 꺼요. 게임 FAST/SLOW 가이드는 다시 켜도 돼요.")
     AUTO_NOTE = "움직이는 건 디맥냥이 화면뿐이에요. 게임 판정, 정확도, 저장되는 기록은 게임 기준 그대로예요."
 
     def on_auto_help(self):
@@ -2118,7 +2118,7 @@ class App(GraphDraw):
         self.ses.switch_gmode(new)
         if not self.ses.preset_on():                 # [하나로]: 어떤 모드인지만 기억하고 값은 그대로
             self.ctrl.save_cfg()
-            self.set_status(msg="게임 모드: %s · 설정값은 그대로예요 (모드마다 다르게 쓰려면 [게임 모드마다 따로])" % new)
+            self.set_status(msg="게임 모드: %s · 설정값은 그대로예요 (게임 모드마다 다르게 쓰려면 [게임 모드마다 따로])" % new)
             self.refresh()
             return
         self._after_preset_change(new)
@@ -2184,10 +2184,10 @@ class App(GraphDraw):
 
     def on_reset(self, ask=False):
         """ask: 사람이 [초기화]를 직접 누름 (튜토리얼은 누르기 전에 이미 비운다고 알려 줌)"""
-        if ask and self.ses.all_hits() and not messagebox.askokcancel("초기화", "지금까지 모은 분석을 비울까요?\n\n저장한 기록 파일과 설정은 그대로 있어요.", parent=self.root):
+        if ask and self.ses.all_hits() and not messagebox.askokcancel("초기화", "이번에 모은 기록을 비울까요?\n\n저장한 기록 파일과 설정은 그대로 있어요.", parent=self.root):
             return
         self.ses.reset()
-        self.set_status(msg="모은 분석을 비웠어요.")
+        self.set_status(msg="이번에 모은 기록을 비웠어요.")
         self.refresh()
 
     def on_pause(self):
@@ -2441,7 +2441,7 @@ class App(GraphDraw):
         c, ses = self.cfg, self.ses
         nres = len(ses.results)
         return [("① 영역 보정 ([설정] → 화면·키)", bool(c.get("geometry"))),
-                ("② 모드 고르기 (위 4B~8B)", bool(c.get("mode_picked")) or nres > 0),
+                ("② 버튼 고르기 (위 4B~8B)", bool(c.get("mode_picked")) or nres > 0),
                 ("③ 키 확인 (곡 끝에 키 알림 없으면 끝)", bool(c.get("keys_ok"))),
                 (("④ 게임 판정·출력 타이밍 입력 ([판정·영점] 탭)" if c.get("detail_view") else
                   "④ 게임 판정 타이밍 입력 ([판정·영점] 탭)"), bool(c.get("timing_set"))
@@ -2477,7 +2477,7 @@ class App(GraphDraw):
     # 영점 숫자를 게임의 판정 타이밍에 넣는 실수를 막는 말 (판정·영점, 튜토리얼, 도움말이 같이 씀)
     ZERO_ONLY = "영점은 게임 설정과 관계없는 디맥냥이 전용 값이에요. 게임에 넣지 마세요."
     ZERO_HELP = ("# 영점은 게임 설정과 관계없는 디맥냥이 전용 값이에요. 게임에 넣지 마세요.\n\n"
-                 "영점 = 디제이맥스와 이 분석기 사이의 오차를 맞추는 값이에요. 게임에는 없는 값이고, "
+                 "영점 = 디제이맥스와 디맥냥이 사이의 오차를 맞추는 값이에요. 게임에는 없는 값이고, "
                  "게임의 [판정 타이밍] 설정과는 달라요 (판정 타이밍은 게임 설정 화면 값을 그대로 넣어요).\n\n"
                  "[영점 조절하기]를 누르고 치면, 곡이 끝나 결과 화면이 나올 때마다 추천이 갱신돼요. "
                  "맞는 범위가 ±2 ms 안으로 좁아지면 끝이에요. 영점은 [보정 적용]을 눌러야만 바뀌어요.\n\n"
@@ -2488,13 +2488,13 @@ class App(GraphDraw):
                  "주의: 비교 기준은 게임의 100% 범위(노멀 ±41.67 / 하드 ±20.83)예요. 인디케이터의 FAST/SLOW는 "
                  "내가 정한 FAST/SLOW 범위 기준이라, 그 범위가 더 좁으면 게임 100%여도 FAST로 뜨는 게 정상이에요. "
                  "얼마나 바꿀지는 한 노트로는 몰라요 (위 예라면 적어도 +1.3 ms). 정확한 값은 [영점 조절하기]로.\n\n"
-                 "빨리 맞추려면: 게임 FAST/SLOW 표시를 켜고 MX 10 이하 곡을 두 판 치세요. 한 판은 일부러 빠르게(FAST와 90%가 많이), "
+                 "빨리 맞추려면: 게임 FAST/SLOW 가이드를 켜고 MX 10 이하 곡을 두 판 치세요. 한 판은 일부러 빠르게(FAST와 90%가 많이), "
                  "한 판은 일부러 늦게(SLOW와 90%가 많이) 치면 돼요. 판정 종류와 판정 타이밍은 게임과 디맥냥이에 똑같이 넣어야 해요. "
                  "맞추는 동안 친 판은 판정 타이밍 추천에 안 넣어요.\n\n"
                  "모니터·주사율·해상도·창 모드를 바꾸면 다시 맞춰 주세요. 배속이나 버튼, 키보드를 바꾼 것은 괜찮아요.")
 
     ZRUN_HELP = ("MX 10 이하 곡으로 한 판은 빠르게, 한 판은 늦게\n\n"
-                 "1. 게임의 FAST/SLOW 표시를 켜고, 판정 종류와 판정 타이밍이 디맥냥이와 같은지 봐 주세요.\n\n"
+                 "1. 게임의 FAST/SLOW 가이드를 켜고, 판정 종류와 판정 타이밍이 디맥냥이와 같은지 봐 주세요.\n\n"
                  "2. [영점 조절하기]를 누르고 한 판은 일부러 빠르게(FAST와 90%가 많이), 한 판은 일부러 늦게(SLOW와 90%가 많이) 쳐요. "
                  "점수는 신경 쓰지 마세요.\n\n"
                  "3. 추천이 나오면 [보정 적용]을 눌러요.\n\n"
@@ -2502,7 +2502,7 @@ class App(GraphDraw):
 
     ZERO_FAQ = (("두 판이면 얼마나 정확해요?", "사람과 PC를 바꿔 가며 흉내 내 보니, 빠른 판 하나와 늦은 판 하나면 100명 중 95명이 1.5ms 안으로 맞았어요. "
                  "키를 띄엄띄엄(60Hz) 받는 PC에서는 3ms 안이에요. 평소대로 한 판을 더 치면 두 판이 서로 맞는지까지 확인돼요."),
-                ("한 판만 칠 수 있어요", "그 판의 앞 절반은 빠르게, 뒤 절반은 늦게 쳐 주세요. 게임의 FAST/SLOW 표시를 꼭 켜야 해요. "
+                ("한 판만 칠 수 있어요", "그 판의 앞 절반은 빠르게, 뒤 절반은 늦게 쳐 주세요. 게임의 FAST/SLOW 가이드를 꼭 켜야 해요. "
                  "꺼져 있으면 크게 틀릴 수 있어요. 대개 2ms 안으로 맞지만, 한 판으로는 맞는지 확인할 수 없어요."),
                 ("일부러 어긋나게 치기 싫어요", "평소대로 쳐도 돼요. 대신 서너 판쯤 걸리고, 거의 다 100%만 나오면 더 걸려요."),
                 ("언제 다시 맞춰야 해요?", "모니터, 주사율, 해상도, 디스플레이 모드, 초당 프레임 제한(V Sync 포함)을 바꿨을 때예요. 배속, 버튼, 키보드, 판정 타이밍을 바꾼 것은 "
@@ -2762,7 +2762,7 @@ class App(GraphDraw):
         def fill():                                        # 펼칠 때마다 새로 (방금 친 곡도 나오게)
             rows = record.list_songs(record.record_dir(self.cfg))
             files[:] = [f for f, _ in rows]
-            cb.configure(values=[t for _, t in rows] or ["저장된 곡이 없어요"])
+            cb.configure(values=[t for _, t in rows] or ["저장한 곡이 없어요"])
             pop = cb.tk.call("ttk::combobox::PopdownWindow", cb)
             cb.tk.call("%s.f.l" % pop, "configure", "-justify", "left")
 
@@ -2784,7 +2784,7 @@ class App(GraphDraw):
             return
         rd = record.record_dir(self.cfg)
         p = filedialog.askopenfilename(initialdir=rd if os.path.isdir(rd) else C.app_dir(), title="저장한 기록 불러오기",
-                                       filetypes=[("분석기 기록", "*.csv"), ("모든 파일", "*.*")])
+                                       filetypes=[("디맥냥이 기록", "*.csv"), ("모든 파일", "*.*")])
         if not p:
             return
         if not p.endswith("_raw.csv"):                     # 결과 CSV를 골랐으면 같은 이름의 진단 기록을 찾음
@@ -2980,7 +2980,7 @@ class App(GraphDraw):
                 self._cfg(w, text="")
             for k in ("song", "all"):
                 self._cfg(big["rec_" + k], text="-")
-                self._cfg(big["rec_%s_n" % k], text="이 곡만 보면" if k == "song" else "모은 기록 전체")
+                self._cfg(big["rec_%s_n" % k], text="이 곡만 보면" if k == "song" else "이번에 모은 기록")
             self._cfg(self.lbl_rec, text="곡을 결과 화면까지 치면 여기에 나와요.")
             self._show_rec(None)
             if self._line_v is not None:
@@ -3008,7 +3008,7 @@ class App(GraphDraw):
             return (oo["best_setting"], d_) if eye else (out - d_, d_)
         so = s.get("song")
         so = so if so and so.get("n") and "best_setting" in so else None
-        for k, oo, nm in (("song", so, "이 곡만 보면"), ("all", o, "모은 기록 전체" if o["n"] <= 3000 else "최근 3,000노트")):
+        for k, oo, nm in (("song", so, "이 곡만 보면"), ("all", o, "이번에 모은 기록" if o["n"] <= 3000 else "최근 3,000노트")):
             oo = oo if known else None
             self._cfg(big["rec_" + k], text="%+d" % rec_of(oo)[0] if oo else "-")
             self._cfg(big["rec_%s_n" % k], text=nm + (" · 예상 %.2f%%" % oo.get("rate_best", 0.0) if oo else ""))
@@ -3028,7 +3028,7 @@ class App(GraphDraw):
                   (good if near else way(v, js)) + more)
         self._hold(self.lbl_rec, good + more, way(-100, 100) + more)      # 화살표를 누르는 동안 줄 수가 바뀌지 않게
         lat = self.ses.lat[-50:]
-        self._cfg(self.lbl_margin, text="모은 기록 %d노트 · 지금 설정 예상 %.2f%% · 추천값일 때 여유: 빠른 쪽 %.0f / 느린 쪽 %.0f ms" % (
+        self._cfg(self.lbl_margin, text="이번에 모은 %d노트 · 지금 설정 예상 %.2f%% · 추천값일 때 여유: 빠른 쪽 %.0f / 느린 쪽 %.0f ms" % (
             o["n"], o.get("rate_now", 0.0), o["margin_early"], o["margin_late"]))
         self._cfg(self.lbl_sync, text="출력 타이밍 = 판정 타이밍 %s %d · 화면 기준 평균 %s ms%s" % (
             "+" if out - js >= 0 else "−", abs(out - js), fmt_ms(o["mean_e"]),
@@ -3191,7 +3191,7 @@ class KeyDialog:
         top.attributes("-topmost", True)
         f = tk.Frame(top, bg=pal.BG)
         f.pack(fill="x", padx=10, pady=8)
-        tk.Label(f, text="모드", bg=pal.BG, fg=pal.FG, font=(FONT, 10)).pack(side="left")
+        tk.Label(f, text="버튼", bg=pal.BG, fg=pal.FG, font=(FONT, 10)).pack(side="left")
         self.var_m = tk.StringVar(value=(app.ses.active_mode() or "8B"))
         cb = ttk.Combobox(f, textvariable=self.var_m, values=C.MODES, width=5, state="readonly")
         cb.pack(side="left", padx=6)
@@ -3222,7 +3222,7 @@ class KeyDialog:
         km = self.app.cfg["modes"][m]["keymap"]
         lanes = [C.CH_LABEL.get(c, c) for c, ks in km.items() if (kid in ks if isinstance(ks, list) else kid == ks)]
         self.lbl_last.configure(text="방금 누른 키: %s%s" % (key_name(kid), ("  → " + ", ".join(lanes)) if lanes
-                                                             else "  (이 모드에선 안 씀)"))
+                                                             else "  (이 버튼에선 안 씀)"))
 
     def seq_start(self):
         """레인 1번부터 차례로: 누른 키가 그 레인의 키가 된다 (원래 키는 바뀜). 다시 누르면 그만"""
@@ -3346,14 +3346,14 @@ class GameCalibDialog:
         top.configure(bg=pal.BG)
         look.window(top)
         top.attributes("-topmost", True)
-        msg = ("곡을 끝까지 치고 결과 화면이 뜨면 분석기가 MAX 100%~BREAK 숫자를 자동으로 읽어 여기에 모아요.\n"
+        msg = ("곡을 끝까지 치고 결과 화면이 뜨면 디맥냥이가 MAX 100%~BREAK 숫자를 자동으로 읽어 여기에 모아요.\n"
                "3곡 이상 모이면, 곡마다 '게임의 100% 아닌 개수'와 노트마다 뜬 게임 FAST/SLOW 글자에 가장 잘 맞는\n"
                "영점 보정값과 그 범위를 계산해요 (100% 범위 ±41.67 ms, 경계 근처 노트가 많은 어려운 곡일수록 정확).\n"
-               "더블클릭: 그 곡을 계산에서 빼기/넣기 · 모은 곡은 분석기를 껐다 켜도 남아요.")
+               "더블클릭: 그 곡을 계산에서 빼기/넣기 · 모은 곡은 디맥냥이를 껐다 켜도 남아요.")
         tk.Label(top, text=msg, bg=pal.BG, fg=pal.FG, font=(FONT, 10), justify="left").pack(padx=12, pady=(10, 6), anchor="w")
         cols = ("when", "mode", "n", "game", "brk", "now", "rec", "use")
         tv = self.tv = ttk.Treeview(top, columns=cols, show="headings", height=9)
-        for c, t, w in zip(cols, ("시각", "모드", "노트", "게임 100%아님(래더=점수)", "BREAK", "분석기(지금)", "분석기(추천)", "계산"),
+        for c, t, w in zip(cols, ("시각", "버튼", "노트", "게임 100%아님(래더=점수)", "BREAK", "디맥냥이(지금)", "디맥냥이(추천)", "계산"),
                            (88, 96, 52, 150, 54, 96, 96, 72)):
             tv.heading(c, text=t)
             tv.column(c, width=w, anchor="center")
@@ -3422,7 +3422,7 @@ class GameCalibDialog:
         elif z.get("ambiguous"):
             txt = ("아직 정할 수 없어요: %s ms가 비슷하게 맞아요 (%d곡)\n"
                    "'100%% 아닌 개수'만으로는 FAST 쪽으로 밀린 값과 SLOW 쪽으로 밀린 값을 못 가려요. "
-                   "곡을 더 모으거나, 게임 FAST/SLOW 표시를 켜고 치면 정해져요. 지금 %+.1f ms" % (
+                   "곡을 더 모으거나, 게임 FAST/SLOW 가이드를 켜고 치면 정해져요. 지금 %+.1f ms" % (
                        " / ".join("%+.1f" % v for v in z["ambiguous"]), z["n"], cb))
         else:
             ok = "  ✔ 지금 값이 범위 안이에요" if z["lo"] <= cb <= z["hi"] else "  → 바꾸는 게 좋아요"
@@ -3584,7 +3584,7 @@ class DeleteDialog:
 
     def count(self, msg=""):
         n = len(self.lb.curselection())
-        self.lbl.configure(text=msg or ("%d곡 중 %d곡을 골랐어요." % (len(self.files), n) if self.files else "저장된 곡이 없어요."))
+        self.lbl.configure(text=msg or ("%d곡 중 %d곡을 골랐어요." % (len(self.files), n) if self.files else "저장한 곡이 없어요."))
 
     def unnamed(self):
         for i, (_, t) in enumerate(self.files):
@@ -3767,7 +3767,7 @@ class RecordViewer(GraphDraw):
         if gs:
             gtxt += " → %.2f%% (%s점)" % (gs["rate"], format(gs["score"], ","))
         import numpy as np
-        self.lbl.configure(text="분석기: FAST %d · SLOW %d (±%.2f 밖) · 중앙 %s ms · 흔들림 ±%.1f%s" % (
+        self.lbl.configure(text="디맥냥이: FAST %d · SLOW %d (±%.2f 밖) · 중앙 %s ms · 흔들림 ±%.1f%s" % (
             nf, ns, win, signed(np.median(e)), float(np.subtract(*np.percentile(e, [84, 16])) / 2), gtxt))
         try:
             self.lbl_rec.configure(text=self._rec_text(sg))

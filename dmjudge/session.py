@@ -702,7 +702,7 @@ class Session:
                 continue
             ks = keys_of(mm)
             if sum(1 for k in downs if k in ks) >= 0.97 * len(downs):
-                return ("모드 확인: 이번 곡에서 %s에 없는 키를 %d번 눌렀어요. %s 곡이었다면 위 [%s] 버튼을 눌러 주세요"
+                return ("버튼 확인: 이번 곡에서 %s에 없는 키를 %d번 눌렀어요. %s 곡이었다면 위 [%s] 버튼을 눌러 주세요"
                         % (m, miss, mm, mm))
         return None
 
@@ -735,7 +735,7 @@ class Session:
         if abs(d) > far:
             if abs(d) > 4.0:
                 return ("판정 타이밍 확인: 이번 곡만 보면 영점이 %+.1f ms로, 지금까지(%+.1f)와 %.0f ms 달라요. 게임의 판정 "
-                        "타이밍을 바꾸셨다면 분석기 [판정·영점] 탭의 판정 타이밍(지금 %d)도 같은 값으로 바꿔 주세요. 초당 프레임 제한(V Sync 포함)을 바꾸셨다면 영점을 다시 맞춰 주세요"
+                        "타이밍을 바꾸셨다면 디맥냥이 [판정·영점] 탭의 판정 타이밍(지금 %d)도 같은 값으로 바꿔 주세요. 초당 프레임 제한(V Sync 포함)을 바꾸셨다면 영점을 다시 맞춰 주세요"
                         % (z1["best"], zp["best"], abs(d), int(rec.get("js", 0))))
         return None
 
@@ -2904,7 +2904,7 @@ def replay_raw(path):
     from . import config as C
     rows = list(csv.reader(open(path, encoding="utf-8-sig")))
     if not rows or rows[0][0] != "#cfg":
-        raise ValueError("분석기 진단 기록(_raw.csv)이 아니에요")
+        raise ValueError("디맥냥이 진단 기록(_raw.csv)이 아니에요")
     head = json.loads(rows[0][1])
     cfg = C._merge(C.DEFAULTS, head)
     cfg["auto_mode"] = bool(head.get("auto_mode"))      # 이 칸이 없던 때의 기록은 적힌 버튼 그대로
