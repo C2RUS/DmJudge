@@ -1275,6 +1275,8 @@ class App(GraphDraw):
         self._t_graph = t_graph
         gb.pack(side="bottom", fill="x", padx=4, pady=(2, 6))
         self._btn(gb, "기록 불러오기", self.on_load).pack(side="left", padx=(2, 4))
+        self.cb_gsong = self._song_box(gb, self._show_view)
+        self.cb_gsong.pack(side="left", padx=(0, 4))
         self._btn(gb, "CSV 저장", self.on_csv).pack(side="left")
         gsel = self._graphrow = tk.Frame(t_graph, bg=pal.BG)
         gsel.pack(fill="x", padx=6, pady=(10, 2))
@@ -1289,22 +1291,21 @@ class App(GraphDraw):
                                      state="readonly", width=46, font=(FONT, 9))
         self.cb_graph.pack(side="left")
         self.cb_graph.bind("<<ComboboxSelected>>", lambda e: self.on_graph())
-        self.cb_gsong = self._song_box(gsel, self._show_view)
-        self.cb_gsong.pack(side="left", padx=(6, 0))
         # 전에 친 곡을 보는 동안만 나오는 칸: 어느 곡인지, 요약, 돌아가기
         v = self.vbar = tk.Frame(t_graph, bg=pal.BG)
         r = tk.Frame(v, bg=pal.BG)
         r.pack(fill="x", pady=(4, 2))
         self._btn(r, "방금 친 곡으로", self.on_view_close, primary=True).pack(side="left")
-        self.lbl_view = self._para(r, "", 10, True, pal.FG)
-        self.lbl_view.pack(side="left", fill="x", expand=True, padx=(10, 0))
+        self._btn(r, "이 곡 오답노트", self.on_view_coach).pack(side="left", padx=(6, 0))
+        self._btn(r, "이 곡 리플레이", self.on_view_replay).pack(side="left", padx=(6, 0))
+        self.lbl_view = self._para(v, "", 10, True, pal.FG)
+        self.lbl_view.pack(fill="x", pady=(2, 0))
         self.cb_vsong = ttk.Combobox(v, state="readonly", width=48, font=(FONT, 9))       # 한 파일에 여러 곡일 때만 보임
         self.cb_vsong.bind("<<ComboboxSelected>>", lambda e: self._pick_view(self.cb_vsong.current()))
         self.lbl_vinfo = self._para(v, "", 9, fg=pal.FG)
         self.lbl_vinfo.pack(fill="x")
         self.lbl_vrec = self._para(v, "", 9, fg=pal.OKC)
         self.lbl_vrec.pack(fill="x")
-        self._vbtns = (self._btn(gb, "이 곡 오답노트", self.on_view_coach), self._btn(gb, "이 곡 리플레이", self.on_view_replay))
         # 그래프 설명은 콤보 아래 줄에, 높이 2줄 고정 (옆으로 길어지거나 위아래로 들썩이지 않게)
         self.lbl_graph = self._para(t_graph, "", 9, height=2)
         self.lbl_graph.configure(anchor="nw")
@@ -2819,8 +2820,6 @@ class App(GraphDraw):
             self.lbl_vrec.configure(text="추천 계산 오류: %r" % (ex,))
         if not self.vbar.winfo_manager():
             self.vbar.pack(fill="x", padx=8, pady=(2, 4), after=self._graphrow)
-            for b in self._vbtns:
-                b.pack(side="left", padx=(4, 0))
         self.root.update_idletasks()                      # 새 칸의 높이를 알아야 그래프 높이를 정함
         self._draw_view()
 
@@ -2835,8 +2834,6 @@ class App(GraphDraw):
             return
         self.gview = self.label_prefix = None
         self.vbar.pack_forget()
-        for b in self._vbtns:
-            b.pack_forget()
         self.refresh()
 
     def on_view_replay(self):
@@ -2880,7 +2877,7 @@ class App(GraphDraw):
         make = make or SongView(songs[0], cfg).report
         CoachWindow(self, make=make, cfg=cfg, title="%s (%s)" % (w[-1], w[0]) if len(w) > 1 else w[0],
                     replay=lambda: replay.open_song(self, songs[0], cfg, name.replace("_raw.csv", ""), make),
-                    at=(songs[0]["start"], record.when_of(name)))
+                    at=(songs[0]["start"], record.when_of(os.path.join(record.record_dir(self.cfg), name))))
 
     def on_delete(self):
         w = getattr(self, "_del_win", None)
@@ -2968,6 +2965,7 @@ class App(GraphDraw):
         self._read_record(p, then)
 
     def _read_record(self, p, then):
+        from . import record
         from .session import replay_raw
         if getattr(self, "_load_busy", False):
             return
@@ -2975,7 +2973,8 @@ class App(GraphDraw):
 
         def work():
             try:
-                res["r"] = replay_raw(p)
+                c, songs = replay_raw(p)
+                res["r"] = c, record.own_song(os.path.basename(p), songs)
             except Exception as e:
                 res["err"] = e
         th = threading.Thread(target=work, daemon=True)

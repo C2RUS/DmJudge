@@ -839,6 +839,10 @@ class Session:
         cfg = json.loads(json.dumps(self.cfg))
         button = self.bad_button or (None if ladder is not None else self.game_button) or self._song_mode(g)
         cfg["mode"] = button
+        counts = next(([int(v) for v in r[2:]] for r in reversed(rows) if r[1] == "result"), None) if ladder is None else None
+        rec = self.results[-1] if self.results else None         # 방금 이 판으로 만든 기록이면 게임 결과로 확인한 판정 종류, 아니면 설정
+        mine = rec is not None and rec.get("start") is not None and g[0] - 2000.0 <= rec["start"] <= g[1]
+        judge = rec["judge"] if mine else self.judge_kind()
         if self.bad_button:                              # 이름은 게임 버튼으로, 기록 안에는 실제로 분석한 버튼과 '못 믿음' 표시를 남김
             cfg["mode"], cfg["bad_button"] = self._song_mode(g), self.bad_button
         self.bad_button = self.game_button = None
@@ -866,12 +870,12 @@ class Session:
         def work(base):
             import os
             try:
-                base, info = record.name_song(base, frame, cfg, button, when, cover=cover, ladder=ladder)
+                base, info = record.name_song(base, frame, cfg, button, when, cover=cover, ladder=ladder, counts=counts, judge=judge)
                 nm = os.path.basename(base)
                 if info.get("texts") is not None and not info["sure"] and ladder is None and not info.get("mission"):
                     # 알림창 등이 제목을 가림: 결과 화면이 떠 있는 동안 몇 번 더 찍어 이름을 다시 읽는다 (retitle)
                     self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 8,
-                                       "stamp": time.strftime("%Y%m%d_%H%M", time.localtime(when))}
+                                       "stamp": info["stamp"]}
                     self.title_ask = True
                 if info.get("texts") is None:
                     msg = "기록 저장: %s — 곡 이름을 못 읽었어요(Windows OCR을 쓸 수 없음). 파일 이름을 직접 바꿔 주세요." % nm

@@ -6,7 +6,8 @@
   · 확실하지 않으면 파일 이름 앞에 '확인필요_'를 붙이고 가장 비슷한 후보 이름을 쓴다.
 - 난이도: 결과 화면 제목 아래 배지(NORMAL/HARD/MAXIMUM/SC)의 글자 폭과 색으로 판별한다.
 - 버튼: 분석기가 판별한 모드(4B/5B/6B/8B)를 쓴다.
-- 저장 이름: 제목_6B_SC_20261125_2001.jpg / 같은 이름_raw.csv ([기록 불러오기]로 다시 열 수 있음)
+- 저장 이름: 제목_6B_SC_9968_20261125.jpg / 같은 이름_raw.csv ([기록 불러오기]로 다시 열 수 있음)
+  9968 = 99.68%, 하드 판정은 9968HJ, 맥스 판정은 9968MJ. 같은 이름이 있으면 뒤에 _2. 달성률을 모르면 예전처럼 제목_6B_SC_20261125_2001
 """
 from __future__ import annotations
 
@@ -229,6 +230,13 @@ def identify_ladder(g, button, bar_y, ocr=ocr_windows):
     return info
 
 
+def rate_img(g, mission=False):
+    """결과 화면의 달성률 글자(흰색 '99.70%') → 흰 바탕 검은 글자로 2배"""
+    x0, y0, x1, y1 = (1400, 730, 1530, 768) if mission else (880, 606, 1040, 642)
+    r = cv2.resize(255 - g[y0:y1, x0:x1].min(2), None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+    return cv2.copyMakeBorder(r, 20, 20, 20, 20, cv2.BORDER_REPLICATE)
+
+
 def identify(g, button, ocr=ocr_windows):
     """1080p 결과 화면 → {"diff", "title", "song", "sure", "texts"}.
     sure=False면 song은 가장 비슷한 후보(없을 수도 있음)."""
@@ -239,12 +247,13 @@ def identify(g, button, ocr=ocr_windows):
     diff = None if mission else difficulty_open(g) if opened else difficulty(g)
     info = {"diff": diff, "title": None, "song": None, "sure": False, "texts": None, "mission": mission}
     roi_ = MISSION_TITLE_ROI if mission else TITLE_ROI
-    res = ocr([title_masked(g, roi_), title_gray(g, roi_), composer_gray(g)])
+    res = ocr([title_masked(g, roi_), title_gray(g, roi_), composer_gray(g), rate_img(g, mission)])
     if not res or len(res) < 3:
         return info
     titles = [t for t in res[0] + res[1] if t and t.strip()]
     comps = [t for t in res[2] if t and t.strip()]
     info["texts"] = (titles, comps)
+    info["rate"] = res[3] if len(res) > 3 else []
     if mission:                              # 미션 결과 화면엔 곡 제목이 없고 미션 이름만 있음 → 곡 목록과 맞추지 않음
         if titles:
             info.update(title="미션_" + max(titles, key=len).strip(), sure=True)
@@ -276,23 +285,24 @@ def _jacket(g):
 def by_jacket(g, d):
     """기록 폴더 d에 이름이 확실하게 저장된 사진 중 재킷이 같은 곡의 이름 (없으면 None).
     제목이 알림창 등에 가려도 재킷은 보인다. 사진 253장으로 잰 닮은 정도: 같은 곡 0.997 이상, 다른 곡 0.68 이하"""
+    import re
     a, seen = _jacket(g), set()
     try:
         names = sorted((n for n in os.listdir(d) if n.lower().endswith((".jpg", ".png"))), reverse=True)
     except OSError:
         return None
     for n in names:
-        p = n[:-4].rsplit("_", 4)                            # 곡이름_8B_SC_날짜_시각
-        if len(p) != 5 or p[1] not in ("4B", "5B", "6B", "8B") or p[2] == "래더" or n.startswith("확인필요_") or p[0] in seen:
+        p = re.match(_SONG, n[:-4])
+        if not p or p["btn"] == "모드모름" or p["lv"] == "래더" or n.startswith("확인필요_") or p["song"] in seen:
             continue
         try:
             im = cv2.imdecode(np.fromfile(os.path.join(d, n), np.uint8), cv2.IMREAD_COLOR)
             if im is None:
                 continue
-            seen.add(p[0])
+            seen.add(p["song"])
             time.sleep(0.02)                     # 다음 곡을 치는 중일 수 있어 천천히 (이름은 급하지 않음)
             if float((a * _jacket(to_1080(im))).mean()) > 0.985:
-                return p[0]
+                return p["song"]
         except Exception:
             continue
     return None
@@ -382,14 +392,55 @@ def _write_new(cfg, rows, name):
         return base
 
 
-def when_of(name):
-    """자동 저장한 기록의 파일 이름에 적힌 때 (초). 다른 이름이면 None"""
-    import re
-    m = re.search(r"_(\d{8})_(\d{4})(?:_\d+)?_raw\.csv$", name)
-    try:
-        return time.mktime(time.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M")) if m else None
-    except ValueError:
+# 자동으로 저장한 기록의 이름 (확장자 빼고). 뒷부분은 v0.8.7부터 달성률_날짜, 그 전과 달성률을 모를 때는 날짜_시각
+_TAIL = r"_(?:(?P<rate>\d{4,5})(?P<judge>HJ|MJ)?_(?P<day>\d{8})(?:_(?P<k>\d{1,3}))?|(?P<day0>\d{8})_(?P<hm>\d{4})(?:_(?P<k0>\d+))?)$"
+_SONG = r"(?P<song>.*)_(?P<btn>\dB|모드모름)_(?P<lv>[^_]+)" + _TAIL
+
+
+def rate_of(counts=None, score=None):
+    """게임이 보여 주는 달성률 x 100 (99.68% → 9968), 소수 셋째 자리부터 버림. 단계별 개수가 없으면 None"""
+    if score is not None:
+        return int(score) // 100
+    if not counts or len(counts) != 12 or sum(counts) <= 0:
         return None
+    return sum(int(c) * p for c, p in zip(counts, (100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 1, 0))) * 100 // sum(counts)
+
+
+def rate_read(texts, counts):
+    """결과 화면에서 읽은 '99.70%' 글자들 → 9970. 개수가 셋(100% · 1~90% · BREAK)뿐인 판에 씀.
+    글자들이 서로 다르거나 그 개수로 나올 수 없는 값이면 None (틀린 숫자를 적지 않게)"""
+    import re
+    got = set()
+    for t in texts or []:
+        m = re.match(r"(100|\d\d)[.,]?(\d\d)", re.sub(r"\s", "", t or ""))
+        if m:
+            got.add(int(m.group(1) + m.group(2)))
+    n = sum(counts or ())
+    if len(got) != 1 or len(counts) != 3 or n <= 0:
+        return None
+    v, (a, b, _) = got.pop(), counts
+    return v if (a * 100 + b) * 100 // n <= v <= (a * 100 + b * 90) * 100 // n else None
+
+
+def when_of(path):
+    """자동 저장한 기록을 저장한 때 (초). 이름에 시각이 없으면 파일의 시각. 다른 이름이거나 모르면 None"""
+    import re
+    m = re.search(_TAIL, os.path.basename(path).replace("_raw.csv", ""))
+    try:
+        if m and m["hm"]:
+            return time.mktime(time.strptime(m["day0"] + m["hm"], "%Y%m%d%H%M"))
+        t = os.path.getmtime(path) if m else None
+        return t if t and time.strftime("%Y%m%d", time.localtime(t)) == m["day"] else None
+    except (ValueError, OSError):
+        return None
+
+
+def own_song(name, songs):
+    """자동으로 저장한 기록은 한 곡의 것. 다시 시작하기 전의 앞부분이 같이 들어 있으면 빼고 끝까지 친 곡만. 직접 저장한 기록은 그대로"""
+    import re
+    if len(songs) < 2 or not re.search(_TAIL, name.replace("_raw.csv", "")):
+        return songs
+    return ([s for s in songs if s.get("result")] or songs)[-1:]
 
 
 def list_songs(folder):
@@ -404,16 +455,20 @@ def list_songs(folder):
         if not e.name.endswith("_raw.csv"):
             continue
         b = e.name[:-8]
-        m = re.match(r"(.*)_(\dB|모드모름)_([^_]+)_(\d{8})_(\d{4})(?:_(\d+))?$", b)
+        m = re.match(_SONG, b)
+        t = time.strftime("%Y%m%d%H%M", time.localtime(e.stat().st_mtime))
         if m:
-            nm, btn, lv, day, hm, k = m.groups()
-            w = ["%s-%s %s:%s" % (day[4:6], day[6:], hm[:2], hm[2:])]              # 긴 곡 이름이 잘려도 구별되게 날짜부터
+            if m["hm"]:
+                t = m["day0"] + m["hm"]
+            elif t[:8] != m["day"]:                 # 파일의 시각이 바뀌었으면 날짜만
+                t = m["day"]
+            nm, btn, lv = m["song"], m["btn"], m["lv"]
+            w = [("%s-%s %s:%s" % (t[4:6], t[6:8], t[8:10], t[10:])).rstrip(" :")]              # 긴 곡 이름이 잘려도 구별되게 날짜부터
             bl = " ".join(([btn] if btn != "모드모름" else []) + ([lv] if lv not in ("결과못읽음", "난이도모름") else []))
             w += ([bl] if bl else []) + ["이름 모름" if "곡이름모름" in nm else nm]
-            out.append((day + hm, int(k or 1), e.name, " · ".join(w)))
+            out.append((t, int(m["k"] or m["k0"] or 1), e.name, " · ".join(w)))
         else:                                       # 직접 저장한 기록 등
-            t = time.localtime(e.stat().st_mtime)
-            out.append((time.strftime("%Y%m%d%H%M", t), 1, e.name, "%s · %s" % (time.strftime("%m-%d %H:%M", t), b)))
+            out.append((t, 1, e.name, "%s-%s %s:%s · %s" % (t[4:6], t[6:8], t[8:10], t[10:], b)))
     out.sort(key=lambda x: x[:2], reverse=True)
     return [x[2:] for x in out]
 
@@ -503,6 +558,10 @@ def store(frame, rows, cfg, button, when=None):
     stamp = time.strftime("%Y%m%d_%H%M", time.localtime(when or time.time()))
     base = _write_new(cfg, rows, "_".join(["확인필요_곡이름모름", button or "모드모름", "난이도모름", stamp]))
     try:
+        os.utime(base + "_raw.csv", (when or time.time(),) * 2)      # 이름에서 시각이 빠지므로 파일의 시각을 판이 끝난 때로
+    except OSError:
+        pass
+    try:
         # JPG 품질 92: PNG(약 1.4MB)의 1/4쯤(300KB대), 숫자·글자 읽기는 PNG와 똑같이 됨 (85로 낮추면 결과 화면 숫자를 못 읽는 경우가 있음)
         ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 92])
         if ok:
@@ -525,9 +584,10 @@ def _move(base, new):
         raise
 
 
-def name_song(base, frame, cfg, button, when=None, ocr=ocr_windows, cover=None, ladder=None):
+def name_song(base, frame, cfg, button, when=None, ocr=ocr_windows, cover=None, ladder=None, counts=None, judge=None):
     """store로 저장해 둔 판의 곡 이름을 읽어 파일 이름을 바꾼다. 반환: (파일 이름(확장자 없음), 정보 dict)
-    ladder: 래더 대기 화면에서 읽은 {"score", "round", "bar_y"} (결과 화면 대신 이 화면을 저장)"""
+    ladder: 래더 대기 화면에서 읽은 {"L", "round", "bar_y"} (결과 화면 대신 이 화면을 저장)
+    counts: 결과 화면의 판정 개수, judge: 판정 종류 — 이름에 넣을 달성률"""
     g = to_1080(blank_cover(frame, cover, cfg.get("monitor", 0)))
     info = identify_ladder(g, button, ladder["bar_y"], ocr) if ladder else identify(g, button, ocr)
     d = os.path.dirname(base)
@@ -541,6 +601,12 @@ def name_song(base, frame, cfg, button, when=None, ocr=ocr_windows, cover=None, 
     if not info["sure"]:
         name = "확인필요_" + name
     stamp = time.strftime("%Y%m%d_%H%M", time.localtime(when or time.time()))
+    rate = rate_of(counts, ladder.get("L") if ladder else None)
+    if rate is None and counts:
+        rate = rate_read(info.get("rate"), counts)
+    if rate is not None:
+        stamp = "%04d%s_%s" % (rate, {"hard": "HJ", "max": "MJ"}.get("hard" if info.get("mission") else judge, ""), stamp[:8])
+    info["stamp"] = stamp
     if info.get("mission"):                   # 미션_미션이름_6B_날짜
         parts = [name, button or "모드모름", stamp]
     elif info.get("ladder"):                  # 곡이름_4B_래더_날짜

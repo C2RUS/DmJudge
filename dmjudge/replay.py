@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import bisect
+import math
 import time
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -311,14 +312,91 @@ class Player:
 # ---------------------------------------------------------------- 창
 CBG = "#05080b"            # 노트 색은 [설정]의 '노트 색' (look.NOTES)
 BLUE = {4: ("L2", "L3"), 5: ("L2", "L4"), 6: ("L2", "L5")}      # 파란 노트가 내려오는 레인
-WHITE, BAD = "#ffffff", "#b57bff"      # FAST/SLOW 색은 인디케이터 설정을 따름. BAD(보라) = 놓친 노트
-MISS = {"n": "#3f2b5c", "w": "#31214a"}
+WHITE, BAD, HIT = "#ffffff", "#b57bff", "#ffe600"      # HIT(노랑) = 100% 안에 친 입력의 테두리. FAST/SLOW 색은 인디케이터 설정을 따름. BAD(보라) = 놓친 노트
 SOUNDS = ("채보", "내 입력", "둘 다", "끔")
 SPD = 25, 200, 5, 1            # 속도 %: 범위, 화살표 한 번에 바뀌는 양, 직접 적을 때의 단위
 FALL = 1.0, 9.9, 0.1, 0.1      # 노트 배속 (게임의 SPEED와 같은 숫자)
 # 게임 노트는 1080p에서 SPEED × 0.28 px/ms로 내려오고 화면 위에서 판정선까지 753.5px (12-23~24 영상 16개에서 SPEED 글자와 같이 잼:
 # 6.0 → 1.680, 6.1 → 1.708, 6.2 → 1.736, 6.3 → 1.764. 곡·버튼과 상관없음) → 떨어지는 시간(초) = 2.691 / SPEED
 FALL_SEC = 753.5 / 0.28 / 1000.0
+# 게임 화면(1080p)에서 잰 크기(px). 기어 크기 100%면 이 크기 그대로 그리고, 창을 늘려도 바뀌지 않음 (위쪽이 더 보일 뿐)
+JUDGE_Y, GEAR_W = 753.5, 480.0                       # 화면 위 ~ 판정선, 레인 전체 폭
+NOTE_H = {"L": 31, "T": 26, "S": 22}                 # 노트 두께: 일반, 트리거, 사이드
+LINE_H = 24                                          # 판정선 두께
+SIDE_W = 300                                         # 오른쪽 옵션 칸의 폭
+SHAPE_N = ("네모", "동그라미")
+FS_LB = {"off": "끔", "fs": "FAST/SLOW 범위 밖", "win": "100% 범위 밖"}
+MS_LB = {"off": "끔", "all": "모든 노트", "up": "모든 노트 (엄격한 색)", "fs": "FAST/SLOW 범위 밖", "win": "100% 범위 밖"}
+TF_LB = {"end": "끝에서만", "mid": "보통", "linear": "뜨자마자 서서히"}
+
+
+def key_of(labels, v):
+    return next((k for k, x in labels.items() if x == v), next(iter(labels)))
+
+
+def _path(w, h, m, rnd):
+    """폭 w, 높이 h인 노트를 m만큼 안으로 줄인 모양의 점들 (처음 점으로 돌아옴). rnd = 양 끝이 둥근 모양, 폭과 높이가 비슷하면 동그라미"""
+    w2, h2 = w - 2 * m, h - 2 * m
+    if w2 <= 0 or h2 <= 0:
+        return None
+    if not rnd:
+        v = [(0, 0), (w2, 0), (w2, h2), (0, h2), (0, 0)]
+    else:
+        rx, ry = (w2 / 2.0, h2 / 2.0) if abs(w - h) < 6 else (min(w2, h2) / 2.0,) * 2      # 내 입력 테두리는 노트보다 위아래로 2px씩 큼
+        v = []
+        for k, (cx, cy) in enumerate(((w2 - rx, h2 - ry), (rx, h2 - ry), (rx, ry), (w2 - rx, ry))):
+            v += [(cx + rx * math.cos(q), cy + ry * math.sin(q)) for q in ((k + i / 8.0) * math.pi / 2.0 for i in range(9))]
+        v.append(v[0])
+    return np.array(v) + m
+
+
+class Shapes:
+    """한 장에 그릴 모양을 모아 같은 층·같은 색끼리 다각형 하나로 그림. Tk는 그림 개수만큼 느려져서, 노트마다 따로 그리면 장수가 떨어진다.
+    다각형은 겹친 곳이 비므로(짝수·홀수 채우기) 테두리는 바깥·안쪽 모양을 겹쳐 만들고, 서로 겹치는 노트는 다른 다각형으로 나눈다"""
+
+    def __init__(self):
+        self.tpl = {}
+
+    def begin(self, low, rnd):
+        self.g, self.low, self.rnd = {}, low, rnd            # low: 이 아래(버튼 자리)로는 그리지 않음
+        if len(self.tpl) > 600:
+            self.tpl.clear()
+
+    def add(self, z, col, ch, x0, y0, x1, y1, *ins):
+        """ins: 안으로 줄이는 크기들. 하나면 채운 모양, 둘이면 그 사이만 칠한 테두리"""
+        if y0 >= self.low or y1 < -10:
+            return
+        bs = self.g.setdefault((z, col), [])
+        for b in bs:
+            if all(y1 < u or v < y0 for c, u, v in b[1] if c == ch or c[0] != ch[0]):
+                break
+        else:
+            b = ([], [])
+            bs.append(b)
+        b[1].append((ch, y0 - 4, y1 + 4))
+        rnd = self.rnd and ch[0] == "L"                      # 사이드·트리거는 늘 네모
+        k = round(x1 - x0, 1), round(y1 - y0, 1), ins, rnd
+        q = self.tpl.get(k)
+        if q is None:
+            v = [x for x in (_path(k[0], k[1], m, rnd) for m in ins) if x is not None]
+            q = self.tpl[k] = np.concatenate([y for x in v for y in (x, v[0][:1])])
+        q = q + (x0, y0)
+        if y0 < 0 or y1 + 4 > self.low:
+            np.clip(q[:, 1], -20, self.low, out=q[:, 1])
+        b[0].append(q)
+        b[0].append(b[0][0][:1])                             # 첫 점에 들렀다 감 → 오간 길이 겹쳐 안 보임
+
+    def ring(self, z, col, ch, x0, y0, x1, y1, w):
+        """두께 w인 테두리. 흰 노트 위에서도 보이게 검은 줄을 밑에 깖"""
+        self.add(z, "#000000", ch, x0, y0, x1, y1, -w / 2.0, 4 + w / 2.0)
+        self.add(z + 1, col, ch, x0, y0, x1, y1, 2 - w / 2.0, 2 + w / 2.0)
+
+    def draw(self, cv, lo, hi, tags):
+        for (z, col), bs in sorted(self.g.items()):
+            if lo <= z < hi:
+                for pts, _ in bs:
+                    if pts:
+                        cv.create_polygon(np.rint(np.concatenate(pts)).astype(int).ravel().tolist(), fill=col, width=0, tags=tags)
 
 
 class NumBox:
@@ -364,15 +442,22 @@ class NumBox:
         self.commit()
 
 
+def screen_wait():
+    """모니터가 다음 장을 그릴 때까지 기다리는 함수 (윈도우 화면 합성기). 못 쓰면 None"""
+    try:
+        import ctypes
+        f = ctypes.WinDLL("dwmapi").DwmFlush
+        return f if f() == 0 else None
+    except Exception:
+        return None
+
+
 class ReplayWindow:
     WHEEL_PX = 50.0           # 휠 한 칸 = 화면에서 늘 같은 거리
     FRAME_MS = 8
 
     def __init__(self, app, data):
         self.app, self.d, self.FONT = app, data, FONT
-        from .ind_render import fs_color
-        io = app.cfg.get("indicator") or {}
-        self.fast, self.slow = ("#%02x%02x%02x" % tuple(fs_color(k, io)) for k in ("fast", "slow"))
         o = dict((app.cfg.get("ui") or {}).get("replay") or {})
         self.t = self.tgt = 0.0
         self.playing = self.gliding = False
@@ -390,19 +475,35 @@ class ReplayWindow:
         nt = np.array(self.nt + self.nt[-1:])
         self.bi = self.ni[np.minimum(np.where(at - nt[k - 1] <= nt[k] - at, k - 1, k), len(self.nt) - 1)]
         self.sec = None                       # 고른 구간 (시작, 끝) 초
+        self.shp = Shapes()
+        self.still, self.btns, self.lit = None, {}, set()
+        self.warm = None
+        self.jt = None, 0.0, None                            # 지금 떠 있는 ms 글자: (무엇, 만든 시각, 자리)
+        self.k, self.shown_t = 1.0, ""
+        self.vsync, self.pos_t, self.last_g = screen_wait(), 0.0, 0.0
         self.maxbar = max([b[1] - b[0] for b in d.bars] + [0.0])      # 화면 밖에서 시작한 긴 누름까지 찾으려고
 
         top = self.top = tk.Toplevel(app.root)
         top.title("리플레이 - %s" % (d.name or d.mode))
         top.configure(bg=pal.BG)
         window(top)
-        sh = top.winfo_screenheight()
-        top.geometry("600x%d" % min(900, sh - 120))
-        top.minsize(460, 520)
+        sw, sh = top.winfo_screenwidth(), top.winfo_screenheight()
+        gear = max(50, min(150, int(o.get("gear_pct", 120))))
+        w, h = o.get("win_size") or (self._need_w(gear), 940)    # 창 크기는 지난번에 닫을 때 그대로
+        top.geometry("%dx%d+40+10" % (min(sw - 60, int(w)), min(sh - 110, int(h))))
+        top.minsize(300 + SIDE_W, 420)
         top.protocol("WM_DELETE_WINDOW", self.close)
         st = dict(bg=pal.BG, fg=pal.DIM, font=(FONT, 9))
         bt = dict(bg=pal.BTN, fg=pal.FG, activebackground=pal.BTN_ON, activeforeground=pal.FG, relief="flat",
                   font=(FONT, 9), padx=8, takefocus=0)
+        # 옵션은 오른쪽 칸에. 창이 짧으면 휠로 넘겨 봄
+        pc = self.pc = tk.Canvas(top, bg=pal.BG, width=SIDE_W, highlightthickness=0, takefocus=0)
+        pc.pack(side="right", fill="y", padx=(0, 8), pady=8)
+        box = self.box = tk.Frame(pc, bg=pal.BG)
+        pc.create_window(0, 0, anchor="nw", window=box, width=SIDE_W)
+        fit = lambda e: pc.configure(scrollregion=(0, 0, SIDE_W, max(box.winfo_reqheight(), pc.winfo_height())))
+        box.bind("<Configure>", fit)
+        pc.bind("<Configure>", fit)
         # 아래쪽 조작 줄들부터 자리를 잡아 창이 짧아도 늘 보이게
         low = self.low = tk.Frame(top, bg=pal.BG)
         low.pack(side="bottom", fill="x", padx=8, pady=(4, 8))
@@ -433,86 +534,82 @@ class ReplayWindow:
         tk.Checkbutton(rs, text="반복", variable=self.v_loop, command=self._resound, **toggle_kw(rs)).pack(side="left", padx=4)
         self.lbl_sec = tk.Label(rs, text="", **st)
         self.lbl_sec.pack(side="left")
-        r2 = self.r2 = tk.Frame(low, bg=pal.BG)
-        r2.pack(fill="x", pady=(6, 0))
-
-        def combo(parent, text, vals, val, w, cb):
-            tk.Label(parent, text=text, **st).pack(side="left")
-            v = tk.StringVar(value=val if val in vals else vals[0])
-            c = ttk.Combobox(parent, textvariable=v, values=list(vals), state="readonly", width=w, font=(FONT, 9),
-                             takefocus=0)
-            c.pack(side="left", padx=(3, 10))
-            c.bind("<<ComboboxSelected>>", lambda e: (self.cv.focus_set(), cb()))
-            return v
-
-        def slider(parent, text, lo, hi, res, val, fmt, cb, length=90):
-            tk.Label(parent, text=text, **st).pack(side="left")
-            v = tk.DoubleVar(value=max(lo, min(hi, val)))
-            lb = tk.Label(parent, text=fmt % v.get(), width=6, anchor="w", bg=pal.BG, fg=pal.FG, font=(FONT, 9))
-            tk.Scale(parent, from_=lo, to=hi, resolution=res, variable=v, length=length,
-                     command=lambda _: (lb.configure(text=fmt % v.get()), cb()), **sc).pack(side="left", padx=3)
-            lb.pack(side="left", padx=(0, 8))
-            return v
-
-        def num(parent, text, unit, rng, val, w, cb):
-            if text:
-                tk.Label(parent, text=text, **st).pack(side="left")
-            x = NumBox(parent, rng, val, w, cb, self.cv_focus, FONT)
-            x.box.pack(side="left", padx=(3, 1))
-            lb = tk.Label(parent, text=unit, **st)
-            lb.pack(side="left", padx=(0, 10))
-            return x, lb
-
+        self.nums = []                                       # 숫자 칸들 (재생을 누를 때 적어만 둔 값도 받게)
+        num, combo, slider = self._num, self._combo, self._slider
+        self._sec("재생")
         v = str(o.get("speed", 100))                         # 예전 설정은 "0.5배"처럼 저장돼 있음
         try:
             v = float(v[:-1]) * 100.0 if v.endswith("배") else float(v)
         except ValueError:
             v = 100.0
-        self.n_spd, _ = num(r2, "속도", "%", SPD, v, 5, lambda: (self._resound(), self.draw()))
+        self.n_spd, _ = num("속도", "%", SPD, v, lambda: (self._resound(), self.draw()))
         # 예전 설정은 떨어지는 시간(초)으로 저장돼 있음 → 같은 빠르기의 배속으로
         v = o.get("fall") or (FALL_SEC / float(o["span"]) if o.get("span") else 5.0)
-        self.n_fall, self.lb_fall = num(r2, "노트 배속", "", FALL, v, 5, self._on_fall)
-        self.v_th = slider(r2, "단노트 기준", 60, 400, 10, float(o.get("tap_ms", 150)), "%.0fms", self.draw, 56)
+        self.n_fall, self.lb_fall = num("노트 배속", "", FALL, v, self._on_fall)
         self._on_fall()
-        r3 = tk.Frame(low, bg=pal.BG)
-        r3.pack(fill="x", pady=(4, 0))
-        self.v_snd = combo(r3, "클랩음", SOUNDS, o.get("sound", "채보"), 7, self._resound)
-        self.v_kind = combo(r3, "소리", KINDS, o.get("kind", KINDS[0]), 9, self._on_kind)
-        self.v_vol = slider(r3, "크기", 0, 100, 5, float(o.get("vol", 50)), "%.0f%%", self._resound, 70)
-        r3 = tk.Frame(low, bg=pal.BG)
-        r3.pack(fill="x", pady=(4, 0))
-        self.v_scale = combo(r3, "음계", tuple(SCALES), o.get("scale", "도레미"), 9, self._on_kind)
-        self.cb_scale = r3.winfo_children()[-1]
-        self.v_shape = combo(r3, "", SHAPES, o.get("shape", SHAPES[0]), 9, self._on_kind)
-        self.cb_shape = r3.winfo_children()[-1]
-        self.n_loop, _ = num(r3, "", "개마다 반복", (1, 16, 1, 1), o.get("loop", 8), 4, self._on_kind)
-        self._pitch_state()
-        r4 = tk.Frame(low, bg=pal.BG)
-        r4.pack(fill="x", pady=(4, 0))
         js = list(JUDGES)
         if all(abs(j[1] - d.win) > 0.5 for j in js):
             js.append(("기록 설정", d.win))
         self.wins = {"%s ±%.2f" % j: j[1] for j in js}
         cur = min(self.wins, key=lambda k: abs(self.wins[k] - d.win))
-        self.v_win = combo(r4, "100% 범위", list(self.wins), cur, 15, self._on_win)
-        self.v_txt = combo(r4, "FAST/SLOW·ms", ("켬", "끔"), o.get("text", "켬"), 4, self.draw)
-        r5 = tk.Frame(low, bg=pal.BG)
-        r5.pack(fill="x", pady=(4, 0))
+        self.v_win, _ = combo("100% 범위", list(self.wins), cur, self._on_win)
+        self.v_th = slider("단노트 기준", 60, 400, 10, float(o.get("tap_ms", 150)), "%.0fms", self.draw)
+        self._sec("화면")
+        self.n_gear, _ = num("기어 크기", "%", (50, 150, 5, 1), gear, self._on_gear)
+        self.v_shp, _ = combo("노트 모양", SHAPE_N, o.get("note", SHAPE_N[0]), self.draw)
+        self.n_nh, _ = num("노트 두께", "%", (50, 200, 5, 1), o.get("note_h", 100), self.draw)
+        self._sec("소리")
+        self.v_snd, _ = combo("클랩음", SOUNDS, o.get("sound", "채보"), self._resound)
+        self.v_kind, _ = combo("소리 종류", KINDS, o.get("kind", KINDS[0]), self._on_kind)
+        self.v_vol = slider("소리 크기", 0, 100, 5, float(o.get("vol", 50)), "%.0f%%", self._resound)
+        self.v_scale, self.cb_scale = combo("음계", tuple(SCALES), o.get("scale", "도레미"), self._on_kind)
+        self.v_shape, self.cb_shape = combo("음 순서", SHAPES, o.get("shape", SHAPES[0]), self._on_kind)
+        self.n_loop, _ = num("음 반복", "개마다", (1, 16, 1, 1), o.get("loop", 8), self._on_kind)
+        self._pitch_state()
+        self.n_aud, _ = num("오디오 지연 보정", "ms (늦게 들리면 +)", (-300, 300, 1, 1), o.get("audio_ms", 0), self._resound)
+        self._sec("FAST/SLOW · ms")
+        i = dict(self._ind_def(), **(o.get("ind") or {}))
+        self.v_txt, _ = combo("글자 표시", ("켬", "끔"), o.get("text", "켬"), self.draw)
+        self.v_fsm, _ = combo("FAST/SLOW", FS_LB.values(), FS_LB.get(i["fs_mode"]), self.draw)
+        self.v_msm, _ = combo("ms 숫자", MS_LB.values(), MS_LB.get(i["ms_mode"]), self.draw)
+        self.fsw = {"100% 범위와 같게": None}
+        self.fsw.update(("%s ±%.2f" % j, j[1]) for j in JUDGES)
+        if i["fs"] is not None and all(abs(i["fs"] - j[1]) > 0.02 for j in JUDGES):
+            self.fsw["직접 정한 값 ±%.2f" % i["fs"]] = i["fs"]
+        self.v_fsw, _ = combo("FAST/SLOW 범위", self.fsw, self._fsw_key(i["fs"]), self.draw)
+        self.n_fl, _ = num("남는 시간", "초", (0.3, 5.0, 0.1, 0.1), i["flash_sec"], self.draw)
+        self.v_tf, _ = combo("연해짐", TF_LB.values(), TF_LB.get(i["text_fade"]), self.draw)
+        self.n_ts, _ = num("크기", "%", (50, 250, 10, 1), i["size"], self.draw)
+        self.n_ty, _ = num("높이", "판정선 위", (20, 740, 5, 1), i["y"], self.draw)
+        self.n_tx, _ = num("좌우", "가운데 0", (-240, 240, 5, 1), i["x"], self.draw)
+        self.v_swap = self._check("FAST/SLOW 색 반대로", i["swap"], self._on_swap)
+        self.v_nms = self._check("레인마다 ms 숫자", o.get("lane_ms", 1), self.draw)
+        Btn(box, text="디맥냥이 설정 가져오기", command=self._ind_copy, **bt).pack(anchor="w", pady=(4, 0))
         info = "%s · 복원한 노트 %d" % (d.mode, len(d.notes))
         if d.game:
             info += " / 게임 %d" % sum(d.game)
         if d.cut:
-            info += " · 다시 시작하기 전 %d개는 뺐어요" % d.cut
-        tk.Label(r5, text=info, **st).pack(side="left")
-        lg = self.lg = tk.Frame(low, bg=pal.BG)
-        lg.pack(fill="x", pady=(6, 0))
-        for col, txt in ((pal.FG if pal.light else WHITE, "100% 안·맞는 노트 없음"), (self.fast, "빨리(FAST)"), (self.slow, "늦게(SLOW)"), (BAD, "놓친 노트")):
-            tk.Label(lg, text="□", bg=pal.BG, fg=col, font=(FONT, 11, "bold")).pack(side="left")
-            tk.Label(lg, text=txt, **st).pack(side="left", padx=(1, 8))
-        tk.Label(lg, text="채워진 노트 = 채보", **st).pack(side="left")
-        self.live = tk.Label(top, text="", bg=pal.BG, fg=pal.FG, font=(FONT, 9), anchor="w", justify="left", padx=8, pady=4)
+            info += "\n다시 시작하기 전 %d개는 뺐어요" % d.cut
+        self.lbl_info = tk.Label(box, text=info, justify="left", wraplength=SIDE_W - 8, **st)
+        self.lbl_info.pack(anchor="w", pady=(12, 0))
+        lg = self.lg = tk.Frame(box, bg=pal.BG)
+        lg.pack(fill="x", pady=(4, 0))
+        self.lg_fs = {}
+        for i, (key, col, txt) in enumerate((("", "#b39200" if pal.light else HIT, "100% 안·맞는 노트 없음"), ("fast", WHITE, "빨리(FAST)"),
+                                             ("", BAD, "놓친 노트"), ("slow", WHITE, "늦게(SLOW)"))):
+            f = tk.Frame(lg, bg=pal.BG)
+            f.grid(row=i // 2, column=i % 2, sticky="w", padx=(0, 8))
+            x = tk.Label(f, text="□", bg=pal.BG, fg=col, font=(FONT, 11, "bold"))
+            x.pack(side="left")
+            tk.Label(f, text=txt, **st).pack(side="left")
+            if key:
+                self.lg_fs[key] = x
+        tk.Label(lg, text="채워진 노트 = 채보, 테두리 = 내 입력", **st).grid(row=2, column=0, columnspan=2, sticky="w")
+        self._on_swap()
+        self.live = tk.Label(top, text="", height=4, width=1, bg=pal.BG, fg=pal.FG, font=(FONT, 9), anchor="nw", justify="left", padx=8, pady=4)
         self.live.pack(side="bottom", fill="x", padx=8)
         self.cv = tk.Canvas(top, bg=CBG, highlightthickness=0, takefocus=1)
+        self.keep, self.kept = tk.Canvas(top), set()         # 안 보이는 칸: 쓰는 글꼴을 붙잡아 둠 (_f)
         self.cv.pack(fill="both", expand=True, padx=8, pady=(8, 4))
         self.cv.bind("<Configure>", lambda e: self.draw())
         self.cv.bind("<Button-1>", lambda e: self.cv.focus_set())
@@ -529,6 +626,108 @@ class ReplayWindow:
         self.cv.bind("<Destroy>", lambda e: self.player.stop())
         self.cv.focus_set()
         self._on_win()
+
+    # ------------------------------------------------------------ 오른쪽 옵션 칸
+    def _sec(self, text, box=None):
+        tk.Label(box or self.box, text=text, bg=pal.BG, fg=pal.FG, font=(FONT, 9, "bold")).pack(anchor="w", pady=(5, 0))
+
+    def _row(self, text, box=None):
+        f = tk.Frame(box or self.box, bg=pal.BG)
+        f.pack(fill="x", pady=1)
+        tk.Label(f, text=text, width=14, anchor="w", bg=pal.BG, fg=pal.DIM, font=(FONT, 9)).pack(side="left")
+        return f
+
+    def _combo(self, text, vals, val, cb):
+        vals = list(vals)
+        v = tk.StringVar(value=val if val in vals else vals[0])
+        c = ttk.Combobox(self._row(text), textvariable=v, values=vals, state="readonly", width=20, font=(FONT, 9), takefocus=0)
+        c.pack(side="left")
+        c.bind("<<ComboboxSelected>>", lambda e: (self.cv.focus_set(), cb()))
+        c.bind("<MouseWheel>", lambda e: (self._scroll(e), "break")[1])      # 칸을 넘기다가 값이 바뀌지 않게
+        return v, c
+
+    def _slider(self, text, lo, hi, res, val, fmt, cb):
+        f = self._row(text)
+        v = tk.DoubleVar(value=max(lo, min(hi, val)))
+        lb = tk.Label(f, text=fmt % v.get(), width=6, anchor="w", bg=pal.BG, fg=pal.FG, font=(FONT, 9))
+        tk.Scale(f, from_=lo, to=hi, resolution=res, variable=v, length=110, orient="horizontal", showvalue=0, bg=pal.KNOB,
+                 troughcolor=pal.TRACK, highlightthickness=0, bd=0, activebackground=pal.OKC, sliderrelief="flat", takefocus=0,
+                 command=lambda _: (lb.configure(text=fmt % v.get()), cb())).pack(side="left")
+        lb.pack(side="left", padx=(4, 0))
+        return v
+
+    def _num(self, text, unit, rng, val, cb):
+        f = self._row(text)
+        x = NumBox(f, rng, val, 6, cb, self.cv_focus, FONT)
+        x.box.pack(side="left")
+        lb = tk.Label(f, text=unit, bg=pal.BG, fg=pal.DIM, font=(FONT, 9))
+        lb.pack(side="left", padx=(4, 0))
+        self.nums.append(x)
+        return x, lb
+
+    def _check(self, text, val, cb):
+        v = tk.IntVar(value=1 if val else 0)
+        tk.Checkbutton(self.box, text=text, variable=v, command=cb, **toggle_kw(self.box)).pack(anchor="w", pady=1)
+        return v
+
+    def _scroll(self, e):
+        if self.box.winfo_reqheight() > self.pc.winfo_height():
+            self.pc.yview_scroll(-1 if e.delta > 0 else 1, "units")
+
+    @staticmethod
+    def _need_w(gear):
+        """기어가 다 들어가는 창 폭"""
+        return int(GEAR_W * gear / 100.0) + 40 + SIDE_W
+
+    def _on_gear(self):
+        """기어 크기가 바뀜: 창이 좁으면 넓힘"""
+        w = self._need_w(self.n_gear.val)
+        if self.top.winfo_width() < w:
+            self.top.geometry("%dx%d" % (w, self.top.winfo_height()))
+        self.draw()
+
+    def _ind_def(self):
+        """디맥냥이 인디케이터의 글자 설정 → 이 창의 것 (자리는 게임 크기로 바꾼 판정선·가운데에서의 거리)"""
+        from .capture import indicator_size
+        from .ind_state import modes_of, opts_of
+        c = self.app.cfg
+        o, g = opts_of(c), c.get("geometry")
+        fm, mm = modes_of(o)
+        x, y = 0.0, JUDGE_Y * float(o["y_frac"])
+        if g and o.get("x") is not None and o.get("y") is not None:
+            _, h, up = indicator_size(o)
+            q = JUDGE_Y / (g["judge_y"] - g["top"])
+            x, y = (float(o["x"]) - (g["x0"] + g["x1"]) / 2.0) * q, (g["judge_y"] - float(o["y"]) + up - h / 2.0) * q
+        fs, win = c.get("fs_ms"), float(c.get("window_ms") or self.d.win)
+        return {"fs_mode": fm, "ms_mode": mm, "flash_sec": float(o["flash_sec"]), "size": float(o["text_scale"]) * 100.0,
+                "text_fade": o.get("text_fade", "end"), "swap": bool(o.get("swap_colors")), "x": x, "y": y,
+                "fs": None if fs in (None, "") or abs(float(fs) - win) < 0.01 else float(fs)}
+
+    def _fsw_key(self, v):
+        return next(k for k, x in self.fsw.items() if (x is None) == (v is None) and (v is None or abs(x - v) <= 0.02))
+
+    def _ind_copy(self):
+        """[디맥냥이 설정 가져오기]"""
+        i = self._ind_def()
+        if i["fs"] is not None and all(x is None or abs(x - i["fs"]) > 0.02 for x in self.fsw.values()):
+            i["fs"] = min((x for x in self.fsw.values() if x is not None), key=lambda x: abs(x - i["fs"]))
+        for v, x in ((self.v_fsm, FS_LB[i["fs_mode"]]), (self.v_msm, MS_LB[i["ms_mode"]]), (self.v_tf, TF_LB.get(i["text_fade"], "끝에서만")),
+                     (self.v_fsw, self._fsw_key(i["fs"])), (self.v_swap, int(i["swap"]))):
+            v.set(x)
+        for n, x in ((self.n_fl, i["flash_sec"]), (self.n_ts, i["size"]), (self.n_ty, i["y"]), (self.n_tx, i["x"])):
+            n.var.set(x)
+            n.commit()
+        self._on_swap()
+
+    def _on_swap(self):
+        from .ind_render import fs_color
+        io = {"swap_colors": bool(self.v_swap.get())}
+        self.fast, self.slow = ("#%02x%02x%02x" % tuple(fs_color(k, io)) for k in ("fast", "slow"))
+        self.lg_fs["fast"].configure(fg=self.fast)
+        self.lg_fs["slow"].configure(fg=self.slow)
+        if hasattr(self, "cum"):                             # 창을 만드는 중이 아니면
+            self._draw_strip()
+            self.draw()
 
     # ------------------------------------------------------------ 조작
     def speed(self):
@@ -654,7 +853,11 @@ class ReplayWindow:
         self._show_pos()
         self.draw()
 
-    def _show_pos(self):
+    def _show_pos(self, now=None):
+        """위치 막대와 띠. now: 재생 중이면 지금 시각 (눈에 안 띄는 움직임이라 1초에 12번만 고침)"""
+        if now is not None and now - self.pos_t < 0.08:
+            return
+        self.pos_t = now or 0.0
         self.v_pos.set(max(0.0, self.t))
         if hasattr(self, "s_cur"):
             x = max(0.0, self.t) / self.d.dur * self.strip.winfo_width()
@@ -672,12 +875,13 @@ class ReplayWindow:
         if self.playing:
             self.pause()
             return
-        for x in (self.n_spd, self.n_fall, self.n_loop):       # 적어만 두고 단추를 눌러도 되게
+        for x in self.nums:       # 적어만 두고 단추를 눌러도 되게
             x.commit()
         if self.app.ses.in_song():
             messagebox.showinfo("리플레이", "곡을 치는 중에는 재생하지 않아요. 곡이 끝난 뒤에 눌러 주세요.", parent=self.top)
             return
         self._ready(*self.span_ab())
+        self._warm()
         self.playing, self.gliding = True, False
         self.btn.configure(text="멈춤")
         self._start_sound()
@@ -712,7 +916,8 @@ class ReplayWindow:
             self._make_sounds()
             end, tr = self._tracks(m)
             if self.t < end:
-                self.audio = self.player.play(mix(tr, self.t, end + 0.5 * self.speed(), self.speed(), vol))
+                # 소리가 늦게 들리는 만큼 앞선 자리의 소리를 냄 (화면 시계는 그대로)
+                self.audio = self.player.play(mix(tr, self.t + self.n_aud.val / 1000.0 * self.speed(), end + 0.5 * self.speed(), self.speed(), vol))
         self.a_t, self.a_spd = self.t, self.speed()
         self.last = time.perf_counter()
 
@@ -740,6 +945,8 @@ class ReplayWindow:
         self._go(v)
 
     def _on_wheel(self, e):
+        if str(e.widget).startswith(str(self.pc)):
+            return self._scroll(e)
         self.nudge(max(-3.0, min(3.0, -e.delta / 120.0)) * -self.WHEEL_PX)
 
     def nudge(self, px):
@@ -754,21 +961,22 @@ class ReplayWindow:
             self.gliding = True
             self._schedule()
 
-    def _schedule(self):
+    def _schedule(self, ms=FRAME_MS):
         if self.job is None:
-            self.job = self.top.after(self.FRAME_MS, self._tick)
+            self.job = self.top.after(ms, self._tick)
 
     def _tick(self):
         self.job = None
+        now = time.perf_counter()
         if self.playing:
-            now = time.perf_counter()
-            self.t += (now - self.last) * self.speed()
+            dt = now - self.last
+            self.t += dt * self.speed()
             self.last = now
             if self.audio and self.sjob is None:            # 소리가 실제로 나간 만큼에 화면을 맞춤
                 p = self.player.pos()
                 if p:
                     a = self.a_t + p * self.a_spd
-                    self.t += (a - self.t) * (1.0 if abs(a - self.t) > 0.1 else 0.05)
+                    self.t += (a - self.t) * (1.0 if abs(a - self.t) > 0.1 else min(1.0, dt / 0.3))
             if now - self._excl_chk > 0.5:
                 self._excl_chk = now
                 if self.app.ses.in_song():
@@ -782,11 +990,17 @@ class ReplayWindow:
             if abs(d) < 0.0005:
                 self.t, self.gliding = self.tgt, False
             else:
-                self.t += d * 0.2
-        self._show_pos()
+                self.t += d * (1.0 - 0.8 ** (min(0.05, now - self.last_g) / 0.0125))
+            self.last_g = now
+        self._show_pos(now if self.playing else None)
         self.draw()
         if self.playing or self.gliding:
-            self._schedule()
+            # 그린 것을 바로 내보내고 모니터의 다음 장에 맞춰 이어 감 → 간격이 고름
+            self.top.update_idletasks()
+            if self.vsync is not None and self.vsync() == 0 and time.perf_counter() - now > 0.003:
+                self._schedule(1)                            # 0이면 update()가 끝나지 않음
+            else:
+                self._schedule()
 
     def _step(self, now):
         """재생 중 매번: 끝에 닿았는지"""
@@ -832,11 +1046,18 @@ class ReplayWindow:
 
     def _opts(self):
         """다음에 열 때 그대로 쓸 설정"""
+        size = (self.app.cfg["ui"].get("replay") or {}).get("win_size")
+        if self.top.state() == "normal":                     # 최대화·최소화한 크기는 기억하지 않음
+            size = [self.top.winfo_width(), self.top.winfo_height()]
         return {
-            "speed": self.n_spd.val, "sound": self.v_snd.get(), "vol": self.v_vol.get(),
+            "win_size": size, "speed": self.n_spd.val, "sound": self.v_snd.get(), "vol": self.v_vol.get(),
             "fall": self.n_fall.val, "tap_ms": self.v_th.get(), "kind": self.v_kind.get(), "scale": self.v_scale.get(),
             "shape": self.v_shape.get(), "loop": self.n_loop.val,
-            "text": self.v_txt.get()}
+            "text": self.v_txt.get(), "audio_ms": self.n_aud.val, "gear_pct": self.n_gear.val, "note_h": self.n_nh.val, "note": self.v_shp.get(),
+            "lane_ms": self.v_nms.get(),
+            "ind": {"fs_mode": key_of(FS_LB, self.v_fsm.get()), "ms_mode": key_of(MS_LB, self.v_msm.get()),
+                    "text_fade": key_of(TF_LB, self.v_tf.get()), "fs": self.fsw[self.v_fsw.get()], "flash_sec": self.n_fl.val,
+                    "size": self.n_ts.val, "x": self.n_tx.val, "y": self.n_ty.val, "swap": bool(self.v_swap.get())}}
 
     # ------------------------------------------------------------ 그리기
     def draw(self):
@@ -844,81 +1065,144 @@ class ReplayWindow:
         W, H = cv.winfo_width(), cv.winfo_height()
         if W < 50 or H < 100 or not hasattr(self, "cum"):
             return
-        cv.delete("all")
-        span, th = FALL_SEC / self.n_fall.val * self._fall_rate(), self.v_th.get() / 1000.0
+        th = self.v_th.get() / 1000.0
         n = len(d.lanes)
-        ww = min(W - 24, 96 * n)
+        k = self.k = min(self.n_gear.val / 100.0, (W - 16) / GEAR_W)      # 게임 1px = 화면 k px. 창 높이와는 상관없음
+        ww = GEAR_W * k
         x0, lw = (W - ww) / 2.0, ww / n
         rows = 1 + any(c[0] == "S" for c in d.wide) + any(c[0] == "T" for c in d.wide)
-        jy = H - 14 - 26 * rows
-        pps = self.pps = jy / span
+        lh = LINE_H * k / 2.0
+        jy = H - lh - 6 - 26 * rows
+        pps = self.pps = JUDGE_Y * k / (FALL_SEC / self.n_fall.val * self._fall_rate())
+        span = (jy + 130 * k) / pps                          # 화면에 보이는 시간
+        self.geo = x0, ww, jy
         half = {"L": (x0, x0 + ww / 2), "R": (x0 + ww / 2, x0 + ww)}
         X = {c: (x0 + i * lw, x0 + (i + 1) * lw) for i, c in enumerate(d.lanes)}
         X.update({c: half[c[1]] for c in d.wide})
-        rect, F = cv.create_rectangle, self.FONT
+        F, sh = self.FONT, self.shp
+        key = W, H, k, x0, jy
+        if key != self.still:                                # 안 움직이는 것은 자리가 바뀔 때만 그림
+            self.still = key
+            self._draw_still(W, H, X, x0, ww, lw, jy, lh, n)
+        sh.begin(jy + lh + 2, self.v_shp.get() == SHAPE_N[1])
+        cv.delete("f")                                       # f = 매번 새로 그리는 것
         # 내 입력 중 화면에 보이는 것. 길게 누른 것은 보일 때부터 속을 노트 색으로 옅게 채움 (칸 선·채보보다 먼저 = 뒤에 비침)
         j0, j1 = bisect.bisect_left(self.bt, t - 0.25 - self.maxbar), bisect.bisect_right(self.bt, t + span + 0.05)
         mine = []
         for a, b, ch, e in self._my_bars(j0, j1):
             if b < t - 0.25 or ch not in X:
                 continue
-            col = WHITE if e is None or abs(e) <= self.win else self.fast if e < 0 else self.slow
-            xa, xb = X[ch]
-            wide = ch[0] in "ST"
-            p, m = (12 if wide else 9), 1 if wide else lw * 0.05
+            col = HIT if e is None or abs(e) <= self.win else self.fast if e < 0 else self.slow
+            xa, xb, p = self._size(ch, X[ch])
+            p += 2
             ya = jy - (a - t) * pps
             yb = jy - (b - t) * pps if b - a >= th else ya
-            mine.append((xa + m, yb - p, xb - m, ya + p, col, a <= t <= b, b - a >= th, ch))
+            mine.append((xa, yb - p, xb, ya + p, col, a <= t <= b, b - a >= th, ch))
         order = {"S": 0, "T": 1}
-        for x_, y_, x2, y2, col, now, lg, ch in sorted(mine, key=lambda v: order.get(v[7][0], 2)):
+        # 층: 0~2 긴 누름의 속, 3~5 채보(사이드 → 트리거 → 일반), 6~7 놓친 노트 테두리, 8~9 내 입력 테두리
+        for x_, y_, x2, y2, col, now, lg, ch in mine:
             if lg:
-                rect(x_, y_, x2, y2, fill=_mix(_note_color(ch, n), CBG, 0.3), width=0)
-        for i in range(n + 1):
-            edge = i in (0, n)
-            cv.create_line(x0 + i * lw, 0, x0 + i * lw, H, fill="#c9d3e0" if edge else "#1f242c", width=2 if edge else 1)
-        rect(x0, jy - 1, x0 + ww, jy + 1, fill="#49917f", width=0)
+                sh.add(order.get(ch[0], 2), _mix(_note_color(ch, n), CBG, 0.3), ch, x_, y_, x2, y2, 0)
 
         # 채보: 넓은 노트(사이드 → 트리거)를 먼저, 일반 노트를 위에
         i0, i1 = bisect.bisect_left(self.nt, t - 0.25), bisect.bisect_right(self.nt, t + span + 0.05)
         vis = self._chart(t, i0, i1, X, order, n, jy, pps, lw)
-        for s, ch, lg, e in sorted(vis, key=lambda v: order.get(v[1][0], 2)):
+        for s, ch, lg, e in vis:
             if e is not None and s < t - 0.03:          # 친 노트는 판정선에서 사라짐, 놓친 노트는 지나가는 게 보임
                 continue
-            a, b = X[ch]
-            wide = ch[0] in "ST"
-            y, h, m = jy - (s - t) * pps, (8 if wide else 6) + (2 if lg else 0), 3 if wide else lw * 0.15
-            col = MISS["w" if wide else "n"] if e is None else _note_color(ch, n)
-            rect(a + m, y - h, b - m, y + h, fill=col, outline=BAD if e is None else "", width=1 if e is None else 0)
+            a, b, h = self._size(ch, X[ch])
+            y = jy - (s - t) * pps
+            sh.add(3 + order.get(ch[0], 2), _note_color(ch, n), ch, a, y - h, b, y + h, 0)
+            if e is None:                                    # 놓친 노트: 노트 색은 그대로, 테두리만
+                sh.ring(6, BAD, ch, a, y - h, b, y + h, 4)
         # 내 입력: 테두리. 짧게 누른 건 두께 고정, 길게 누른 건 누른 시간만큼
         on = self._held(mine)
         for x_, y_, x2, y2, col, now, lg, ch in mine:
-            rect(x_, y_, x2, y2, outline=col, width=2 if col == WHITE else 3)      # 범위 밖은 조금 굵게
-        # 판정선 아래: 버튼 자리로 지나간 것은 가리고 버튼을 그림
-        rect(x0 + 1, jy + 14, x0 + ww - 1, H, fill=CBG, width=0)
-        y = jy + 16
-        for grp in (d.lanes, [c for c in d.wide if c[0] == "S"], [c for c in d.wide if c[0] == "T"]):
-            for ch in grp:
-                a, b = X[ch]
-                c0, c1 = "#27303b", "#7ff0d0"
-                if ch[0] != "L":                      # 사이드·트리거 칸은 그 노트 색을 어둡게, 누르는 동안 밝게
-                    c1 = _note_color(ch, n)
-                    c0 = _mix(c1, CBG, 0.24)
-                rect(a + 4, y, b - 4, y + 20, fill=c1 if ch in on else c0, width=0)
-                cv.create_text((a + b) / 2, y + 10, text=ch, fill="#06241c" if ch in on else "#7d8798", font=(F, 8))
-            y += 26 if grp else 0
+            sh.ring(8, col, ch, x_, y_, x2, y2, 3 if col == HIT else 4)      # 범위 밖은 조금 굵게
+        sh.draw(cv, 0, 3, ("f", "b"))
+        cv.tag_lower("b")                                    # 긴 누름의 속은 칸 선 뒤로
+        sh.draw(cv, 3, 99, "f")
+        for ch, (r, x, c0, c1) in self.btns.items():
+            if (ch in on) != (ch in self.lit):
+                cv.itemconfigure(r, fill=c1 if ch in on else c0)
+                cv.itemconfigure(x, fill="#06241c" if ch in on else "#7d8798")
+        self.lit = set(on)
         # 방금 지나간 노트의 오차: 범위 밖은 크게, 안은 옅게
-        for s, ch, lg, e in self._passed(t, vis):
+        for s, ch, lg, e in self._passed(t, vis) if self.v_nms.get() else ():
             dt = t - s
             if e is None or not 0.0 <= dt <= 0.3:
                 continue
             a, b = X[ch]
             out = abs(e) > self.win
-            cv.create_text((a + b) / 2, jy - 24 - dt * 60, text=signed(e, 0), font=(F, 13 if out else 9, "bold"),
-                           fill=(self.fast if e < 0 else self.slow) if out else "#8b96a6")
+            cv.create_text((a + b) / 2, jy - 32 * k - dt * 60, text=signed(e, 0), font=self._f(F, 13 if out else 9, "bold"),
+                           fill=(self.fast if e < 0 else self.slow) if out else "#8b96a6", tags="f")
         if self.v_txt.get() != "끔":
-            self._judge_text(x0, ww, jy)
-        self.lbl_t.configure(text="%d:%04.1f / %d:%02d" % (max(0.0, t) // 60, max(0.0, t) % 60, d.dur // 60, d.dur % 60))
+            self._judge_text()
+        s = "%d:%04.1f / %d:%02d" % (max(0.0, t) // 60, max(0.0, t) % 60, d.dur // 60, d.dur % 60)
+        if s != self.shown_t:
+            self.shown_t = s
+            self.lbl_t.configure(text=s)
         self._show_live(t)
+
+    def _r(self, *a, tags="f", **kw):
+        return self.cv.create_rectangle(*a, tags=tags, **kw)
+
+    def _draw_still(self, W, H, X, x0, ww, lw, jy, lh, n):
+        """칸 선, 판정선, 판정선 아래 버튼 (버튼 색만 누를 때 바뀜)"""
+        cv, rect = self.cv, self._r
+        cv.delete("all")
+        v = []
+        for i in range(1, n):                                # 안쪽 칸 선은 한 줄로 이어 그림 (화면 밖에서 이음)
+            v += [(x0 + i * lw, -9), (x0 + i * lw, H + 9)][::1 if i % 2 else -1]
+        if n > 1:
+            cv.create_line(v, fill="#1f242c")
+        for x in (x0, x0 + ww):
+            cv.create_line(x, 0, x, H, fill="#c9d3e0", width=2)
+        rect(x0, jy - lh, x0 + ww, jy + lh, fill="#e8c93c", width=0, tags="")
+        rect(x0, jy - 1, x0 + ww, jy + 1, fill="#7a6412", width=0, tags="")      # 정확한 판정 자리
+        rect(x0 + 1, jy + lh + 2, x0 + ww - 1, H, fill=CBG, width=0, tags="top")      # 지나간 노트를 가림
+        self.btns, self.lit, y = {}, set(), jy + lh + 5
+        for grp in (self.d.lanes, [c for c in self.d.wide if c[0] == "S"], [c for c in self.d.wide if c[0] == "T"]):
+            for ch in grp:
+                a, b = X[ch]
+                c0, c1 = "#27303b", "#7ff0d0"
+                if ch[0] != "L":                             # 사이드·트리거 칸은 그 노트 색을 어둡게, 누르는 동안 밝게
+                    c1 = _note_color(ch, n)
+                    c0 = _mix(c1, CBG, 0.24)
+                self.btns[ch] = (rect(a + 4, y, b - 4, y + 20, fill=c0, width=0, tags="top"),
+                                 cv.create_text((a + b) / 2, y + 10, text=ch, fill="#7d8798", font=(self.FONT, 8), tags="top"), c0, c1)
+            y += 26 if grp else 0
+
+    def _warm(self):
+        """첫 노트를 칠 때 멈칫하지 않게: 그때 처음 쓰는 글꼴과 ms 글자 그림을 재생 전에 한 번 만들어 둠"""
+        if self.warm == self.n_ts.val or self.v_txt.get() == "끔":
+            return
+        self.warm = self.n_ts.val
+        now = time.perf_counter() * 1000.0
+        ids = [self.cv.create_text(-500, 40, text="+-0123456789", font=self._f(self.FONT, p, "bold"), tags="f") for p in (9, 13)]
+        for e in (0.0, -200.0, 200.0):
+            self._judge_text([(now, self.t, self.d.lanes[0], e)])
+        for i in ids:
+            self.cv.coords(i, 100, 40)
+        self.top.update_idletasks()                          # 화면에 한 번 그려야 글자 모양까지 준비됨. 바로 다음 장에서 지워짐
+        self.jt = None, 0.0, None
+
+    def _f(self, *font):
+        """글꼴 이름 그대로. 매번 다 지우고 다시 그리므로 붙잡아 두지 않으면 큰 글꼴을 매번 새로 만들어 느려짐"""
+        if font not in self.kept:
+            if len(self.kept) > 40:                          # 크기를 이리저리 바꿔 봤을 때
+                self.kept.clear()
+                self.keep.delete("txt")
+            self.kept.add(font)
+            self.keep.create_text(0, 0, text="0", font=font, tags="txt")
+        return font
+
+    def _size(self, ch, ab):
+        """노트의 (왼쪽, 오른쪽, 두께의 절반) 화면 px. 네모도 동그라미도 칸에 꽉 참 (동그라미는 칸 폭이 지름)"""
+        a, b, h = ab[0] + 1, ab[1] - 1, NOTE_H[ch[0]] * self.k * self.n_nh.val / 200.0
+        if ch[0] == "L" and self.v_shp.get() == SHAPE_N[1]:
+            h = (b - a) / 2.0 * self.n_nh.val / 100.0
+        return a, b, h
 
     # 무엇을 그릴지: 보기에서는 기록 그대로
     def _fall_rate(self):
@@ -942,38 +1226,46 @@ class ReplayWindow:
         k = bisect.bisect_right(self.nt, t)
         c, f, s_, mi, sm = (v[k] for v in self.cum)
         hit = int(c + f + s_)
-        self.live.configure(text="지나간 노트 %d  ·  100%% 안 %d  ·  빨리 %d  ·  늦게 %d  ·  놓침 %d  ·  노트 없는 입력 %d  ·  평균 %sms" % (
-            k, c, f, s_, mi, self.cum_x[bisect.bisect_right(self.bt, t)], signed(sm / hit if hit else 0.0)))
+        s = "지나간 노트 %d  ·  100%% 안 %d  ·  빨리 %d  ·  늦게 %d\n놓침 %d  ·  노트 없는 입력 %d  ·  평균 %sms" % (
+            k, c, f, s_, mi, self.cum_x[bisect.bisect_right(self.bt, t)], signed(sm / hit if hit else 0.0))
+        if s != self.live["text"]:                           # 같은 글을 다시 넣으면 창 배치를 또 계산함
+            self.live.configure(text=s)
 
     def _recent(self, now, look, spd):
         """look초 안에 친 것: [(누른 시각 ms, 곡 시각, 채널, 오차)]"""
         return [(now - (self.t - s - (e or 0.0) / 1000.0) / spd * 1000.0, s, ch, e) for s, ch, lg, e in self.d.notes[
             bisect.bisect_left(self.nt, self.t - look):bisect.bisect_right(self.nt, self.t + 0.3)]]
 
-    def _judge_text(self, x0, ww, jy):
-        """막대를 끈 인디케이터와 똑같은 FAST/SLOW·ms 글자. 무엇을 띄울지(IndModel)도 그림(render)도 인디케이터 것을 그대로 쓰므로
-        글자 기준·크기·색·머무는 시간·자리가 인디케이터 설정을 따른다. 재생 속도와 상관없이 실제 시간만큼 떠 있음"""
-        from .capture import indicator_size
+    def _judge_text(self, got=None):
+        """막대를 끈 인디케이터와 똑같은 FAST/SLOW·ms 글자. 무엇을 띄울지(IndModel)와 그림(render)은 인디케이터 것을 그대로 쓰고,
+        기준·크기·색·머무는 시간·자리는 이 창의 옵션(처음에는 인디케이터 설정과 같음)을 따른다. 재생 속도와 상관없이 실제 시간만큼 떠 있음"""
         from .ind_render import render
         from .ind_state import IndModel, opts_of
         from .obs_server import base_size, to_png
         app, live = self.app, self.app.cfg
-        win0, fs0 = float(live.get("window_ms") or self.win), live.get("fs_ms")
-        # FAST/SLOW 범위가 100% 범위와 같게 되어 있으면 이 창에서 고른 100% 범위를 따르고, 따로 정했으면 그 값 그대로
-        fs = self.win if fs0 in (None, "") or abs(float(fs0) - win0) < 0.01 else float(fs0)
-        cfg = dict(live, judge_setting_ms=0, calib_ms=0, window_ms=self.win, fs_ms=fs,
-                   indicator=dict(live.get("indicator") or {}, bar=False))
+        fs = self.fsw[self.v_fsw.get()] or self.win
+        io, ts = dict(live.get("indicator") or {}), self.n_ts.val / 100.0
+        io.update(bar=False, fs_mode=key_of(FS_LB, self.v_fsm.get()), ms_mode=key_of(MS_LB, self.v_msm.get()), text_scale=ts,
+                  flash_sec=self.n_fl.val, text_fade=key_of(TF_LB, self.v_tf.get()), swap_colors=bool(self.v_swap.get()),
+                  width_frac=max(float(io.get("width_frac", 0.45)), 0.35 * ts))      # 글자를 키워도 폭에 막히지 않게
+        cfg = dict(live, judge_setting_ms=0, calib_ms=0, window_ms=self.win, fs_ms=fs, auto_center=False, indicator=io)
         o = opts_of(cfg)
         now, spd = time.perf_counter() * 1000.0, self.speed()
         look = max(float(o["seconds"]), float(o["flash_sec"])) * spd + 0.3
         items, fl = [], []
-        for at, s, ch, e in self._recent(now, look, spd):
+        for at, s, ch, e in got or self._recent(now, look, spd):
             if e is None or at > now:
                 continue
             items.append((at, s * 1000.0, e, None))
             if abs(e) > fs:
                 fl.append(("fast" if e < 0 else "slow", at, e, app.ses.flash_side(self.d.mode, ch)))
         items.sort()
+        sig = (items[-1][1:3] if items else None, len(items), len(fl))
+        if self.playing and sig == self.jt[0] and now - self.jt[1] < 33.0:      # 흐려지기만 할 때는 33ms마다 (인디케이터와 같음)
+            if self.jt[2]:
+                self.cv.create_image(*self.jt[2], image=self._txt_img, anchor="nw", tags="f")
+            return
+        self.jt = sig, now, None
 
         class Ses:                                           # IndModel이 보는 만큼만
             disp, disp_rev, song_t0, flashes = items, 0, -1e18, fl
@@ -996,16 +1288,11 @@ class ReplayWindow:
         if png != self._txt_png:
             self._txt_png = png
             self._txt_img = tk.PhotoImage(master=self.cv, data=png)              # 그림을 붙잡아 두어야 보임
-        g, fx, fy = live.get("geometry"), 0.5, 1.0 - float(o["y_frac"])
-        if g:                                                # 기어 안에서 인디케이터가 있는 자리
-            h0, _, up = indicator_size(o)
-            if o.get("x") is not None and o.get("y") is not None:
-                fx = (float(o["x"]) - g["x0"]) / (g["x1"] - g["x0"])
-                fy = (float(o["y"]) - up + h / 2.0 - g["top"]) / (g["judge_y"] - g["top"])
-            else:
-                fy -= (h0 / 2.0 + up - h / 2.0) / (g["judge_y"] - g["top"])
-        self.cv.create_image(x0 + ww * min(1.0, max(0.0, fx)) - w / 2.0 + xa, jy * min(0.95, max(0.05, fy)) - h / 2.0 + ya,
-                             image=self._txt_img, anchor="nw")
+        x0, ww, jy = self.geo
+        cy = max(h / 2.0, jy - self.n_ty.val * self.k)
+        at = x0 + ww / 2.0 + self.n_tx.val * self.k - w / 2.0 + xa, cy - h / 2.0 + ya
+        self.jt = sig, now, at
+        self.cv.create_image(*at, image=self._txt_img, anchor="nw", tags="f")
 
 
 def window_class():

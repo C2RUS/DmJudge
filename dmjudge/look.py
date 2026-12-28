@@ -430,9 +430,9 @@ def pop_seam(box, x, down):
 def window(top):
     """새 창: 제목 표시줄 색을 맞추고, 내용이 다 놓인 뒤에 보여서 번쩍이지 않게"""
     top.withdraw()
-    top.after_idle(top.deiconify)
     top.update_idletasks()
     title_bar(top)
+    top.after_idle(top.deiconify)                            # update_idletasks보다 먼저 걸면 크기를 정하기 전에 보여, 정한 크기가 버려질 수 있음
 
 
 class Swatch(tk.Label):
