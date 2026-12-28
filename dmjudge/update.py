@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.8.4"
+VERSION = "0.8.5"
 MAX_BYTES = 40 * 1024 * 1024
 _BUSY = ("check", "down", "test")
 

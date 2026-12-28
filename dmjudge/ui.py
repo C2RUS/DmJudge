@@ -169,12 +169,39 @@ FLOW_MAX_MS = 150.0    # 곡 흐름 그래프 세로축 최대 (이보다 멀리
 
 
 class GraphDraw:
+    gview = None             # 그래프로 보고 있는 불러온 기록 (Loaded). 없으면 지금 치는 곡
+
+    @property
+    def gs(self):
+        """그래프로 그릴 곡"""
+        return self.gview.view if self.gview is not None else self.ses
+
+    def _rows_later(self, top, again):
+        """불러온 곡의 패턴 띠: 처음 볼 때만 따로 계산하고(0.5초쯤), 다 되면 again()"""
+        v = self.gs
+        if hasattr(v, "_bands"):
+            return v.pattern_bands()
+        if not getattr(v, "_making", False):
+            v._making = True
+            th = threading.Thread(target=v.pattern_bands, daemon=True)
+
+            def wait():
+                if not top.winfo_exists():
+                    return
+                if th.is_alive():
+                    top.after(30, wait)
+                elif self.gs is v:
+                    again()
+            th.start()
+            top.after(30, wait)
+        return None
+
     _title_pad = 16          # 그래프 캔버스 위쪽 여백 (캔버스 안에 제목을 2줄로 쓸 때는 넓힘)
 
     def _fs(self, win):
         """FAST/SLOW 범위 (설정값). 곡 흐름·판정 단계는 이 값을 기준으로 그림"""
         try:
-            v = self.ses.cfg.get("fs_ms") if hasattr(self.ses, "cfg") else None
+            v = self.gs.cfg.get("fs_ms") if hasattr(self.gs, "cfg") else None
             if v in (None, ""):
                 v = self.cfg.get("fs_ms")
             return float(v) if v not in (None, "") else float(win)
@@ -183,7 +210,7 @@ class GraphDraw:
 
     def _win100(self, win):
         """게임의 100% 범위 (판정 단계·예상 점수용, FAST/SLOW 범위를 바꿔도 이 값은 그대로)"""
-        for c in (getattr(self.ses, "cfg", None), getattr(self, "cfg", None)):
+        for c in (getattr(self.gs, "cfg", None), getattr(self, "cfg", None)):
             try:
                 if c and c.get("window_ms") not in (None, ""):
                     return float(c["window_ms"])
@@ -211,7 +238,7 @@ class GraphDraw:
                 cv2.configure(height=h2)
             if i in (4, G_FLOW_PAT):
                 t1 = self._draw_flow(win, cv1)
-                dur = self.ses.flow_points()[1]           # 밀도 가로축을 곡 흐름과 같은 시작~끝으로
+                dur = self.gs.flow_points()[1]           # 밀도 가로축을 곡 흐름과 같은 시작~끝으로
                 t2 = self._draw_density(cv2, dur=dur)
                 names = ("곡 흐름", "밀도")
             else:
@@ -245,7 +272,7 @@ class GraphDraw:
 
 
     def _pattern_rows(self):
-        f = getattr(self.ses, "pattern_bands", None)
+        f = getattr(self.gs, "pattern_bands", None)
         try:
             return f() if f else None
         except Exception:
@@ -276,7 +303,7 @@ class GraphDraw:
         # 점수를 많이 잃은 구간(오답노트와 같은 기준, 개수 제한 없음) → 띠 위에 점선 상자
         secs = list(getattr(rows, "secs", None) or [])
         if title:
-            self._title(cv, "패턴 분류" + (" · 노란 점선 = 점수를 많이 잃은 구간" if secs else ""))
+            self._title(cv, "패턴 분류" + (" · " + "노란 점선 = 점수를 많이 잃은 구간" if secs else ""))
         for i, r in enumerate(rows):
             y0, y1 = top + 3 + i * h, top + 3 + i * h + h - 2
             ym = (y0 + y1) / 2
@@ -297,13 +324,13 @@ class GraphDraw:
         if rest:
             cv.create_text(x, 5, text=rest, fill=pal.DIM, font=(FONT, 8), width=max(80, cv_w(cv) - x - 6), anchor="nw", justify="left")
 
-    """그래프 그리기 (메인 창과 '기록 불러오기' 창이 같이 씀). self.ses에 flow_points/density/song_end/song_window 필요"""
+    """그래프 그리기 (메인 창과 '기록 불러오기' 창이 같이 씀). self.gs에 flow_points/density/song_end/song_window 필요"""
 
     def _song_label(self, dur):
         if getattr(self, "label_prefix", None):
             head = self.label_prefix
         else:
-            done = self.ses.song_end is not None and self.ses.song_window() == self.ses.song_end
+            done = self.gs.song_end is not None and self.gs.song_window() == self.gs.song_end
             head = "방금 끝난 곡" if done else "지금 곡"
         return head + " · %d:%02d" % (int(dur) // 60, int(dur) % 60)
 
@@ -317,7 +344,7 @@ class GraphDraw:
         cv.delete("all")
         W = cv_w(cv)
         H = int(cv["height"])
-        pts, dur = self.ses.flow_points()
+        pts, dur = self.gs.flow_points()
         if len(pts) < 10:
             return "곡을 치면 시간에 따른 쏠림이 보여요"
         import numpy as np
@@ -413,7 +440,7 @@ class GraphDraw:
         cv.delete("all")
         W = cv_w(cv)
         H = int(cv["height"])
-        d = self.ses.density()
+        d = self.gs.density()
         if d is None:
             return "곡을 치면 초당 노트 수가 보여요"
         import numpy as np
@@ -451,7 +478,7 @@ class GraphDraw:
         cv.delete("all")
         W = cv_w(cv)
         H = int(cv["height"])
-        pts, dur = self.ses.flow_points()
+        pts, dur = self.gs.flow_points()
         if len(pts) < 10:
             return "곡을 치면 판정 단계별 개수가 보여요"
         import numpy as np
@@ -1260,6 +1287,22 @@ class App(GraphDraw):
                                      state="readonly", width=46, font=(FONT, 9))
         self.cb_graph.pack(side="left")
         self.cb_graph.bind("<<ComboboxSelected>>", lambda e: self.on_graph())
+        self.cb_gsong = self._song_box(gsel, self._show_view)
+        self.cb_gsong.pack(side="left", padx=(6, 0))
+        # 전에 친 곡을 보는 동안만 나오는 칸: 어느 곡인지, 요약, 돌아가기
+        v = self.vbar = tk.Frame(t_graph, bg=pal.BG)
+        r = tk.Frame(v, bg=pal.BG)
+        r.pack(fill="x", pady=(4, 2))
+        self._btn(r, "방금 친 곡으로", self.on_view_close, primary=True).pack(side="left")
+        self.lbl_view = self._para(r, "", 10, True, pal.FG)
+        self.lbl_view.pack(side="left", fill="x", expand=True, padx=(10, 0))
+        self.cb_vsong = ttk.Combobox(v, state="readonly", width=48, font=(FONT, 9))       # 한 파일에 여러 곡일 때만 보임
+        self.cb_vsong.bind("<<ComboboxSelected>>", lambda e: self._pick_view(self.cb_vsong.current()))
+        self.lbl_vinfo = self._para(v, "", 9, fg=pal.FG)
+        self.lbl_vinfo.pack(fill="x")
+        self.lbl_vrec = self._para(v, "", 9, fg=pal.OKC)
+        self.lbl_vrec.pack(fill="x")
+        self._vbtns = (self._btn(gb, "이 곡 오답노트", self.on_view_coach), self._btn(gb, "이 곡 리플레이", self.on_view_replay))
         # 그래프 설명은 콤보 아래 줄에, 높이 2줄 고정 (옆으로 길어지거나 위아래로 들썩이지 않게)
         self.lbl_graph = self._para(t_graph, "", 9, height=2)
         self.lbl_graph.configure(anchor="nw")
@@ -1281,6 +1324,8 @@ class App(GraphDraw):
             self.tree.column(c, width=w, anchor="e")
         self.tree.column("#0", width=120)
         self.tree.pack(fill="both", expand=True, padx=6, pady=4)
+        if self.gview is not None:                        # 화면 색·언어를 바꿔 다시 만든 뒤에도 보던 곡 그대로
+            self._paint_view()
 
     # ===== 탭: 판정·영점
     def _build_judge(self, t):
@@ -1562,8 +1607,9 @@ class App(GraphDraw):
         for k, name in lang.NAMES.items():
             tk.Radiobutton(b, text=" " + name, value=k, variable=v, command=lambda: self.on_lang(v.get()),
                            **dict(look.toggle_kw(b, True), font=(FONT, 10))).pack(anchor="w", pady=3)
-        if lang.cur != "ko":
-            self._para(b, "오답노트 본문은 한국어로만 나와요. 오답노트의 [글 복사]를 눌러 번역기에 붙여 넣으면 돼요.").pack(fill="x", pady=(8, 0))
+        self._btn(b, "번역 안내", lambda: self._help("번역 안내", "\n\n".join((
+                  "번역 안내", "번역은 100% AI가 했어요. 잘못 번역된 곳이 있을 수 있어요.",
+                  "오답노트는 번역을 지원하지 않아요. 대신 오답노트의 [글 복사]로 글을 모두 복사할 수 있어요.")))).pack(anchor="w", pady=(8, 0))
 
     def window_rect(self):
         """이 창이 화면에서 차지하는 곳 (테두리·제목 표시줄 몫 포함): 결과 화면 글자 인식 때 가리는 데 씀"""
@@ -2675,7 +2721,69 @@ class App(GraphDraw):
             self._banner_on = True
 
     def on_load(self):
-        self._pick_record(lambda *r: RecordViewer(self, *r))
+        self._pick_record(self._show_view)
+
+    # ---- 그래프 탭에서 전에 친 곡 보기
+    def _show_view(self, name, cfg, songs):
+        """불러온 기록을 그래프 탭에서 봄. 다음 곡을 치기 시작하거나 [방금 친 곡으로]를 누르면 돌아감"""
+        self.gview, self.label_prefix = Loaded(name, cfg, songs), "불러온 곡"
+        self.nb.select(self._tabs[self.TAB_NAMES.index("그래프")])
+        self._paint_view()
+
+    def _pick_view(self, i):
+        if self.gview is not None and 0 <= i < len(self.gview.songs):
+            self.gview.i = i
+            self._paint_view()
+
+    def _paint_view(self):
+        from . import record
+        g = self.gview
+        nm = dict(record.list_songs(record.record_dir(self.cfg))).get(g.name, g.name.replace("_raw.csv", ""))
+        self.lbl_view.configure(text=nm)
+        if len(g.songs) > 1:
+            self.cb_vsong.configure(values=g.names)
+            self.cb_vsong.current(g.i)
+            self.cb_vsong.pack(anchor="w", pady=2, before=self.lbl_vinfo)
+        else:
+            self.cb_vsong.pack_forget()
+        self.lbl_vinfo.configure(text=g.info_text())
+        try:
+            self.lbl_vrec.configure(text=g.rec_text())
+        except Exception as ex:
+            self.lbl_vrec.configure(text="추천 계산 오류: %r" % (ex,))
+        if not self.vbar.winfo_manager():
+            self.vbar.pack(fill="x", padx=8, pady=(2, 4), after=self._graphrow)
+            for b in self._vbtns:
+                b.pack(side="left", padx=(4, 0))
+        self.root.update_idletasks()                      # 새 칸의 높이를 알아야 그래프 높이를 정함
+        self._draw_view()
+
+    def _draw_view(self):
+        if self.gview is not None:
+            self._draw_graph(None, 0.0)
+            self._fill_tree(None, 0.0)
+
+    def on_view_close(self):
+        """방금 친 곡 그래프로 돌아감"""
+        if self.gview is None:
+            return
+        self.gview = self.label_prefix = None
+        self.vbar.pack_forget()
+        for b in self._vbtns:
+            b.pack_forget()
+        self.refresh()
+
+    def on_view_replay(self):
+        from . import replay
+        g = self.gview
+        nm = g.name.replace("_raw.csv", "") + (" (%d번째 곡)" % (g.i + 1) if len(g.songs) > 1 else "")
+        return replay.open_song(self, g.song, g.cfg, nm, g.view.report)
+
+    def on_view_coach(self):
+        g = self.gview
+        if len(g.songs) == 1:
+            return self._show_coach(g.name, g.cfg, g.songs, g.view.report)
+        CoachWindow(self, make=g.view.report, cfg=g.cfg, title="불러온 곡 %d" % (g.i + 1), replay=self.on_view_replay)
 
     def on_replay(self):
         """방금 끝난 곡 리플레이"""
@@ -2694,7 +2802,7 @@ class App(GraphDraw):
         from . import replay
         replay.open_song(self, songs[0], cfg, name.replace("_raw.csv", ""))
 
-    def _show_coach(self, name, cfg, songs):
+    def _show_coach(self, name, cfg, songs, make=None):
         """고른 곡의 오답노트. 여러 곡이 들어 있으면 곡을 고를 수 있게 기록 보기 창으로"""
         if len(songs) > 1:
             RecordViewer(self, name, cfg, songs)
@@ -2703,7 +2811,7 @@ class App(GraphDraw):
         from .session import SongView
         w = dict(record.list_songs(record.record_dir(self.cfg))).get(name, name.replace("_raw.csv", "")).split(" · ")
         from . import replay
-        make = SongView(songs[0], cfg).report
+        make = make or SongView(songs[0], cfg).report
         CoachWindow(self, make=make, cfg=cfg, title="%s (%s)" % (w[-1], w[0]) if len(w) > 1 else w[0],
                     replay=lambda: replay.open_song(self, songs[0], cfg, name.replace("_raw.csv", ""), make),
                     at=(songs[0]["start"], record.when_of(name)))
@@ -2933,6 +3041,10 @@ class App(GraphDraw):
         # 곡 중(결과 화면 전)에는 통계·그래프·표를 계산하지도 그리지도 않음 (인디케이터 스터터링 방지).
         # 상태줄과 '이번 곡 FAST/SLOW'(가벼움)만 갱신하고, 결과 화면을 읽으면 한 번에 그린다.
         playing = self.ses.in_song()
+        if playing and not self._was_play and self.gview is not None:      # 새 곡을 치기 시작함: 전에 친 곡 보기를 끝냄
+            self._was_play = True
+            self.on_view_close()
+        self._was_play = playing
         s = {"mode": self.ses.active_mode(), "overall": {}} if playing else self.ses.stats()
         o = s["overall"]
         win = float(self.cfg.get("window_ms", 41.6))
@@ -3090,9 +3202,16 @@ class App(GraphDraw):
         self.cfg["graph"] = self.graph_var.get()
         self.ctrl.save_cfg()
         self.refresh()
+        self._draw_view()
+
+    def _pattern_rows(self):
+        return super()._pattern_rows() if self.gview is None else self._rows_later(self.root, self._draw_view)
+
+    _was_play = False
 
     def on_song_end(self):
         """결과 화면으로 곡이 끝났을 때 (그래프가 그 곡 전체를 보여주도록 다시 그림)"""
+        self.on_view_close()
         self.refresh()
 
     def _set_all_view(self, on):
@@ -3110,12 +3229,15 @@ class App(GraphDraw):
             self.tree.pack(fill="both", expand=True, padx=6, pady=4, after=self.cv)
 
     def _draw_graph(self, hist, win):
+        v = self.gview
+        if v is not None:                # 전에 친 곡: 그 곡의 자료와 그때 설정으로
+            hist, win = v.view.table()["hist"], float(v.cfg.get("window_ms") or 41.67)
         g = self.graph_var.get()
         two = GRAPH_NAMES.index(g) >= 4 if g in GRAPH_NAMES else False
         self._set_all_view(two)
         H = self._t_graph.winfo_height()
         if H > 200:                      # 창 높이에 맞춰 그래프 키우기 (같이 보기면 둘이 나눠 가짐)
-            room = H - 90
+            room = H - 90 - (self.vbar.winfo_height() + 6 if v is not None else 0)
             if g == GRAPH_NAMES[G_FLOW_PAT]:   # 패턴 분류가 다 보이게 먼저 자리를 주고, 남은 곳을 곡 흐름과 밀도가 6:4로
                 n = len(self._pattern_rows() or ())
                 self._pat_room = min(26 + n * self.BAND_ROW_BIG, max(26 + n * self.BAND_ROW_H, room - 190)) if n else 34
@@ -3133,7 +3255,7 @@ class App(GraphDraw):
                self.cv2.winfo_height(), c.get("judge_setting_ms"), c.get("calib_ms"), c.get("fs_ms"),
                c.get("output_setting_ms"), c.get("measure"), len(self.ses.results), self.ses.song_end,
                len(self.ses.past), self.ses.active_mode(), self._t_graph.winfo_height(), getattr(self, "_cv_base_h", 0),
-               getattr(self, "_cv_den_h", 0), getattr(self, "_pat_room", 0))
+               getattr(self, "_cv_den_h", 0), getattr(self, "_pat_room", 0), v and (id(v), v.i, hasattr(v.view, "_bands")))
         if key == self._graph_key and hist is self._graph_ref:
             return
         self._graph_key, self._graph_ref = key, hist
@@ -3151,10 +3273,11 @@ class App(GraphDraw):
         i = GRAPH_NAMES.index(g) if g in GRAPH_NAMES else 0
         ok = False
         if i == 1:
-            ok = self._draw_patterns(self.cv_pat, self.ses.flow_points()[1], win)
+            ok = self._draw_patterns(self.cv_pat, self.gs.flow_points()[1], win)
         elif i == G_FLOW_PAT:
-            ok = self._draw_patterns(self.cv_pat, self.ses.flow_points()[1], win, title=True,
-                                     empty_msg=PAT_WAIT)
+            ok = self._draw_patterns(self.cv_pat, self.gs.flow_points()[1], win, title=True,
+                                     empty_msg=PAT_WAIT if self.gview is None else
+                                     "이 기록은 패턴 분류를 만들 수 없어요" if hasattr(self.gs, "_bands") else "패턴 분류를 만드는 중…")
         if ok:
             self.cv_pat.pack(padx=6, pady=(0, 2), fill="x", after=self.cv)     # 곡 흐름 바로 밑
         elif not ok and self._pat_shown:
@@ -3162,6 +3285,9 @@ class App(GraphDraw):
         self._pat_shown = ok
 
     def _fill_tree(self, s, win):
+        v = self.gview
+        if v is not None:
+            s, win = v.view.table(), v.i
         if s is self._tree_ref and win == self._tree_win:
             return                        # 통계가 그대로면 표를 다시 채우지 않음
         self._tree_ref, self._tree_win = s, win
@@ -3178,7 +3304,7 @@ class App(GraphDraw):
         for m, ch, keys, o, miss in s["channels"]:
             chat = sum(s["chatter"].get(k, 0) for k in keys)
             kn = "/".join(key_name(k) for k in keys) or "?"
-            row("  %s %s" % (kn, C.CH_LABEL.get(ch, ch)), o, "%d / %d" % (miss, chat))
+            row("  %s %s" % (kn, C.CH_LABEL.get(ch, ch)), o, "%d / %d" % (miss, chat) if miss is not None else "-")
 
 
 class KeyDialog:
@@ -3638,14 +3764,79 @@ class DeleteDialog:
         self.app.root.after(30, wait)
 
 
+class Loaded:
+    """불러온 기록(_raw.csv) 한 벌: 곡마다의 그래프 재료와 요약 글. 그래프 탭과 기록 보기 창이 같이 씀"""
+
+    def __init__(self, name, cfg, songs):
+        from .session import SongView
+        self.name, self.cfg, self.songs = name, cfg, songs
+        self.views = [SongView(sg, cfg) for sg in songs]
+        self.i = len(songs) - 1
+        self._rec_all = None
+        self.names = []
+        for i, sg in enumerate(songs):
+            d = (sg["end"] - sg["start"]) / 1000.0
+            r = sg.get("result")
+            rs = (" · 결과 100%%아님 %d, BREAK %d" % _rsum(r)[1:]) if r else ""
+            self.names.append("%d. %s · %d:%02d · %d노트%s" % (i + 1, sg["mode"], int(d) // 60, int(d) % 60, sg["n"], rs))
+
+    @property
+    def view(self):
+        return self.views[self.i]
+
+    @property
+    def song(self):
+        return self.songs[self.i]
+
+    def info_text(self):
+        """그 판의 FAST/SLOW 개수와 게임 결과"""
+        from .analysis import score_from_counts
+        import numpy as np
+        win = float(self.cfg.get("fs_ms", 41.67) or 41.67)
+        e = self.view.judge_errors()
+        r = self.song.get("result")
+        gtxt = ("   ·   게임: 100%% 아님 %d, BREAK %d" % _rsum(r)[1:]) if r else ""
+        gs = score_from_counts(r) if r else None
+        if not r and self.song.get("lscore") is not None:
+            gtxt = "   ·   게임(래더): %s점" % format(self.song["lscore"], ",")
+        if gs:
+            gtxt = "   ·   게임: 100%% 아님 %d, BREAK %d → %.2f%% (%s점)" % (_rsum(r)[1:] + (gs["rate"], format(gs["score"], ",")))
+        return "디맥냥이: FAST %d · SLOW %d (±%.2f 밖) · 중앙 %s ms · 흔들림 ±%.1f%s" % (
+            int((e < -win).sum()), int((e > win).sum()), win, signed(np.median(e)), float(np.subtract(*np.percentile(e, [84, 16])) / 2), gtxt)
+
+    def _rec_of(self, sgs):
+        """곡들의 기록 → (그때 판정 타이밍, summarize 결과). 판정 타이밍·영점은 곡을 칠 때 값, 100% 범위는 기록의 설정"""
+        from .analysis import summarize
+        import numpy as np
+        win = float(self.cfg.get("window_ms", 125.0 / 3.0))
+        js = float(sgs[-1]["js"])
+        # 곡마다 판정 타이밍·영점이 달랐을 수 있어서, 마지막 곡의 설정 기준 화면 오차로 맞춰 합침
+        e = np.concatenate([np.array([h[3] for h in sg["hits"]], float) + (sg["js"] + sg["calib"]) - (js + sgs[-1]["calib"])
+                            for sg in sgs])
+        return js, summarize(e, js, win, float(sgs[-1]["calib"]), win)
+
+    def rec_text(self):
+        """판정선 추천 (저장된 기록만으로: 그때 설정 기준 예상 점수 / 판정 타이밍을 바꾸면)"""
+        sg = self.song
+        js, o = self._rec_of([sg])
+        t = "이 곡: 그때 판정 타이밍 %+d → 예상 %.2f%%   ·   추천 판정 타이밍 %+d → 예상 %.2f%%" % (
+            js, o["rate_now"], o["best_setting"], o["rate_best"])
+        if len(self.songs) > 1:
+            if self._rec_all is None:
+                self._rec_all = self._rec_of(self.songs)
+            ja, oa = self._rec_all
+            t += "\n이 기록의 %d곡 합쳐서: 추천 판정 타이밍 %+d → 예상 %.2f%%  (지금 %+d → %.2f%%)" % (
+                len(self.songs), oa["best_setting"], oa["rate_best"], ja, oa["rate_now"])
+        return t
+
+
 class RecordViewer(GraphDraw):
     """저장한 기록(_raw.csv)을 다시 흘려 넣어 곡별로 그래프를 보는 창"""
 
     def __init__(self, app, name, cfg, songs):
-        from .session import SongView
         self.app, self.cfg, self.songs, self.name = app, cfg, songs, name
-        self.views = [SongView(sg, cfg) for sg in songs]
-        self._making = []                    # 패턴 띠를 계산하고 있는(한) 곡들
+        self.gview = Loaded(name, cfg, songs)
+        self.views = self.gview.views
         self.label_prefix = "불러온 곡"
         top = self.top = tk.Toplevel(app.root)
         top.title("기록 보기 - " + name)
@@ -3654,12 +3845,7 @@ class RecordViewer(GraphDraw):
         f = tk.Frame(top, bg=pal.BG)
         f.pack(fill="x", padx=8, pady=(8, 2))
         tk.Label(f, text="곡", bg=pal.BG, fg=pal.DIM, font=(FONT, 9)).pack(side="left")
-        self.song_names = []
-        for i, sg in enumerate(songs):
-            d = (sg["end"] - sg["start"]) / 1000.0
-            r = sg.get("result")
-            rs = (" · 결과 100%%아님 %d, BREAK %d" % _rsum(r)[1:]) if r else ""
-            self.song_names.append("%d. %s · %d:%02d · %d노트%s" % (i + 1, sg["mode"], int(d) // 60, int(d) % 60, sg["n"], rs))
+        self.song_names = self.gview.names
         self.song_var = tk.StringVar(value=self.song_names[-1])
         cb = ttk.Combobox(f, textvariable=self.song_var, values=self.song_names, state="readonly", width=48, font=(FONT, 9))
         cb.pack(side="left", padx=6)
@@ -3679,7 +3865,6 @@ class RecordViewer(GraphDraw):
         self.lbl_rec = tk.Label(top, text="", bg=pal.BG, fg=pal.OKC, font=(FONT, 10, "bold"), anchor="nw", justify="left",
                                 width=1, height=2, wraplength=550)
         self.lbl_rec.pack(fill="x", padx=8, pady=(0, 2))
-        self._rec_all = None
         self.cvs = [tk.Canvas(top, width=560, height=150, bg=pal.FIELD, highlightthickness=0) for _ in range(2)]
         for c in self.cvs:
             c.pack(fill="x", padx=8, pady=2)
@@ -3695,84 +3880,34 @@ class RecordViewer(GraphDraw):
                   font=(FONT, 9), padx=8).pack(side="right")
         top.after(80, self.draw)
 
-    def _rec_of(self, sgs):
-        """곡들의 기록 → (그때 판정 타이밍, summarize 결과). 판정 타이밍·영점은 곡을 칠 때 값, 100% 범위는 기록의 설정"""
-        from .analysis import summarize
-        import numpy as np
-        win = float(self.cfg.get("window_ms", 125.0 / 3.0))
-        js = float(sgs[-1]["js"])
-        # 곡마다 판정 타이밍·영점이 달랐을 수 있어서, 마지막 곡의 설정 기준 화면 오차로 맞춰 합침
-        e = np.concatenate([np.array([h[3] for h in sg["hits"]], float) + (sg["js"] + sg["calib"]) - (js + sgs[-1]["calib"])
-                            for sg in sgs])
-        return js, summarize(e, js, win, float(sgs[-1]["calib"]), win)
-
-    def _rec_text(self, sg):
-        js, o = self._rec_of([sg])
-        t = "이 곡: 그때 판정 타이밍 %+d → 예상 %.2f%%   ·   추천 판정 타이밍 %+d → 예상 %.2f%%" % (
-            js, o["rate_now"], o["best_setting"], o["rate_best"])
-        if len(self.songs) > 1:
-            if self._rec_all is None:
-                self._rec_all = self._rec_of(self.songs)
-            ja, oa = self._rec_all
-            t += "\n이 기록의 %d곡 합쳐서: 추천 판정 타이밍 %+d → 예상 %.2f%%  (지금 %+d → %.2f%%)" % (
-                len(self.songs), oa["best_setting"], oa["rate_best"], ja, oa["rate_now"])
-        return t
+    def _idx(self):
+        return self.song_names.index(self.song_var.get()) if self.song_var.get() in self.song_names else len(self.songs) - 1
 
     def on_replay(self, i=None):
         from . import replay
         if i is None:
-            i = self.song_names.index(self.song_var.get()) if self.song_var.get() in self.song_names else len(self.songs) - 1
+            i = self._idx()
         nm = self.name.replace("_raw.csv", "")
         return replay.open_song(self.app, self.songs[i], self.cfg, nm + (" (%d번째 곡)" % (i + 1) if len(self.songs) > 1 else ""),
                                 self.views[i].report)
 
     def on_coach(self):
-        i = self.song_names.index(self.song_var.get()) if self.song_var.get() in self.song_names else len(self.songs) - 1
+        i = self._idx()
         CoachWindow(self.app, make=self.views[i].report, cfg=self.cfg, title="불러온 곡 %d" % (i + 1), replay=lambda: self.on_replay(i))
 
     def _pattern_rows(self):
-        """패턴 띠: 처음 볼 때만 따로 계산하고, 다 되면 다시 그린다"""
-        v = self.ses
-        if hasattr(v, "_bands"):
-            return v.pattern_bands()
-        if v not in self._making:
-            self._making.append(v)
-            th = threading.Thread(target=v.pattern_bands, daemon=True)
-
-            def wait():
-                if not self.top.winfo_exists():
-                    return
-                if th.is_alive():
-                    self.top.after(30, wait)
-                elif self.ses is v:
-                    self.draw()
-            th.start()
-            self.top.after(30, wait)
-        return None
+        return self._rows_later(self.top, self.draw)
 
     def draw(self):
         from .analysis import histogram
-        i = self.song_names.index(self.song_var.get()) if self.song_var.get() in self.song_names else len(self.views) - 1
-        self.ses = self.views[i]
-        sg = self.songs[i]
-        win = float(self.cfg.get("fs_ms", 41.67) or 41.67)
-        e = self.ses.judge_errors()
-        nf, ns = int((e < -win).sum()), int((e > win).sum())
-        r = sg.get("result")
-        gtxt = ("   ·   게임: 100%% 아님 %d, BREAK %d" % _rsum(r)[1:]) if r else ""
-        from .analysis import score_from_counts
-        gs = score_from_counts(r) if r else None
-        if not r and sg.get("lscore") is not None:
-            gtxt = "   ·   게임(래더): %s점" % format(sg["lscore"], ",")
-        if gs:
-            gtxt += " → %.2f%% (%s점)" % (gs["rate"], format(gs["score"], ","))
-        import numpy as np
-        self.lbl.configure(text="디맥냥이: FAST %d · SLOW %d (±%.2f 밖) · 중앙 %s ms · 흔들림 ±%.1f%s" % (
-            nf, ns, win, signed(np.median(e)), float(np.subtract(*np.percentile(e, [84, 16])) / 2), gtxt))
+        self.gview.i = self._idx()
+        self.lbl.configure(text=self.gview.info_text())
         try:
-            self.lbl_rec.configure(text=self._rec_text(sg))
+            self.lbl_rec.configure(text=self.gview.rec_text())
         except Exception as ex:
             self.lbl_rec.configure(text="추천 계산 오류: %r" % (ex,))
+        win = float(self.cfg.get("fs_ms", 41.67) or 41.67)
+        e = self.gs.judge_errors()
         g = self.graph_var.get()
         try:
             hist = histogram(e, win=float(self.cfg.get("window_ms", 41.67) or 41.67))
@@ -3789,10 +3924,10 @@ class RecordViewer(GraphDraw):
             self._draw_choice(g, self.cvs[0], self.cvs[1], win, hist, titles=True)
             ip = GRAPH_NAMES.index(g) if g in GRAPH_NAMES else 0
             self.cv_pat.pack(fill="x", padx=8, pady=(0, 2), after=self.cvs[0])   # 곡 흐름 바로 밑
-            dur = self.ses.flow_points()[1]
+            dur = self.gs.flow_points()[1]
             ok = (ip == 1 and self._draw_patterns(self.cv_pat, dur, win)) or \
                  (ip == G_FLOW_PAT and self._draw_patterns(self.cv_pat, dur, win, title=True,
-                                                          empty_msg="이 기록은 패턴 분류를 만들 수 없어요" if hasattr(self.ses, "_bands")
+                                                          empty_msg="이 기록은 패턴 분류를 만들 수 없어요" if hasattr(self.gs, "_bands")
                                                           else "패턴 분류를 만드는 중…"))
             if not ok:
                 self.cv_pat.delete("all")

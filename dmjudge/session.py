@@ -2735,6 +2735,24 @@ class SongView:
         c = -(self.s["js"] + self.s["calib"])
         return np.array([h[3] - c for h in self.s["hits"]])
 
+    def table(self):
+        """그래프 탭의 표와 오차 분포 (Session._stats와 같은 모양). 놓침·채터는 이 기록만으로 똑같이 셀 수 없어 None"""
+        if not hasattr(self, "_table"):
+            c, js, b = self.cfg, self.s["js"], self.s["calib"]
+            win = float(c.get("window_ms") or 125.0 / 3.0)
+            fs = float(c.get("fs_ms") or win)
+            by_g, by_c = defaultdict(list), defaultdict(list)
+            for h in self.s["hits"]:
+                by_g[c["modes"][h[1]]["groups"].get(h[2], "기타")].append(h[3])
+                by_c[(h[1], h[2])].append(h[3])
+
+            def su(v):
+                return summarize(np.array(v, dtype=float), js, win, b, fs, rec=False)
+            self._table = {"groups": [(g, su(v)) for g, v in by_g.items()], "chatter": {},
+                           "channels": [(m, ch, c["modes"][m]["keymap"].get(ch, []), su(v), None) for (m, ch), v in sorted(by_c.items())],
+                           "hist": histogram(self.judge_errors(), win=win)}
+        return self._table
+
 
 RESTART_GAP = 1500.0         # 재시작하면 첫 노트까지 적어도 이만큼(ms) 빔
 
