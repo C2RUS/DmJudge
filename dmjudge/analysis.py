@@ -1,6 +1,7 @@
 """키 입력 ↔ 노트 도달 매칭, 통계, 추천 판정값 계산 (플랫폼 독립)."""
 from __future__ import annotations
 
+import threading
 from collections import defaultdict, deque
 
 import numpy as np
@@ -499,15 +500,68 @@ def judge_ll(e, lab, n, wins, lo=-30.0, hi=40.0):
 _CURVES = {}                # 곡 하나의 영점별 곡선. 노트 오차·범위가 똑같은 곡은 다시 계산하지 않음 (곡이 끝나면 새 곡 하나만 계산)
 
 
+_CURVES_MAX = 1000         # 모아 두는 곡(버튼마다 120)이 다 들어가고 남게 (래더는 점수·글자 두 가지)
+_CURVES_FILE = {"path": None, "sig": "", "new": False, "lock": threading.Lock()}
+
+
 def _song_curve(make, e, *key):
-    key = (e.tobytes(),) + key
-    v = _CURVES.get(key)
-    if v is None:
-        v = make()
-        while len(_CURVES) >= 300:               # 모아 두는 곡(120)의 두 배 (래더는 점수·글자 두 가지)
+    import hashlib
+    k = hashlib.sha256(repr((len(e),) + key).encode() + e.tobytes()).hexdigest()
+    with _CURVES_FILE["lock"]:
+        v = _CURVES.pop(k, None)
+        if v is not None:
+            _CURVES[k] = v                       # 방금 쓴 것을 맨 뒤로: 오래 안 쓴 것부터 버림
+            return v
+    v = make()
+    with _CURVES_FILE["lock"]:
+        while len(_CURVES) >= _CURVES_MAX:
             _CURVES.pop(next(iter(_CURVES)), None)
-        _CURVES[key] = v
+        _CURVES[k] = v
+        _CURVES_FILE["new"] = True
     return v
+
+
+def load_curves(path):
+    """지난번에 계산해 둔 곡선을 불러옴: 켤 때마다 모든 곡을 다시 계산하느라 곡이 쌓일수록 늦게 켜지던 것 (105곡이면 약 2초).
+    이 파일(계산식)이 한 글자라도 바뀌었거나 numpy가 다르면 안 쓰고 새로 계산한다. 지워져도 다시 만들어질 뿐인 파일"""
+    import hashlib
+    F = _CURVES_FILE
+    try:
+        with open(__file__, "rb") as f:
+            F["sig"] = hashlib.sha256(f.read()).hexdigest() + " " + np.__version__
+        F["path"] = path
+        with np.load(path, allow_pickle=False) as z:
+            if str(z["sig"]) != F["sig"]:
+                return
+            keys, n, a, b = [str(x) for x in z["keys"]], z["n"], z["a"], z["b"]
+        if not (len(keys) == len(n) == len(b) and int(n.sum()) == len(a)):
+            return
+        at = np.concatenate([[0], np.cumsum(n)])
+        with F["lock"]:
+            for i, k in enumerate(keys):
+                _CURVES.setdefault(k, (a[at[i]:at[i + 1]], b[i]))
+    except Exception:                            # 없거나 깨짐: 새로 계산
+        pass
+
+
+def save_curves():
+    """새로 계산한 곡선이 있으면 저장 (다 쓴 뒤에 이름을 바꿔서, 쓰다 꺼져도 깨진 파일이 남지 않게)"""
+    import os
+    F = _CURVES_FILE
+    with F["lock"]:
+        if not F["path"] or not F["new"]:
+            return
+        F["new"], it = False, list(_CURVES.items())
+    tmp = F["path"] + ".tmp.npz"
+    try:
+        np.savez(tmp, sig=np.array(F["sig"]), keys=np.array([k for k, _ in it]), n=np.array([len(v[0]) for _, v in it]),
+                 a=np.concatenate([v[0] for _, v in it]), b=np.array([v[1] for _, v in it]))
+        os.replace(tmp, F["path"])
+    except Exception:                            # 저장을 못 해도 다음에 켤 때 다시 계산할 뿐
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
 
 
 def fit_zero(songs, win: float = 125.0 / 3.0, lo=-30.0, hi=40.0, prior=None):

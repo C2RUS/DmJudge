@@ -141,6 +141,8 @@ def main():
 
     cfg = C.load()
     C.save(cfg)
+    from dmjudge.analysis import load_curves, save_curves
+    load_curves(os.path.join(C.app_dir(), "zero_cache.npz"))
     ses = Session(cfg)
     key_q, cap_q, cmd_q = mp.Queue(), mp.Queue(), mp.Queue()
     cmd_q.cancel_join_thread()               # 캡처가 안 읽은 명령이 남으면 끌 때 끝없이 기다려 '이미 켜져 있어요'가 뜨던 것: 버리고 끝냄
@@ -439,7 +441,6 @@ def main():
 
     ind = Inds()
 
-    import os
     focus_only = mp.Value("b", 1 if cfg.get("focus_only", True) else 0)
     ctrl.focus_only = focus_only
 
@@ -902,8 +903,10 @@ def main():
     for src, dst in ((key_q, key_in), (cap_q, cap_in)):
         threading.Thread(target=listen, args=(src, dst), daemon=True).start()
     root.after(5000, update.works)
+    root.after(5000, lambda: threading.Thread(target=save_curves).start())
     root.mainloop()
     update.works()
+    save_curves()
     # 끝낼 때 자식 프로세스(캡처·키 입력)가 남아 있으면 exe 임시 폴더를 못 지워
     # "Failed to remove temporary directory" 경고가 뜬다 → 전부 확실히 정리
     try:

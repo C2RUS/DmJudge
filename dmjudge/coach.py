@@ -13,7 +13,7 @@ import math
 import os
 import re
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import numpy as np
 
@@ -1638,6 +1638,7 @@ def _an_keys(H, N, dw_pairs, key2ch, keys):
     """analyze 구역: 키 입력(빈 누름·채터)·누름 시간"""
     # 키 입력: 남는 누름(빈 누름), 채터
     gkeys = set(key2ch)
+    ghost, bounce = defaultdict(int), set()
     t0, t1 = N[0]["t"] - 300.0, N[-1]["t"] + 300.0
     kd = [(t, k) for t, k, dn in keys if dn and k in gkeys and t0 <= t <= t1]
     lastup, chat = {}, 0
@@ -1653,9 +1654,15 @@ def _an_keys(H, N, dw_pairs, key2ch, keys):
             if u is not None and t - u < 25.0 and not two:
                 chat += 1
                 chat_k[k] += 1
+                bounce.add((k, t))
             lastdn[k] = t
         else:
             lastup[k] = t
+    # 헛누름: 노트를 친 것도, 튄 입력도, 놓친 노트를 치려던 것도 아닌 누름
+    lost = sorted(x["t"] for x in N if not x["hit"])
+    for t, k in kd:
+        if (key2ch[k], round(t, 1)) not in used and (k, t) not in bounce and not near(lost, t, 150.0):
+            ghost[k] += 1
     extra = max(0, len(kd) - len(H))
 
     # 밀도 효과를 패턴별로 나눠서 (빽빽한 구간이 연타·트릴 투성이라 생긴 차이인지, 밀도 자체 때문인지)
@@ -1683,7 +1690,7 @@ def _an_keys(H, N, dw_pairs, key2ch, keys):
              "n_pairs": len(dw_pairs), "fast_ratio_med": float(np.median(fast_r)) if fast_r else None,
              "long_frac": (float(np.mean([r >= DWELL_LONG for g, r, b in dw_pairs])) if dw_pairs else None),
              "cmp": _dwell_stats(dw_pairs)}
-    return chat, chat_k, dens_strat, dwell, extra, kd
+    return chat, chat_k, dens_strat, dwell, extra, kd, ghost
 
 
 def _an_beats(N, grid):
@@ -1861,7 +1868,7 @@ def analyze(arrs, hits, keys, vch, cfg, mode, js_calib, win=None, grid=None):
     ac1, infl, post, slope, start, third = _an_flow(E, H, N, allst, hold, tags, win)
 
     # 키 입력(빈 누름·채터)·누름 시간
-    chat, chat_k, dens_strat, dwell, extra, kd = _an_keys(H, N, dw_pairs, key2ch, keys)
+    chat, chat_k, dens_strat, dwell, extra, kd, ghost = _an_keys(H, N, dw_pairs, key2ch, keys)
 
     # 박자 요약
     bpm_main, gridsum = _an_beats(N, grid)
@@ -1872,7 +1879,8 @@ def analyze(arrs, hits, keys, vch, cfg, mode, js_calib, win=None, grid=None):
             "mode": mode, "win": win, "n": len(N), "hit": len(H), "all": allst, "base": base, "base_name": base_name,
             "tags": tags, "lanes": lanes, "hands": hands, "chord": chord, "trill": trill, "jack": jack,
             "stair": stair, "hold": hold, "third": third, "start": start, "post": post, "ac1": ac1, "dwell": dwell,
-            "slope": slope, "dens_hi": hi_d, "dens_strat": dens_strat, "infl": infl, "extra": extra, "chatter": chat, "chatter_keys": dict(chat_k), "presses": len(kd),
+            "slope": slope, "dens_hi": hi_d, "dens_strat": dens_strat, "infl": infl, "extra": extra, "chatter": chat, "chatter_keys": dict(chat_k), "ghost_keys": dict(ghost), "key_ch": key2ch, "presses": len(kd),
+            "key_presses": dict(Counter(k for _, k in kd)),
             "dur": (N[-1]["t"] - N[0]["t"]) / 1000.0, "n_bpm": len(vch), "grid": gridsum, "rescued": 0,
             "shape": shape, "t0": t_first,
             "beat_ms": (60000.0 / main_bpm) if main_bpm else (60000.0 / bpm_main[0][0] if bpm_main else None)}
@@ -2251,6 +2259,25 @@ def miss_trust(rep):
     g = rep.get("game")
     brk = int(g[11]) if g and len(g) > 11 else int(g[2]) if g and len(g) == 3 else None
     return None if brk is None else rep["all"]["miss"] == 0 if brk == 0 else rep["all"]["miss"] <= max(3, 2 * brk)
+
+
+def key_lines(rep, cfg=None):
+    """헛누름이 잦은 키, 채터링이 의심되는 키를 한 줄씩. 버릇이 아니라 참고라서 오답과 섞지 않음 (사이드의 간접 입력처럼 일부러 두는 것도 있음)
+    헛누름은 게임 노트 수를 알 때만 말하고, 덜 읽은 노트 수만큼은 그 노트를 친 것으로 보고 뺀다."""
+    def nm(k):
+        lb = lane_label(rep["mode"], rep["key_ch"][k], None)
+        return "%s (%s)" % (lb, key_name(k))
+    out, g = [], rep.get("game")
+    if g and sum(g) > 0:
+        less = max(0, int(sum(g)) - rep["n"])
+        v = [(c - less, k) for k, c in rep["ghost_keys"].items()]
+        v = sorted((x for x in v if x[0] >= 10 and x[0] >= 0.05 * rep["key_presses"][x[1]]), reverse=True)[:3]
+        if v:
+            out.append("자주 헛눌리는 키: " + ", ".join("%s %d번" % (nm(k), c) for c, k in v))
+    v = sorted(((c, k) for k, c in rep["chatter_keys"].items() if c >= 3), reverse=True)[:3]      # 한두 번은 우연일 수 있음
+    if v:
+        out.append("채터링이 의심되는 키: " + ", ".join("%s %d번" % (nm(k), c) for c, k in v))
+    return out
 
 
 def _without(rep, left):
@@ -2991,22 +3018,7 @@ def _find(rep, cfg=None):
     # (v0.6.2) '어긋남이 물결처럼 이어짐'(연속 노트 오차 상관)은 무엇을 고치라는 건지 알 수 없어 오답노트에서 뺌.
     # 실제로 밀린 구간은 곡 흐름 그래프의 노란 선과 '빽빽한 구간'·'곡 후반' 오답으로 보인다.
 
-    # 13) 키보드
-    if rep["chatter"] >= 3:
-        out.append(_adv("chatter", 6 + rep["chatter"], "한 번 눌렀는데 두 번 들어간 흔적", "키보드",
-                        "떼고 25ms 안에 다시 눌린 입력 %d번%s." % (rep["chatter"], (" (%s)" % ", ".join(
-                            "%s %d번" % (key_name(k), c) for k, c in sorted((rep.get("chatter_keys") or {}).items(),
-                                                                          key=lambda kv: -kv[1])[:3]))
-                            if rep.get("chatter_keys") else ""),
-                        "키보드 스위치 접점이 튀는 '채터'일 가능성이 커요. 연습으로 고칠 수 없어요.",
-                        ["같은 키에서 반복되면 키보드 설정(디바운스)이나 스위치를 확인하세요.",
-                         "스페이스바처럼 긴 키는 뗄 때 스태빌라이저 때문에 튀기 쉬워요."], "", ["kbd"]))
-    if rep["presses"] >= 200 and rep["extra"] / max(1, rep["hit"]) >= 0.08:
-        out.append(_adv("mash", 3 + rep["extra"] / max(1, rep["hit"]) * 30, "노트 없는데 누른 키가 많음", "곡 전체",
-                        "게임 키 누름 %d번 중 노트와 짝지어지지 않은 누름 약 %d번." % (rep["presses"], rep["extra"]),
-                        "모르는 구간을 뭉개서(마구 눌러) 넘기는 습관일 수 있어요.",
-                        ["뭉개기는 읽기 습관을 망쳐요. 안 보이는 구간은 더 쉬운 곡에서 읽는 연습을 하세요."],
-                        "빈 누름 %d번 이하" % (rep["extra"] // 2), ["oh_4k", "arca_early"], metric=rep["extra"]))
+    # 13) 헛누름·채터링은 오답이 아니라 key_lines에서 한 줄로만 적음
 
     # 14) 잘한 점
     good = []
@@ -3140,7 +3152,7 @@ def _tier(out, rep):
         if x["kind"] != "fix":
             continue
         rid = x["id"]
-        if rid.startswith(("miss_", "lane_miss_", "pmiss_")) or rid in ("too_hard", "sd_high", "chatter", "mash"):
+        if rid.startswith(("miss_", "lane_miss_", "pmiss_")) or rid in ("too_hard", "sd_high"):
             continue                          # 놓침·곡 난이도·키보드 문제는 그대로 본 오답
         if rid == "waves":
             x["kind"] = "info"
@@ -4015,6 +4027,9 @@ def brief_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
                 how(x["todo"], 1)
     if any(x[0].startswith("오래") for x in trend or []):
         L += [("h", "오래 칠수록 정확도가 떨어져요"), ("p", "1~2시간 치면 쉬어 주세요.")]
+    kl = key_lines(rep, cfg)
+    if kl:
+        L += [("h", "키 입력")] + [("p", x) for x in kl]
     return L
 
 
@@ -4129,6 +4144,9 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
     for x in [x for x in adv if x["kind"] == "info"]:
         L.append(("t", "참고: " + x["title"]))
         L.append(("p", x["wrong"] + " " + " ".join(x["todo"])))
+    kl = key_lines(rep, cfg)
+    if kl:
+        L += [("h", "키 입력")] + [("p", x) for x in kl]
     goods = [x for x in adv if x["kind"] == "good"]
     if goods:
         L.append(("h", "잘하고 있는 점"))

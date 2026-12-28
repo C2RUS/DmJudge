@@ -722,7 +722,8 @@ class Session:
         if rec is None or rec.get("judge") not in ("normal", "hard", "max") or rec.get("non100") is None:
             return None
         m = rec.get("mode")
-        prev = [r for r in self._zero_songs(m) if r is not rec][-30:]
+        run = self.cfg.get("zero_run")                 # 새로 맞추는 중이면 이번에 잰 곡들끼리만 견줌
+        prev = [r for r in self._zero_songs(m, float(run.get("start", 0.0)) if run else None) if r is not rec][-30:]
         if len(prev) < 3:
             return None
         zp = fit_zero([self._zero_item(r) for r in prev])
@@ -1395,6 +1396,15 @@ class Session:
             return (getattr(self, "zero_btn", {}) or {}).get(m)
         return self.zero
 
+    def after_zero(self, r):
+        """영점을 마지막으로 새로 맞춘 때부터 친 곡인가. 그 전의 곡은 새로 맞춘 값을 예전 값 쪽으로 끌고 가므로 추천에 안 씀 (목록에는 남음)"""
+        return float(r.get("ts", 0.0)) >= float((self.cfg.get("zero_from") or {}).get(self.calib_label(r.get("mode")), 0.0))
+
+    def _new_zero(self, m):
+        """[영점 조절하기]로 잰 값을 쓰기로 함: 이제부터 추천은 그 측정을 시작한 때부터 친 곡으로만"""
+        self.cfg.setdefault("zero_from", {})[self.calib_label(m)] = float((self.cfg.get("zero_run") or {}).get("start", 0.0))
+        self.update_zero()
+
     def update_zero(self):
         # 영점(기기 지연)은 판정 종류와 상관없으니 노멀·하드·맥스 곡을 같이 쓰되, 곡마다 그 곡의 100% 범위로 계산
         # (사용자 설정 범위로 친 곡은 게임 범위를 몰라서 뺌)
@@ -1403,7 +1413,8 @@ class Session:
         g = self.cfg.get("game_mode") or GAME_MODES[0]
         pre = self.preset_on()
         normal = [r for r in self.results if r.get("use", True) and r.get("judge", "normal") in ("normal", "hard", "max")
-                  and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r) and self._same_env(r)]
+                  and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r) and self._same_env(r)
+                  and self.after_zero(r)]
         # 공통 영점: '따로 쓰기'를 켠 버튼의 곡은 뺌
         use = [r for r in normal if not self.calib_split_on(r.get("mode"))][-30:]
         self.zero = self._fit_songs("공통", use) if use else None
@@ -1486,6 +1497,7 @@ class Session:
             self._zspan_a = None
             st = self.zero_run_state()
             if st.get("done") and st.get("inside"):
+                self._new_zero(st["mode"])
                 self.mark_zero_ok(st["mode"])
         self.cfg.pop("zero_run", None)
         self._check_zero()
@@ -1499,12 +1511,12 @@ class Session:
         return any(a <= t <= b for a, b in getattr(self, "_zspans", []))
 
     def _zero_songs(self, m, since=None):
-        """영점 추천에 쓸 곡 (update_zero와 같은 기준: 판정 종류·프리셋·버튼별 따로 쓰기) + since 이후에 친 곡만"""
+        """영점 추천에 쓸 곡 (update_zero와 같은 기준: 판정 종류·프리셋·버튼별 따로 쓰기). since를 주면 그 뒤에 친 곡만"""
         g = self.cfg.get("game_mode") or GAME_MODES[0]
         pre = self.preset_on()
         rs = [r for r in self.results if r.get("use", True) and r.get("judge", "normal") in ("normal", "hard", "max")
               and (not pre or (r.get("gmode") or GAME_MODES[0]) == g) and self.count_ok(r) and self._same_env(r)
-              and (since is None or float(r.get("ts", 0.0)) >= since)]
+              and (self.after_zero(r) if since is None else float(r.get("ts", 0.0)) >= since)]
         if self.calib_split_on(m):
             return [r for r in rs if r.get("mode") == m]
         return [r for r in rs if not self.calib_split_on(r.get("mode"))]
@@ -1594,6 +1606,7 @@ class Session:
             return st
         self.log_zero(st["cur"], st["best"], "영점 조절 %d판 (±%.1f)" % (st["n"], st["half"]), st["mode"])
         self.set_calib(st["best"], st["mode"])
+        self._new_zero(st["mode"])
         if st["done"]:
             self.mark_zero_ok(st["mode"])
             self.stop_zero_run()

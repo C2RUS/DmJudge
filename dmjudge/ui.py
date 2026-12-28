@@ -717,6 +717,7 @@ class App(GraphDraw):
         if self.indicator is not None and self.indicator.moving:
             self.on_ind_move()
         at = self._set_box.cv.yview()[0]
+        self._fb_text = self.tx_fb.get("1.0", "end-1c")
         self._help_close()
         change()
         for w in self.root.winfo_children():
@@ -849,8 +850,8 @@ class App(GraphDraw):
         r = self.root
         look.safe_spin(r)
         # ---- 왼쪽 메뉴
-        self.TAB_NAMES = ("판정선", "판정·영점", "그래프", "오답노트·기록", "설정")
-        self.rail = look.Rail(r, tuple(zip("\ue81d\ue9e9\ue9d2\ue82d\ue713", self.TAB_NAMES)),
+        self.TAB_NAMES = ("판정선", "판정·영점", "그래프", "오답노트·기록", "설정", "의견 보내기")
+        self.rail = look.Rail(r, tuple(zip("\ue81d\ue9e9\ue9d2\ue82d\ue713\ue8bd", self.TAB_NAMES)),
                               lambda i: self.nb.select(self._tabs[i]))
         self.rail.pack(side="left", fill="y")
         # ---- 맨 아래: 알림 글 (있을 때만 보임)
@@ -932,13 +933,14 @@ class App(GraphDraw):
             self.nb.add(fr, text=name)
             tabs.append(fr)
             bodies.append(fr if name in ("그래프", "설정") else ScrollBox(fr).body)      # 창이 짧으면 휠로 내려 볼 수 있게
-        t_line, t_judge, t_graph, t_rec, t_set = bodies
+        t_line, t_judge, t_graph, t_rec, t_set, t_fb = bodies
         self._vars()
         self._build_line(t_line)
         self._build_graph(t_graph)
         self._build_judge(t_judge)
         self._build_rec(t_rec)
         self._build_set(t_set)
+        self._build_feedback(t_fb)
 
         # 마지막에 보던 탭으로 열기 (영역 보정 전이면 [판정선]: 시작하는 곳 안내가 거기 있음)
         try:
@@ -1487,6 +1489,70 @@ class App(GraphDraw):
         f.add(self._btn(f, "기록 불러오기", self.on_load), 0, 6)
         f.add(self._btn(f, "지금까지 CSV로 저장", self.on_csv), 0, 6)
         f.add(self._btn(f, "곡 목록 갱신", self.on_songs), 0, 6)
+
+    # ===== 탭: 의견 보내기
+    FB_FAIL = "보내지 못했어요. 쓴 글은 그대로 있으니 인터넷 연결을 확인하고 다시 눌러 주세요."
+    _fb_text, _fb_who, _fb_msg, _fb_busy = "", "", ("", False), False      # 쓰던 글: 화면 색·언어를 바꿔 창을 다시 만들어도 남게
+
+    def _build_feedback(self, t):
+        b = self._card(t, "의견 보내기", "불편한 점, 오류, 있으면 좋을 기능을 적어 주세요. 이름 없이 보낼 수 있어요.")
+        kw = dict(bg=pal.BG, fg=pal.FG, insertbackground=pal.FG, relief="flat", bd=0, highlightthickness=1,
+                  highlightbackground=pal.LINE, highlightcolor=pal.OKC, font=(FONT, 10))
+        tx = self.tx_fb = tk.Text(b, height=11, width=1, wrap="word", undo=True, padx=10, pady=8, **kw)
+        tx.pack(fill="x")
+        tx.insert("1.0", self._fb_text)
+        self._lbl(b, "답장받을 곳 (안 써도 돼요)", 10, anchor="w").pack(anchor="w", pady=(10, 3))
+        v = self.var_who = tk.StringVar(value=self._fb_who)
+        v.trace_add("write", lambda *a: setattr(self, "_fb_who", v.get()))
+        tk.Entry(b, textvariable=v, **kw).pack(fill="x", ipady=5)
+        r = tk.Frame(b, bg=pal.CARD)
+        r.pack(fill="x", pady=(12, 0))
+        self.btn_fb = self._btn(r, "보내기", self.on_feedback, primary=True)
+        self.btn_fb.pack(side="left")
+        self.lbl_fb = self._para(r)
+        self.lbl_fb.pack(side="left", fill="x", expand=True, padx=(12, 0))
+        self._hold(self.lbl_fb, self.FB_FAIL)
+        self._para(b, "위에 쓴 글과 디맥냥이 버전만 보내요. 기록, 설정, 키 입력은 보내지 않아요.").pack(fill="x", pady=(10, 0))
+        self._say_fb(*self._fb_msg)
+
+    def _say_fb(self, text, bad=False):
+        self._fb_msg = (text, bad)
+        self.lbl_fb.configure(text=text, fg=pal.WARN if bad else pal.DIM)
+
+    def on_feedback(self):
+        from . import feedback as F
+        if self._fb_busy:
+            return
+        text, who = self.tx_fb.get("1.0", "end-1c").strip(), self.var_who.get()
+        if not text:
+            self._say_fb("보낼 글을 먼저 적어 주세요.", True)
+            return
+        if len(text) > F.MAX:
+            self._say_fb("글이 너무 길어요. 3,000자까지 보낼 수 있어요.", True)
+            return
+        self._fb_busy, res = True, {}
+
+        def work():
+            try:
+                F.send(text, who)
+            except OSError:
+                res["err"] = self.FB_FAIL
+            except Exception:
+                C.log_error("의견 보내기")
+                res["err"] = "보내지 못했어요. 쓴 글은 그대로 있어요."
+        th = threading.Thread(target=work, daemon=True)
+
+        def wait():
+            if th.is_alive():
+                self.root.after(50, wait)
+                return
+            self._fb_busy = False
+            if "err" not in res and self.tx_fb.get("1.0", "end-1c").strip() == text:      # 보내는 동안 더 쓴 글은 지우지 않음
+                self.tx_fb.delete("1.0", "end")
+            self._say_fb(res.get("err") or "보냈어요. 고마워요!", "err" in res)
+        self._say_fb("보내는 중…")
+        th.start()
+        self.root.after(50, wait)
 
     # ===== 탭: 설정 (위의 버튼으로 네 쪽을 오감)
     SET_PAGES = ("화면·키", "인디케이터", "창·기록", "색", "Language")
@@ -3540,7 +3606,7 @@ class GameCalibDialog:
                     r.get("gmode"), "") + {"hard": " 하드", "max": " 맥스", "custom": " 사용자"}.get(
                     r.get("judge", "normal"), ""), r.get("n", ""), g_,
                 "-" if r.get("brk") is None else r["brk"], now_, rec_,
-                "뺌" if not r.get("use", True) else "O" if ses._same_env(r) else "화면 다름"))
+                "뺌" if not r.get("use", True) else "화면 다름" if not ses._same_env(r) else "O" if ses.after_zero(r) else "예전 영점"))
         cb = float(cfg.get("calib_ms", 0.0))
         src = ses.calib_label(m)
         if z is None or z.get("n", 0) < 1:

@@ -405,7 +405,7 @@ class Tutorial:
             for w in [r] + ws:
                 w.bind("<Button-1>", lambda e, s=s: self.go(s))
         c = self.card()
-        self.text(c, "화면과 키보드만 보고, 인터넷으로는 아무것도 보내지 않아요. 대전 모드에서는 권하지 않아요.", 9, pal.DIM)
+        self.text(c, "화면과 키보드만 보고, 기록은 인터넷으로 보내지 않아요. 대전 모드에서는 권하지 않아요.", 9, pal.DIM)
         self.set_ready(True, "시작하기" if self.start_at == IDS[0] else "이어서 하기: " + dict(STEPS)[self.start_at])
 
     # ------------------------------------------------------------ 배우기: 떨어지는 노트 하나로 FAST/SLOW 알기
