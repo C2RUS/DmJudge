@@ -18,6 +18,7 @@ from tkinter import ttk
 
 from . import config as C
 from . import look
+from .edition import is_clean
 from .look import pal
 from .keys_win import key_name
 
@@ -26,6 +27,8 @@ STEPS = (("learn", "FAST/SLOW 배우기"), ("game", "게임 연결하기"), ("va
          ("mine", "내 판정 타이밍"), ("done", "마무리"))
 SHORT = {"learn": "배우기", "game": "연결", "values": "설정", "keys": "키", "play": "첫 판", "check": "확인", "ind": "표시",
          "zero": "영점", "mine": "내 타이밍", "done": "완료"}
+if is_clean():                      # 클린판: 치는 동안 보여 주는 것이 없으니 그 단계도 없음
+    STEPS = tuple(x for x in STEPS if x[0] != "ind")
 IDS = [s for s, _ in STEPS]
 JUDGES = (("노멀", "노멀 판정"), ("하드", "하드 판정"), ("맥스", "맥스 판정"))
 # 추천 인디케이터 모양: 100% 범위를 벗어난 노트에만 FAST/SLOW 글자, 숫자는 모든 노트
@@ -47,7 +50,8 @@ STOPS = {"values": (("judge", "게임에서 쓰는 판정을 여기서 눌러 �
          "done": (("t_graph", "이번 곡을 그래프로 보는 곳이에요. 보고 싶은 그래프는 위 칸에서 골라요."),
                   ("t_coach", "저장한 곡을 여기서 고르면 어디서 밀리고 당겼는지, 어떻게 고칠지 알려줘요."),
                   ("t_rec", "친 곡을 게임처럼 다시 봐요. 아래 [자동으로 저장]을 켜 두면 곡마다 기록이 쌓여요."),
-                  ("t_set", "나머지는 모두 [설정]에 있어요. 기어·키·스킨은 [화면·키], 표시 모양은 [인디케이터]에서 바꿔요."))}
+                  ("t_set", "나머지는 모두 [설정]에 있어요. 기어·키·스킨은 [화면·키], 표시 모양은 [인디케이터]에서 바꿔요." if not is_clean() else
+                   "나머지는 모두 [설정]에 있어요. 기어·키·스킨은 [화면·키]에서 바꿔요."))}
 EASY = "AURORA 4B NORMAL"           # 노트가 드문드문하고 게임에 기본으로 든 곡 (172노트)
 ZERO_SONG = "MX 10 이하"      # 영점용: 일부러 어긋나게 칠 여유가 있으면서 노트도 넉넉한 곡
 GRAPH_BEST = "곡 흐름 + 패턴 분류 + 밀도"
@@ -1611,11 +1615,16 @@ class Tutorial:
 def places(app):
     """자주 바꾸는 것들: 이름 · 지금 값 · 언제 · 실제 자리(쪽, 칸) · 그 자리에서 할 말"""
     from .autoset import SKIN_KEYS, SKIN_NAME
-    from .obs_server import obs_opts
     c, obs = app.cfg, app.obs_edition
     jn = app._fs_preset_name(float(c.get("window_ms", 125 / 3.0)))
     skin = [SKIN_NAME[k] for k in SKIN_KEYS + ("cat_notes",) if c.get(k)]
-    ind = obs_opts(c)["enabled"] if obs else c.get("indicator", {}).get("enabled", True)
+    if app.clean:
+        ind = False
+    elif obs:
+        from .obs_server import obs_opts
+        ind = obs_opts(c)["enabled"]
+    else:
+        ind = c.get("indicator", {}).get("enabled", True)
     rows = (
         ("mode", "버튼", "자동" if c.get("auto_mode") else c.get("mode") or "4B", "치는 버튼을 바꿀 때", "판정선", app._seg,
          "치는 버튼을 골라요. [자동]이면 저절로 알아봐요."),
@@ -1627,7 +1636,7 @@ def places(app):
          "[영점 조절하기]를 누르고 빠르게 한 판, 늦게 한 판 치면 추천값이 나와요."),
         ("auto", "자동 중점", "켜짐" if c.get("auto_center") else "꺼짐", "치는 자리가 바뀐 것 같을 때", "판정선", app._r_auto2,
          "켜 두고 편하게 치면 게임에 넣을 판정 타이밍을 알려줘요."),
-        ("ind", "인디케이터", "켜짐" if ind else "꺼짐", "모양을 바꿀 때" if obs else "모양이나 자리를 바꿀 때", "인디케이터", app._indcard.card,
+        ("ind", "인디케이터", "켜짐" if ind else "꺼짐", "모양을 바꿀 때" if obs else "모양이나 자리를 바꿀 때", "인디케이터", None if app.clean else app._indcard.card,
          "방송 화면에 보일 모양을 바꿔요. 켜고 끄기는 바로 아래에 있어요." if obs else "켜고 끄기와 자리는 여기, 모양은 바로 아래에서 바꿔요."),
         ("gear", "기어 위치", c.get("gear_pos") or "가운데", "게임에서 기어를 옮겼을 때", "화면·키", app._scrcard.card,
          "[기어 위치]를 게임과 똑같이 골라요. 어긋나면 [영역 보정]을 눌러 주세요."),
@@ -1638,7 +1647,7 @@ def places(app):
         ("keys", "키", "확인함" if c.get("keys_ok") or "keys" in state(c)["ok"] else "아직", "게임에서 키를 바꿨을 때", "화면·키", app._scrcard.card,
          "[키 설정]에서 게임과 똑같이 맞춰 주세요."),
         ("note", "오답노트", "", "어디서 틀렸는지 볼 때", "판정선", app._morecard.card, "곡이 끝난 뒤 [오답노트 열기]를 누르면 고칠 곳이 나와요."))
-    out = [dict(zip(("key", "name", "now", "when", "page", "w", "say"), r)) for r in rows]
+    out = [dict(zip(("key", "name", "now", "when", "page", "w", "say"), r)) for r in rows if r[0] != "ind" or not app.clean]
     return out
 
 

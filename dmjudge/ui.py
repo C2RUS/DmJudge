@@ -8,7 +8,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from . import config as C
-from . import lang, look
+from . import coach_lang, lang, look
 from .analysis import signed
 from .keys_win import key_name
 from .look import FONT, Btn, pal
@@ -595,8 +595,11 @@ class App(GraphDraw):
         self.upd, self.upd_box, self._upd_seen, self._upd_wait = Updater(cfg), None, None, False
         self.indicator = None          # 게임 위 오버레이 (일반판만)
         self.obs = None                # OBS 브라우저 소스
-        from .edition import is_obs, is_personal
+        from .edition import is_clean, is_obs, is_personal
         self.obs_edition = is_obs()
+        self.clean = is_clean()        # 클린판: 치는 동안 보여 주는 것이 없음
+        if self.clean:
+            self.SET_PAGES = tuple(n for n in self.SET_PAGES if n != "인디케이터")
         self._restart_job, self._closed = None, False
         self._cfg_last = {}
         self._graph_key = self._graph_ref = None
@@ -604,7 +607,7 @@ class App(GraphDraw):
         self.status = {"fps": 0.0, "speed": 0.0, "proc": 0.0, "skip": 0.0,
                        "keys": "대기", "msg": ""}
         lang.use(cfg["ui"].get("lang"))                           # 글을 만들기 전에 (한국어면 아무것도 안 함)
-        self._win_title = "디맥냥이" + (" (개인용)" if is_personal() else " (OBS판)" if self.obs_edition else "")
+        self._win_title = "디맥냥이" + (" (개인용)" if is_personal() else " (클린판)" if self.clean else " (OBS판)" if self.obs_edition else "")
         root.title(self._win_title)
         look.use(cfg["ui"].get("theme"))
         old = self._join_colors()
@@ -1349,8 +1352,9 @@ class App(GraphDraw):
             self._drop(r, pv, names, 11, lambda pv=pv, var=var: self.on_fs_preset(pv, var)).pack_configure(padx=(0, 8))
             self._spin(r, var, lo, 100, 0.01, "%.2f", self.on_settings).pack(side="left")
 
-        b = self._card(t, "인디케이터 ms 숫자", tip="친 노트가 몇 ms 빨랐는지·늦었는지 인디케이터에 숫자로 보여줘요. [설정] → [인디케이터]의 칸과 같은 값이에요.")
-        self._ms_box(self._row(b, "ms 숫자"))
+        b = None if self.clean else self._card(t, "인디케이터 ms 숫자", tip="친 노트가 몇 ms 빨랐는지·늦었는지 인디케이터에 숫자로 보여줘요. [설정] → [인디케이터]의 칸과 같은 값이에요.")
+        if b is not None:
+            self._ms_box(self._row(b, "ms 숫자"))
 
         b = self._card(t, "영점")          # 설명은 [영점이란?]에 있음
         self._para(b, self.ZERO_ONLY, 10, fg=pal.WARN).pack(fill="x", pady=(0, 6))
@@ -1563,7 +1567,9 @@ class App(GraphDraw):
         seg.pack(anchor="w", padx=2, pady=(2, 4))
         look.round_card(seg, pal.BG, 8)
         self._subs, self._sub = {}, None
-        for name, make in zip(self.SET_PAGES, (self._build_screen, self._build_ind, self._build_win, self._build_color, self._build_lang)):
+        makes = {"화면·키": self._build_screen, "인디케이터": self._build_ind, "창·기록": self._build_win, "색": self._build_color, "Language": self._build_lang}
+        for name in self.SET_PAGES:
+            make = makes[name]
             bt = Btn(seg, name, lambda n=name: self._show_set(n, True), font=(FONT, 10, "bold"), padx=14, pady=4)
             bt.pack(side="left", padx=3, pady=3)
             fr = tk.Frame(t, bg=pal.BG)
@@ -1649,7 +1655,7 @@ class App(GraphDraw):
         self._btn(r, "폴더", self.on_open_dumps).pack(side="left", padx=(4, 0))
 
     def _build_color(self, t):
-        b = self._card(t, "화면 색", tip="누르면 바로 바뀌어요. 게임 위 인디케이터 색은 그대로예요.")
+        b = self._card(t, "화면 색", tip="누르면 바로 바뀌어요." if self.clean else "누르면 바로 바뀌어요. 게임 위 인디케이터 색은 그대로예요.")
         f = WrapFrame(b, bg=pal.CARD)
         f.pack(fill="x")
         for name in look.THEMES:
@@ -1674,8 +1680,7 @@ class App(GraphDraw):
             tk.Radiobutton(b, text=" " + name, value=k, variable=v, command=lambda: self.on_lang(v.get()),
                            **dict(look.toggle_kw(b, True), font=(FONT, 10))).pack(anchor="w", pady=3)
         self._btn(b, "번역 안내", lambda: self._help("번역 안내", "\n\n".join((
-                  "번역 안내", "번역은 100% AI가 했어요. 잘못 번역된 곳이 있을 수 있어요.",
-                  "오답노트는 번역을 지원하지 않아요. 대신 오답노트의 [글 복사]로 글을 모두 복사할 수 있어요.")))).pack(anchor="w", pady=(8, 0))
+                  "번역 안내", "번역은 100% AI가 했어요. 잘못 번역된 곳이 있을 수 있어요.",)))).pack(anchor="w", pady=(8, 0))
 
     def window_rect(self):
         """이 창이 화면에서 차지하는 곳 (테두리·제목 표시줄 몫 포함): 결과 화면 글자 인식 때 가리는 데 씀"""
@@ -2084,7 +2089,7 @@ class App(GraphDraw):
         if not cfg.get("auto_center"):
             tx = "꺼져 있어요."
         elif self.ses.in_song():                    # 곡 중간 숫자는 아직 움직이는 중이라, 바꾸라는 말은 곡이 끝난 뒤에만
-            tx = "재는 중이에요. 편하게 치세요. (판정선 %s ms 옮김 · %d노트)" % (fmt_ms(-a.off(self.ses._center())), a.n)
+            tx = "재는 중이에요. 편하게 치세요." if self.clean else "재는 중이에요. 편하게 치세요. (판정선 %s ms 옮김 · %d노트)" % (fmt_ms(-a.off(self.ses._center())), a.n)
         elif not self.ses.zero_known():
             tx = "판정선은 옮기고 있어요. 게임에 넣을 숫자는 영점을 맞춘 뒤에 알려드려요."
         else:
@@ -2143,7 +2148,7 @@ class App(GraphDraw):
         self.cfg["diag_8b"] = bool(self.var_diag.get())
         self.ctrl.save_cfg()
         if self.cfg["diag_8b"]:
-            self.set_status(msg="진단용 화면 저장 켬: 인디케이터가 잘못 본 것 같은 순간의 화면을 dumps 폴더에 저장해요 "
+            self.set_status(msg="진단용 화면 저장 켬: 디맥냥이가 잘못 본 것 같은 순간의 화면을 dumps 폴더에 저장해요 "
                                 "(켤 때마다 최대 40개, 1개 약 8MB). 문제가 있을 때만 켜고, [폴더]의 dump_*.npz와 "
                                 "그 판 _raw.csv를 보내 주세요.")
         else:
@@ -2608,7 +2613,7 @@ class App(GraphDraw):
                  "· 게임 100%(PERFECT)인데 디맥냥이 +43 ms(FAST) → 디맥냥이가 빠르게 재는 것 → 영점 올리기(+)\n"
                  "· 게임 100%인데 디맥냥이 −43 ms(SLOW) → 느리게 재는 것 → 영점 내리기(−)\n"
                  "· 게임 FAST인데 디맥냥이 0 근처 → 내리기(−),  게임 SLOW인데 0 근처 → 올리기(+)\n\n"
-                 "주의: 비교 기준은 게임의 100% 범위(노멀 ±41.67 / 하드 ±20.83)예요. 인디케이터의 FAST/SLOW는 "
+                 "주의: 비교 기준은 게임의 100% 범위(노멀 ±41.67 / 하드 ±20.83)예요. 디맥냥이의 FAST/SLOW는 "
                  "내가 정한 FAST/SLOW 범위 기준이라, 그 범위가 더 좁으면 게임 100%여도 FAST로 뜨는 게 정상이에요. "
                  "얼마나 바꿀지는 한 노트로는 몰라요 (위 예라면 적어도 +1.3 ms). 정확한 값은 [영점 조절하기]로.\n\n"
                  "빨리 맞추려면: 게임 FAST/SLOW 가이드를 켜고 MX 10 이하 곡을 두 판 치세요. 한 판은 일부러 빠르게(FAST와 90%가 많이), "
@@ -3096,7 +3101,9 @@ class App(GraphDraw):
         try:
             from .ind_state import bar_range
             fs = self.ses.fs_range()
-            if self.indicator is not None and self.indicator.moving:
+            if self.clean:
+                pass
+            elif self.indicator is not None and self.indicator.moving:
                 self._cfg(self.lbl_range, text="이동 중: 막대를 끌어서 옮기기 (기어 가운데 근처에서 자동으로 딱 맞춰짐) · "
                                               "막대를 한 번 클릭한 뒤 방향키 1px, Shift+방향키 10px · 휠 = 폭")
             else:
@@ -3130,7 +3137,7 @@ class App(GraphDraw):
         self._cfg(self.lbl_rec_t, text="추천 판정 타이밍" if eye else "추천 출력 타이밍 (귀판정)")
         self._cfg(self.lbl_now, text="지금 %+d" % (js if eye else out))
         # FAST/SLOW 개수는 곡마다 0부터 (다른 값은 모을수록 정확해지는 값이라 [초기화] 전까지 누적)
-        sf = self.ses.song_fs()
+        sf = None if self.clean and playing else self.ses.song_fs()      # 클린판: 치는 동안에는 안 보여 줌
         sc = sf[3] if sf and len(sf) > 3 else None
         self._cfg(big["fast"], text=str(sf[0]) if sf else "-")
         self._cfg(big["slow"], text=str(sf[1]) if sf else "-")
@@ -4038,8 +4045,8 @@ class CoachWindow:
         fr.pack(fill="both", expand=True, padx=8, pady=(8, 2))
         sb = ttk.Scrollbar(fr, style="Dm.Vertical.TScrollbar")
         sb.pack(side="right", fill="y")
-        tx = self.tx = tk.Text(fr, bg=pal.FIELD, fg=pal.FG, wrap="word", relief="flat", padx=12, pady=10,
-                               yscrollcommand=sb.set, font=(FONT, 10), spacing2=2, cursor="arrow")
+        tx = self.tx = tk.Text(fr, bg=pal.FIELD, fg=pal.FG, wrap="char" if lang.cur in ("ja", "zh", "zht") else "word", relief="flat",
+                               padx=12, pady=10, yscrollcommand=sb.set, font=(FONT, 10), spacing2=2, cursor="arrow")
         tx.pack(side="left", fill="both", expand=True)
         sb.config(command=tx.yview)
         tx.tag_configure("h", font=(FONT, 12, "bold"), foreground=pal.OKC, spacing1=14, spacing3=4)
@@ -4109,12 +4116,12 @@ class CoachWindow:
             if not rep:
                 self.replay = None
             kw = dict(trend=trend, title=title)
-            self._got = (coach.brief_text(rep, adv, self.cfg, habit=habit[0], **kw),
-                         coach.report_text(rep, adv, self.cfg, habit=habit[1], **kw))
+            self._got = (coach_lang.lines(coach.brief_text(rep, adv, self.cfg, habit=habit[0], **kw), title),
+                         coach_lang.lines(coach.report_text(rep, adv, self.cfg, habit=habit[1], **kw), title))
         except Exception as ex:
             C.log_error("오답노트 창")
             self.replay = None
-            self._got = ([("h", "오답노트"), ("p", "분석하지 못했어요: %r" % (ex,))],) * 2
+            self._got = (coach_lang.lines([("h", "오답노트"), ("p", "분석하지 못했어요: %r" % (ex,))]),) * 2
 
     def _wait(self):
         if not self.top.winfo_exists():
@@ -4153,7 +4160,7 @@ class CoachWindow:
                 tx.insert("end", (lab or "") + "\t", ("k", "klab"))
                 tx.insert("end", text + "\n", "k")
             elif st == "row":
-                tag = "rowh" if first_row or row[1][1] == "노트" else "row"
+                tag = "rowh" if first_row or row[1][1] == coach_lang.tr("노트") else "row"
                 first_row = False
                 tx.insert("end", "\t".join(row[1]) + "\n", tag)
             else:
@@ -4251,12 +4258,12 @@ class CoachWindow:
         self.btn_src.configure(text="오답노트로 돌아가기" if self.src_on else "근거 자료 보기")
         self.btn_tip.configure(text="리듬게임 팁 접기" if self.tips_on and not self.src_on else "리듬게임 팁 펼치기")
         if self.src_on:
-            return self.render(self.coach.sources_text(self.lines))
+            return self.render(coach_lang.lines(self.coach.sources_text(self.lines)))
         self.btn_num.configure(text="간단히 보기" if self.num_on else "숫자까지 자세히 보기")
         self.render(self.lines if self.num_on else self.brief)
         if self.bars:
             self._put_bars()
         if self.tips_on:
             at = self.tx.index("end-1c")
-            self.render(self.coach.tips_text(), add=True)
+            self.render(coach_lang.lines(self.coach.tips_text()), add=True)
             self.tx.yview(at)

@@ -528,3 +528,43 @@ def render(W, H, vis, R, fs, win, flashes, opts, moving=False, fl_ms=450.0, last
     if moving:
         cv.text("드래그 = 이동 · 휠 = 폭", W / 2, H - 9, 11, (255, 209, 102), 1.0)
     return cv
+
+
+# ---------------------------------------------------------------- OBS 인디케이터와 리플레이가 같이 씀
+FALLBACK_GEAR_W = 500     # 영역 보정 전이면 1080p 기본 기어 폭으로 계산
+
+
+def base_size(cfg):
+    """기존 디맥냥이의 게임 위 인디케이터와 똑같은 크기 (기어 폭 × 막대 폭 비율, 높이 58 + 글자 크기)"""
+    from .capture import indicator_size
+    from .ind_state import opts_of, side_w
+    o = opts_of(cfg)
+    g = cfg.get("geometry")
+    fw = (g["x1"] - g["x0"]) if g else FALLBACK_GEAR_W
+    w = int(fw * max(0.2, min(1.5, float(o["width_frac"]))))
+    return max(40, w) + 2 * side_w(o), int(indicator_size(o)[1])
+
+
+def to_png(canvas, size=None):
+    """ind_render.Canvas(premultiplied RGBA) → 투명 PNG 바이트.
+    size가 다르면 프로그램 안에서 크기를 바꾼다: 줄일 때는 면적 평균(INTER_AREA)이라
+    얇고 옅은 선도 사라지지 않는다 (OBS에서 줄이면 얇은 선이 지워짐)."""
+    import cv2
+    import numpy as np
+    p = canvas.px
+    if size is not None and (size[0], size[1]) != (p.shape[1], p.shape[0]):
+        interp = cv2.INTER_AREA if size[0] < p.shape[1] else cv2.INTER_LINEAR
+        p = cv2.resize(p, (int(size[0]), int(size[1])), interpolation=interp)   # premultiplied 상태로 (가장자리 정확)
+    a = p[..., 3]
+    d, clear = np.maximum(a, 1e-6), a <= 1e-6
+    out = np.empty(p.shape, np.uint8)
+    for i, k in enumerate((2, 1, 0, 3)):                       # BGRA (straight alpha)
+        v = a * 255.0 if k == 3 else p[..., k] / d * 255.0
+        v += 0.5
+        if k != 3:
+            v[clear] = 0.5
+        out[..., i] = np.clip(v, 0, 255, out=v)
+    ok, buf = cv2.imencode(".png", out, [cv2.IMWRITE_PNG_COMPRESSION, 1])
+    if not ok:
+        raise RuntimeError("PNG 변환 실패")
+    return buf.tobytes()

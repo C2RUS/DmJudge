@@ -405,7 +405,8 @@ def main():
                 except Exception:
                     log_error("기록 저장")
             ind.close()
-            obs.close()
+            if obs is not None:
+                obs.close()
             key_stop.set()
             p = procs.get("key")
             if p is not None:
@@ -427,15 +428,16 @@ def main():
     root.report_callback_exception = tk_error
     ctrl = Ctrl()
     app = App(root, cfg, ses, ctrl)
-    from dmjudge.edition import is_obs
-    from dmjudge.obs_server import ObsIndicator
-    overlay = None
+    from dmjudge.edition import is_clean, is_obs
+    overlay = obs = None
     if not is_obs():                     # 안전판(OBS판)에는 indicator.py(게임 위에 띄우는 창)가 아예 없음
         from dmjudge.indicator import Indicator
         overlay = Indicator(root, cfg, ses)
         overlay.on_save = ctrl.save_cfg
         overlay.on_moved = app.schedule_restart
-    obs = ObsIndicator(cfg, ses, track_latency=overlay is None)   # OBS 브라우저 소스
+    if not is_clean():                   # 클린판에는 obs_server.py도 없음: 치는 동안 보여 주는 것이 없음
+        from dmjudge.obs_server import ObsIndicator
+        obs = ObsIndicator(cfg, ses, track_latency=overlay is None)   # OBS 브라우저 소스
     app.indicator = overlay
     app.obs = obs
     if not cfg.get("geometry") and "tut" not in cfg:      # 처음 켠 사람: 튜토리얼부터
@@ -453,7 +455,8 @@ def main():
                     overlay.update(force)
                 except Exception as e:
                     err = e
-            obs.update(force)
+            if obs is not None:
+                obs.update(force)
             if err is not None:
                 raise err
 

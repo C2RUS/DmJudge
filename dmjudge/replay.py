@@ -1239,9 +1239,8 @@ class ReplayWindow:
     def _judge_text(self, got=None):
         """막대를 끈 인디케이터와 똑같은 FAST/SLOW·ms 글자. 무엇을 띄울지(IndModel)와 그림(render)은 인디케이터 것을 그대로 쓰고,
         기준·크기·색·머무는 시간·자리는 이 창의 옵션(처음에는 인디케이터 설정과 같음)을 따른다. 재생 속도와 상관없이 실제 시간만큼 떠 있음"""
-        from .ind_render import render
+        from .ind_render import base_size, render, to_png
         from .ind_state import IndModel, opts_of
-        from .obs_server import base_size, to_png
         app, live = self.app, self.app.cfg
         fs = self.fsw[self.v_fsw.get()] or self.win
         io, ts = dict(live.get("indicator") or {}), self.n_ts.val / 100.0

@@ -2247,7 +2247,9 @@ def read_note(rep):
     if tot <= 0 or 0.85 * tot <= rep["n"] <= 1.10 * tot:
         return None
     if rep["n"] < tot:
-        return "게임 노트 %s개 중 %s개만 읽은 판이라 분석하지 않았어요. 인디케이터나 디맥냥이 창이 기어를 가리지 않는지, [설정]의 노트 스킨이 게임과 맞는지 봐 주세요." % (
+        from .edition import is_clean
+        return ("게임 노트 %s개 중 %s개만 읽은 판이라 분석하지 않았어요. 디맥냥이 창이 기어를 가리지 않는지, [설정]의 노트 스킨이 게임과 맞는지 봐 주세요." if is_clean() else
+                "게임 노트 %s개 중 %s개만 읽은 판이라 분석하지 않았어요. 인디케이터나 디맥냥이 창이 기어를 가리지 않는지, [설정]의 노트 스킨이 게임과 맞는지 봐 주세요.") % (
             format(tot, ","), format(rep["n"], ","))
     return "노트가 아닌 그림이 섞여 읽힌 판이라 분석하지 않았어요 (게임 %s개, 디맥냥이 %s개). [설정]의 노트 스킨이 게임과 맞는지 봐 주세요." % (
         format(tot, ","), format(rep["n"], ","))
@@ -2882,7 +2884,7 @@ def _find(rep, cfg=None):
         if ru and ru["n"] >= 10 and abs(ru["mean"]) / max(ru["se"], 1e-9) / IF >= 3.5 and (ru["mean"] <= -5.0 or ru["mean"] >= 6.0):
             fast_ = ru["mean"] < 0
             out.append(_adv("shape_rush_" + tag, abs(ru["mean"]) * 1.2,
-                            "%s %s" % (nm, "전체를 급하게 몰아침" if fast_ else "이 갈수록 늘어짐"), nm,
+                            "%s 전체를 급하게 몰아침" % nm if fast_ else "%s 갈수록 늘어짐" % josa(nm, "이가"), nm,
                             "둘째 노트부터 마지막 노트까지 누른 간격이 악보보다 평균 %.1f ms %s (%s %d개, 평균 %.1f노트)."
                             % (abs(ru["mean"]), "짧음" if fast_ else "김", nm, ru["n"], sh["len"]),
                             ("빠른 패턴이 나오면 박자보다 손가락 움직임에 맡겨 한꺼번에 쓸어 버려요."
@@ -4195,7 +4197,10 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
 def tips_text():
     """[리듬게임 팁 펼치기]: 곡과 상관없는 팁"""
     L = [("h", "리듬게임 팁 (곡과 상관없이 늘 지키면 좋은 것)")]
+    from .edition import is_clean
     for t, d, s in GENERAL_TIPS:
+        if is_clean() and t == "인디케이터는 가끔 끄고 쳐 보세요":      # 클린판에는 인디케이터가 없음
+            continue
         L += [("t", t), ("p", d), ("src", t, s)]
     return L
 

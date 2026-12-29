@@ -17,14 +17,14 @@ import sys
 import threading
 import time
 
-VERSION = "0.8.9"
+VERSION = "0.9.0"
 MAX_BYTES = 40 * 1024 * 1024
 _BUSY = ("check", "down", "test")
 
 
 def repo():
-    from .edition import is_obs
-    return "DmJudge-OBS" if is_obs() else "DmJudge"
+    from .edition import is_clean, is_obs
+    return "DmJudge-Pure" if is_clean() else "DmJudge-OBS" if is_obs() else "DmJudge"
 
 
 def info_url():

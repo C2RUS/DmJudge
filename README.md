@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.8.9-ffd166" alt="version 0.8.9">
+  <img src="https://img.shields.io/badge/version-0.9.0-ffd166" alt="version 0.9.0">
   <img src="https://img.shields.io/badge/Windows-10_·_11-3ab7ff" alt="Windows 10 · 11">
   <img src="https://img.shields.io/badge/buttons-4B_·_5B_·_6B_·_8B-6fcf7f" alt="buttons 4B · 5B · 6B · 8B">
   <img src="https://img.shields.io/badge/language-KO_·_EN_·_JA_·_ZH-b388ff" alt="language KO · EN · JA · ZH">
@@ -348,7 +348,7 @@
 - **게임 창이 맨 앞일 때만 키 기록**
 - **진단용 화면 저장** (기본 꺼짐): 노트 인식 문제를 제보할 때만 켜요. 켜면 문제가 된 순간의 화면을 `dumps` 폴더에 저장해요 (한 번에 최대 40개, 개당 약 8MB).
 - **화면 색**: 다크 골드(기본) · 라이트 · 핑크 등 아홉 가지 중에 골라요. 누르면 바로 바뀌어요.
-- **Language**: 한국어 · English · 日本語 · 简体中文 · 繁體中文 중에 골라요. 번역은 100% AI가 해서 틀린 곳이 있을 수 있어요. 오답노트 본문은 한국어로만 나와요. [글 복사]로 번역기에 옮겨 볼 수 있어요.
+- **Language**: 한국어 · English · 日本語 · 简体中文 · 繁體中文 중에 골라요. 번역은 100% AI가 해서 틀린 곳이 있을 수 있어요. 오답노트 본문도 고른 언어로 나와요.
 - **노트 색**: 리플레이와 튜토리얼 키 그림의 사이드 트랙 · 트리거 · 노트 색을 색판이나 RGB 숫자로 정해요.
 
 더 자세한 설명은 **[MANUAL.txt](MANUAL.txt)** 에 있어요.
@@ -464,6 +464,10 @@
 </details>
 
 ## 업데이트 내역
+
+### v0.9.0
+- **오답노트 번역**: [설정] → Language에서 고른 언어(English · 日本語 · 简体中文 · 繁體中文)로 오답노트 본문도 나와요. 직역하지 않고 리듬게임에서 쓰는 말로 옮겼어요.
+- **클린 디맥냥이**: 인디케이터와 OBS 인디케이터를 아예 뺀 판을 따로 냈어요 → [DmJudge-Pure](https://github.com/rne123/DmJudge-Pure)
 
 ### v0.8.9
 - **처음 켤 때**: 동그란 노트 스킨을 쓰면 첫 판에서 기어를 못 찾던 문제를 고쳤어요. 이제 노트가 내려오면 몇 초 안에 찾아요.
