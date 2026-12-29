@@ -4034,6 +4034,7 @@ class CoachWindow:
         title = title or ("방금 친 곡" if make is None else "불러온 곡")
         self.lines = [("p", lang.tr("오답노트를 만들고 있어요…"))]
         self._got = None                     # 계산이 끝나면 보여 줄 글
+        self._raw, self.ko = None, False     # 번역하기 전 글, [원문 보기]를 눌렀나
         self.bars, self.bar_i = [], None     # 패턴 막대그래프 자료, 보고 있는 것
 
         top = self.top = tk.Toplevel(app.root)
@@ -4072,6 +4073,8 @@ class CoachWindow:
         self.btn_num.pack(side="left")
         self.btn_copy = Btn(fb, text="글 복사", hold=("복사했어요",), command=self.on_copy, bg=pal.BTN, fg=pal.FG,
                                  relief="flat", font=(FONT, 9), padx=8)      # 다 만들어지면 나옴
+        self.btn_ko = Btn(fb, text="원문 보기", hold=("번역 보기",), command=self.toggle_ko, bg=pal.BTN, fg=pal.FG,
+                                 relief="flat", font=(FONT, 9), padx=8)      # 한국어가 아닐 때만 나옴
         self.btn_rep = Btn(fb, text="이 곡 리플레이", command=self.on_replay, bg=pal.BTN, fg=pal.FG,
                                  relief="flat", font=(FONT, 9), padx=8)      # 다 만들어지면 나옴
         self.src_on = self.tips_on = self.num_on = False   # 근거 자료 / 오답노트 끝에 팁 / 수치와 표
@@ -4116,8 +4119,8 @@ class CoachWindow:
             if not rep:
                 self.replay = None
             kw = dict(trend=trend, title=title)
-            self._got = (coach_lang.lines(coach.brief_text(rep, adv, self.cfg, habit=habit[0], **kw), title),
-                         coach_lang.lines(coach.report_text(rep, adv, self.cfg, habit=habit[1], **kw), title))
+            self._raw = coach.brief_text(rep, adv, self.cfg, habit=habit[0], **kw), coach.report_text(rep, adv, self.cfg, habit=habit[1], **kw)
+            self._got = tuple(coach_lang.lines(x, title) for x in self._raw)
         except Exception as ex:
             C.log_error("오답노트 창")
             self.replay = None
@@ -4131,6 +4134,8 @@ class CoachWindow:
             return
         self.brief, self.lines = self._got
         self.btn_copy.pack(side="left", padx=(4, 0))
+        if self._raw and lang.cur != "ko":
+            self.btn_ko.pack(side="left", padx=(4, 0))
         if self.replay:
             self.btn_rep.pack(side="left", padx=4)
         self._draw_view()
@@ -4160,7 +4165,7 @@ class CoachWindow:
                 tx.insert("end", (lab or "") + "\t", ("k", "klab"))
                 tx.insert("end", text + "\n", "k")
             elif st == "row":
-                tag = "rowh" if first_row or row[1][1] == coach_lang.tr("노트") else "row"
+                tag = "rowh" if first_row or row[1][1] in ("노트", coach_lang.tr("노트")) else "row"
                 first_row = False
                 tx.insert("end", "\t".join(row[1]) + "\n", tag)
             else:
@@ -4179,6 +4184,20 @@ class CoachWindow:
         self.num_on, self.src_on = not self.num_on or self.src_on, False
         self._draw_view()
 
+    def toggle_ko(self):
+        """번역하기 전 한국어 글로, 다시 누르면 번역으로. 보던 자리쯤에 그대로 둔다"""
+        at = self.tx.yview()[0]
+        self.ko = not self.ko
+        self.brief, self.lines = self._raw if self.ko else self._got
+        self.btn_ko.configure(text="번역 보기" if self.ko else "원문 보기")
+        self.tx.configure(wrap="word" if self.ko or lang.cur == "en" else "char")
+        self._draw_view()
+        self.tx.update_idletasks()
+        self.tx.yview_moveto(at)
+
+    def _tr(self, lines):
+        return lines if self.ko else coach_lang.lines(lines)
+
     def toggle_tips(self):
         """오답노트 끝에 리듬게임 팁을 펼치고 그 자리로 옮긴다. 접으면 보던 자리로"""
         if self.src_on:                      # 근거 자료를 보던 중이면 오답노트로 돌아가 펼친 채로
@@ -4193,13 +4212,13 @@ class CoachWindow:
 
     def _put_bars(self):
         """맨 위에 '많이 나가는 패턴' 막대그래프 (글과 같이 스크롤됨. 글을 새로 쓰면 지워지므로 그때마다 새로 만듦)"""
-        tx, bg = self.tx, pal.FIELD
+        tx, bg, T = self.tx, pal.FIELD, lang.Raw if self.ko else str
         if self.bar_i is None:
             self.bar_i = 0                                   # 처음에는 이 곡
         fr = tk.Frame(tx, bg=bg)
         hd = tk.Frame(fr, bg=bg)
         hd.pack(fill="x")
-        tk.Label(hd, text="많이 나가는 패턴", bg=bg, fg=pal.OKC, font=(FONT, 12, "bold")).pack(side="left")
+        tk.Label(hd, text=T("많이 나가는 패턴"), bg=bg, fg=pal.OKC, font=(FONT, 12, "bold")).pack(side="left")
         cv = tk.Canvas(fr, bg=bg, highlightthickness=0, height=10)
         btns = []
 
@@ -4220,7 +4239,7 @@ class CoachWindow:
             top = max([r[1] for r in rows] + [avg]) or 1.0
             for k, (nm, p, o, n) in enumerate(rows):
                 y = 6 + k * h
-                cv.create_text(x0 - 10, y + 9, text=nm, anchor="e", fill=pal.FG, font=(FONT, 9))
+                cv.create_text(x0 - 10, y + 9, text=T(nm), anchor="e", fill=pal.FG, font=(FONT, 9))
                 cv.create_rectangle(x0, y, x1, y + 18, fill=pal.CARD, width=0)
                 if o:
                     cv.create_rectangle(x0, y, x0 + max(2, (x1 - x0) * p / top), y + 18, fill=pal.OKC if p > avg else pal.DIM, width=0)
@@ -4228,15 +4247,15 @@ class CoachWindow:
                 cv.create_text(W - 4, y + 9, text="%s/%s" % (format(o, ","), format(n, ",")), anchor="e", fill=pal.DIM, font=(FONT, 8))
             H, x = 6 + len(rows) * h, x0 + (x1 - x0) * avg / top
             cv.create_line(x, 2, x, H, fill=pal.FG, dash=(3, 3))
-            cv.create_text(max(x0 + 40, min(x1 - 40, x)), H + 8, text="내 평균 %.1f%%" % (avg * 100), fill=pal.FG, font=(FONT, 8))
+            cv.create_text(max(x0 + 40, min(x1 - 40, x)), H + 8, text=T("내 평균 %.1f%%" % (avg * 100)), fill=pal.FG, font=(FONT, 8))
             full = 24 + max(min(8, len(b[3])) for b in self.bars) * h      # 셋 중 가장 긴 것에 맞춤: 바꿔 봐도 아래 글이 안 밀리게
             if int(cv["height"]) != full:
                 cv.configure(height=full)
         for k in reversed(range(len(self.bars))):
-            b = Btn(hd, text=self.bars[k][0], command=lambda k=k: show(k), bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8)
+            b = Btn(hd, text=T(self.bars[k][0]), command=lambda k=k: show(k), bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8)
             b.pack(side="right", padx=(4, 0))
             btns.insert(0, b)
-        tk.Label(fr, text="친 노트 중 100% 범위 밖으로 나간 비율이에요. 놓친 노트는 안 셌어요.", bg=bg, fg=pal.DIM, font=(FONT, 9),
+        tk.Label(fr, text=T("친 노트 중 100% 범위 밖으로 나간 비율이에요. 놓친 노트는 안 셌어요."), bg=bg, fg=pal.DIM, font=(FONT, 9),
                  anchor="w").pack(fill="x", pady=(2, 4))
         cv.pack(fill="x")
         cv.bind("<Configure>", draw)
@@ -4258,12 +4277,12 @@ class CoachWindow:
         self.btn_src.configure(text="오답노트로 돌아가기" if self.src_on else "근거 자료 보기")
         self.btn_tip.configure(text="리듬게임 팁 접기" if self.tips_on and not self.src_on else "리듬게임 팁 펼치기")
         if self.src_on:
-            return self.render(coach_lang.lines(self.coach.sources_text(self.lines)))
+            return self.render(self._tr(self.coach.sources_text(self.lines)))
         self.btn_num.configure(text="간단히 보기" if self.num_on else "숫자까지 자세히 보기")
         self.render(self.lines if self.num_on else self.brief)
         if self.bars:
             self._put_bars()
         if self.tips_on:
             at = self.tx.index("end-1c")
-            self.render(coach_lang.lines(self.coach.tips_text()), add=True)
+            self.render(self._tr(self.coach.tips_text()), add=True)
             self.tx.yview(at)

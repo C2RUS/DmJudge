@@ -1,7 +1,7 @@
 """화면 글 번역 (영어·일본어·중국어 간체·번체). 프로그램 안의 글은 모두 한국어 그대로이고, 창에 그리는 순간에만 바꾼다.
 
 그래서 비교·저장·계산은 언어와 상관없이 똑같고, 한국어로 쓸 때는 아무것도 끼어들지 않는다 (use가 다른 언어를 고를 때 처음 끼움).
-번역은 lang.json: {한국어: [영어, 일본어, 간체, 번체]}. 없는 글은 한국어로 나온다. 오답노트 본문은 coach_lang.py가 따로 한다 (일본어만).
+번역은 lang.json: {한국어: [영어, 일본어, 간체, 번체]}. 없는 글은 한국어로 나온다. 오답노트 본문은 coach_lang.py가 따로 한다.
 """
 from __future__ import annotations
 
@@ -149,9 +149,13 @@ def _parts(s, deep):
     return None
 
 
+class Raw(str):
+    """번역하지 않고 한국어 그대로 보일 글 (오답노트의 [원문 보기])"""
+
+
 def tr(s):
     """화면에 그릴 글. 번역이 없으면 줄마다 되는 것만, 그것도 없으면 그대로"""
-    if cur == "ko" or not isinstance(s, str) or not s or not _HAN.search(s) or s.strip() in ("한국어", "가"):
+    if cur == "ko" or not isinstance(s, str) or isinstance(s, Raw) or not s or not _HAN.search(s) or s.strip() in ("한국어", "가"):
         return s
     t = _cache.get(s)
     if t is None:

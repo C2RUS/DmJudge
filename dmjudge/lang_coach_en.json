@@ -888,5 +888,6 @@
 "따로 고칠 버릇은 안 보여요. 틀린 노트는 그때그때 나온 실수예요.": "No particular habit to fix. The notes you missed were one-off mistakes.",
 "완벽해요! 고칠 게 없어요.": "Perfect! Nothing to fix.",
 "가": "",
-"게임 노트 %s개 중 %s개만 읽은 판이라 분석하지 않았어요. 디맥냥이 창이 기어를 가리지 않는지, [설정]의 노트 스킨이 게임과 맞는지 봐 주세요.": "Only {1} of the game's {0} notes were read, so this play wasn't analyzed. Check that the DmJudge window isn't covering the gear, and that the note skin in [Settings] matches the game."
+"게임 노트 %s개 중 %s개만 읽은 판이라 분석하지 않았어요. 디맥냥이 창이 기어를 가리지 않는지, [설정]의 노트 스킨이 게임과 맞는지 봐 주세요.": "Only {1} of the game's {0} notes were read, so this play wasn't analyzed. Check that the DmJudge window isn't covering the gear, and that the note skin in [Settings] matches the game.",
+"±%.1f → ±%.1f ms (%s)": "±{0} → ±{1} ms ({2})"
 }
