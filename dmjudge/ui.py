@@ -1583,9 +1583,8 @@ class App(GraphDraw):
             for n, (bt, _, _) in self._subs.items():
                 on = n == name
                 bt.configure(bg=pal.BTN_ON if on else pal.CARD, fg=pal.FG if on else pal.DIM)
-        if save and self.cfg["ui"].get("set_page") != name:
-            self.cfg["ui"]["set_page"] = name
-            self.ctrl.save_cfg()
+        if save:
+            self.cfg["ui"]["set_page"] = name          # 파일에는 다음에 저장할 때나 끌 때 같이
 
     def go_page(self, name):
         """이름으로 화면 열기 ([설정] 안의 쪽 이름도 됨)"""
@@ -1783,6 +1782,18 @@ class App(GraphDraw):
         self._draw_line()                  # 기록이 없어도 초록 띠(100% 범위)는 새 값으로
         self.refresh()
 
+    _save_job = None
+
+    def _save_soon(self):
+        """[+]를 누르고 있을 때처럼 연달아 바뀌는 값: 멈춘 뒤 한 번만 파일에 (끄면 on_close가 저장)"""
+        if self._save_job is not None:
+            self.root.after_cancel(self._save_job)
+
+        def go():
+            self._save_job = None
+            self.ctrl.save_cfg()
+        self._save_job = self.root.after(300, go)
+
     def on_calib_manual(self):
         try:
             v = round(max(-40.0, min(40.0, float(self.var_calib.get()))), 1)
@@ -1815,7 +1826,7 @@ class App(GraphDraw):
         io.update(new)
         for k in ("fs_text", "ms_all", "fs_label_win"):      # 예전 방식 설정은 지움
             io.pop(k, None)
-        self.ctrl.save_cfg()
+        self._save_soon()
         if self.indicator is not None:
             self.indicator.update(force=True)
         if self.obs is not None:
@@ -1832,7 +1843,7 @@ class App(GraphDraw):
         oo["enabled"] = bool(self.var_obs.get())
         oo["scale"] = sc
         oo.pop("width", None)
-        self.ctrl.save_cfg()
+        self._save_soon()
         if self.obs is not None:
             self.obs.update(force=True)
         self.refresh()
@@ -1890,8 +1901,7 @@ class App(GraphDraw):
         self._show_page(i)
         if self.cfg["ui"].get("tab_name") != self.TAB_NAMES[i]:
             self.cfg["ui"]["tab"] = i
-            self.cfg["ui"]["tab_name"] = self.TAB_NAMES[i]
-            self.ctrl.save_cfg()
+            self.cfg["ui"]["tab_name"] = self.TAB_NAMES[i]      # 파일에는 다음에 저장할 때나 끌 때 같이 (느린 디스크에서 탭을 옮길 때마다 멈추지 않게)
 
     def on_alpha(self):
         try:
@@ -1903,7 +1913,7 @@ class App(GraphDraw):
             self.root.attributes("-alpha", a)
         except Exception:
             pass
-        self.ctrl.save_cfg()
+        self._save_soon()
 
     def _paint_mode(self):
         """고른 모드는 노랑. 자동이면 [자동]이 노랑이고, 지금 판별된(또는 지난) 모드는 옅은 노랑"""

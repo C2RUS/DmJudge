@@ -271,9 +271,33 @@ def main():
                     p.join(timeout=1)
             procs["cap"] = None
 
+        swapping = None                          # 새것으로 바꾸려고 꺼지기를 기다리는 캡처 프로세스
+
         def restart_capture(self):
-            self.stop_capture()
-            self.start_capture()
+            """앞의 캡처가 다 꺼지면 새로 켬. 기다리는 동안 창은 멈추지 않는다 (막 켜지는 중인 것은 다 켜진 뒤에야 꺼져서
+            버튼을 연달아 누르면 한 번에 0.6초씩, 캡처가 멈춰 있으면 3초까지 창이 멈췄음)"""
+            p = procs.get("cap")
+            if p is None:
+                self.start_capture()
+                return
+            cap_stop.set()
+            if self.swapping is p:               # 이미 기다리는 중: 새것은 켜질 때의 설정으로 켜짐
+                return
+            self.swapping, end = p, time.time() + 3.0
+
+            def look():
+                if self.ended or procs.get("cap") is not p:      # 그새 다른 곳에서 끔 (영역 보정, 끄기)
+                    self.swapping = None
+                    return
+                if p.is_alive() and time.time() < end:
+                    root.after(10, look)
+                    return
+                self.swapping = None
+                if p.is_alive():
+                    p.terminate()                # 3초를 기다려도 안 꺼짐
+                self.stop_capture()
+                self.start_capture()
+            root.after(10, look)
 
         def calibrate(self):
             from dmjudge.calibrate import run_calibration

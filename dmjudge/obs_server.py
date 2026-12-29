@@ -202,6 +202,7 @@ class ObsIndicator:
         self._job = None
         self._stop = False
         self._wthread = None
+        self._ending = None                       # 끄는 중인 서버
         self._again = 0.0                         # 이때까지는 다시 열어 보지 않음
 
     # ------------------------------------------------------------ 서버
@@ -220,9 +221,17 @@ class ObsIndicator:
         if time.monotonic() < self._again:       # 방금 못 열었음: 화면을 그릴 때마다 다시 열어 보지 않음
             return False
         from http.server import ThreadingHTTPServer
+        from socketserver import TCPServer
+        if self._ending is not None:             # 방금 끈 서버가 번호를 놓을 때까지 (안 그러면 주소가 바뀜)
+            self._ending.join(timeout=1.0)
+            self._ending = None
 
         class Server(ThreadingHTTPServer):
             allow_reuse_address = False          # 윈도우에서는 켜 두면 다른 프로그램이 쓰는 번호도 열려서 엉뚱한 쪽이 받음
+
+            def server_bind(self):               # 원래 것은 이 PC의 이름을 네트워크에 물어봐서, 인터넷 설정에 따라 창이 몇 초씩 멈춤
+                TCPServer.server_bind(self)
+                self.server_name, self.server_port = self.server_address[:2]
         try:
             base = max(1024, min(65525, int(obs_opts(self.cfg).get("port", DEFAULT_PORT))))
         except (TypeError, ValueError):
@@ -264,11 +273,15 @@ class ObsIndicator:
         with hub.cond:
             hub.closed = True
             hub.cond.notify_all()
-        try:
-            httpd.shutdown()
-            httpd.server_close()
-        except Exception:
-            pass
+
+        def end():                                # 멈추는 데 0.2초까지 걸려 따로 (창이 멈추지 않게)
+            try:
+                httpd.shutdown()
+                httpd.server_close()
+            except Exception:
+                pass
+        self._ending = threading.Thread(target=end, daemon=True)
+        self._ending.start()
 
     # ------------------------------------------------------------ 그리기
     def update(self, force=False):

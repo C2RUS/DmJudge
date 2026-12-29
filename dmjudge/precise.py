@@ -33,16 +33,22 @@ class Second:
         self.jumps = []                                   # 밀린 화면을 따라잡은 시각 (기록용)
         self.vr = 0.0                                     # 천천히 따라가는 빠르기 — _front용
         self.un = []                                      # 스크롤을 아직 믿을 수 없는 동안 본 화면들 (시각, 덩어리) — _relock용
+        self.back = []                                    # 속도를 모르는 동안 본 화면들 — _boot용
         self.live = 0                                     # 바로 앞 화면에서 본 노트 중 이번 화면에도 보여야 할 수
         self.gone = None                                  # 보이던 노트가 한 화면 만에 모두 사라진 시각 (아직 확인 중)
         self.wipes = []                                   # 확인된 것: 빠른 재시작이면 판정선은 그대로인 채 노트만 모두 사라짐
 
+    GAP = 12.0                                            # 속도를 잴 때 견주는 화면 사이 (ms). 60Hz 한 장(16.7)보다 짧게
+
     def _boot(self, obs, t):
-        """속도를 모를 때: 앞 화면과 같은 자리 덩어리들이 함께 움직인 거리"""
-        if self.prev is None or not 0 < t - self.prev[0] < 100:
+        """속도를 모를 때: 앞 화면과 같은 자리 덩어리들이 함께 움직인 거리.
+        주사율이 높으면 바로 앞 화면과는 1px 남짓밖에 안 달라 움직인 줄 몰랐음 (240Hz 배속 1.0, 360Hz 배속 1.5까지 노트를 모두 놓침, 2026-12-29)
+        → 늘 GAP ms 넘게 떨어진 화면과 견줌 (60Hz에서는 바로 앞 화면)"""
+        prev = next((b for b in reversed(self.back) if t - b[0] >= self.GAP), self.prev)
+        if prev is None or not 0 < t - prev[0] < 100:
             return
-        lim, dt = 0.25 * (self.g["occl_y"] - self.g["top"]), t - self.prev[0]
-        ds = sorted((y - y0) / dt for ch, y, *_ in obs for c0, y0, *_ in self.prev[1] if c0 == ch and 1.0 < y - y0 < lim)
+        lim, dt = 0.25 * (self.g["occl_y"] - self.g["top"]), t - prev[0]
+        ds = sorted((y - y0) / dt for ch, y, *_ in obs for c0, y0, *_ in prev[1] if c0 == ch and 1.0 < y - y0 < lim)
         if ds:
             best = max(ds, key=lambda d: sum(abs(d - x) < 0.06 * d for x in ds))
             near = [x for x in ds if abs(x - best) < 0.06 * best]
@@ -58,6 +64,8 @@ class Second:
             return None
         cur = [o for o in obs if not o[4]]
         if not cur:
+            return None
+        if self.un and 0 <= t - self.un[-1][0] < self.GAP:            # 주사율이 높아도 같은 시간(0.15초)을 보게
             return None
         self.un = [u for u in self.un if t - u[0] <= 150.0][-9:] + [(t, cur)]
         if len(self.un) < 5:
@@ -106,6 +114,10 @@ class Second:
                 self.lost, self.seen = 0, None
         old = self.prev[1] if self.prev else []
         self.prev = (t, obs)
+        if self.v is None or self.lost:
+            self.back = [b for b in self.back if t - b[0] < 100.0] + [self.prev]
+        elif self.back:
+            self.back = []
         relock = self._relock(obs, t)
         if relock:                                        # 틀린 속도로 등록한 것은 버리고, 가림선을 지난 노트만 둠
             self.tr = [k for k in self.tr if k.p + self.G > g["occl_y"]]

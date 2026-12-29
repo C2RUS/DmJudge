@@ -22,6 +22,7 @@ _TMP = np.frombuffer(_raw[_N:], np.uint8).reshape(_N, 18, 12).astype(np.float32)
 # 1080p 기준 숫자 칸 (x 300~432, 줄 시작 y = 286 + 30*i, 글자 높이 약 19)
 X0, X1, Y0, Y1 = 300, 432, 275, 645
 ROW_Y = [286 + 30 * i for i in range(12)]
+SURE = 12.0          # 색에 기준을 맞춰 읽을 때 2등 숫자와의 여유 (사진 210장 x 색 9가지: 잘못 읽은 것은 모두 11.4 아래)
 MAX_DIST = 60.0      # 표본과의 차이(픽셀 합, 216칸 중) — 이보다 크면 숫자가 아님
 
 
@@ -40,14 +41,35 @@ def to_1080(frame):
     return g
 
 
-def _mask(im):
-    hsv = cv2.cvtColor(im[Y0:Y1, X0:X1], cv2.COLOR_BGR2HSV)
-    return ((hsv[..., 2] > 150) & (hsv[..., 1] > 110)).astype(np.uint8)
+V_MIN, S_MIN = 150, 110
+# 게임이 숫자마다 정해 둔 색 (색조, 진하기, 밝기). 저장된 결과 사진 81장으로 잼
+ROW_INK = [(23, 248, 253), (22, 237, 251), (20, 222, 250), (17, 204, 247), (13, 186, 245), (7, 160, 242),
+           (178, 145, 240), (171, 163, 238), (167, 178, 234), (164, 188, 233), (164, 189, 234), (1, 252, 178)]
+BOX_INK = [(24, 255, 255), (162, 154, 255), (4, 213, 253)]      # MAX 100%, MAX 1~90%, BREAK
 
 
-def _classify(t):
+def _mask(hsv, ink=None):
+    """숫자 글자만 남긴 그림. ink가 있으면 기준을 지금 화면에 나온 그 색에 맞춤: HDR·그래픽카드 색 설정·게임 필터로
+    화면이 어둡거나 옅은 PC (BREAK는 밝기가 178뿐이라 16%만 어두워도 고정 기준으로는 못 읽었음, 2026-12-29). 그 색이 없으면 None"""
+    s, v = hsv[..., 1], hsv[..., 2]
+    if ink is None:
+        return ((v > V_MIN) & (s > S_MIN)).astype(np.uint8)
+    h0, s0, v0 = ink
+    d = np.abs(hsv[..., 0].astype(int) - h0)
+    on = (np.minimum(d, 180 - d) <= 8) & (s >= 45) & (v >= 60)
+    a, b = s[on].astype(int), v[on].astype(int)
+    if len(a) < 40:
+        return None
+    k = np.argsort(a * b)[-40:]                    # 글자 속 (가장 진하고 밝은 40칸)
+    return ((v > np.median(b[k]) * V_MIN / v0) & (s > np.median(a[k]) * S_MIN / s0)).astype(np.uint8)
+
+
+def _classify(t, sure=False):
+    """(숫자, 표본과의 차이). sure: 다른 숫자와도 비슷하면 차이를 크게 돌려줘서 안 읽게 함"""
     d = np.abs(_TMP - t).sum(axis=(1, 2))
     i = int(np.argmin(d))
+    if sure and d[_DIG != _DIG[i]].min() - d[i] < SURE:
+        return int(_DIG[i]), 1e9
     return int(_DIG[i]), float(d[i])
 
 
@@ -77,12 +99,17 @@ def _split_wide(r, gs):
 def read(frame, need_1080=True):
     """결과 화면이면 12개 숫자 리스트, 아니면 None"""
     im = to_1080(frame) if need_1080 else frame
-    m = _mask(im)
+    hsv = cv2.cvtColor(im[Y0:Y1, X0:X1], cv2.COLOR_BGR2HSV)
+    v = _read_rows(hsv, [None] * 12)
+    return v if v is not None else _read_rows(hsv, ROW_INK)
+
+
+def _read_rows(hsv, inks):
     out, rights = [], []
-    for y in ROW_Y:
+    for y, ink in zip(ROW_Y, inks):
         a, b = y - Y0 - 3, y - Y0 + 22
-        r = m[a:b]
-        if r.sum() < 20:
+        r = _mask(hsv[a:b], ink)
+        if r is None or r.sum() < 20:
             return None
         n, lab, st, _ = cv2.connectedComponentsWithStats(r, 8)
         gs = sorted((st[i, 0], st[i, 1], st[i, 2], st[i, 3]) for i in range(1, n) if st[i, 4] >= 6)
@@ -94,7 +121,7 @@ def read(frame, need_1080=True):
             if not (14 <= h <= 22) or w > 16:
                 return None
             t = cv2.resize(r[yy:yy + h, x:x + w] * 255, (12, 18), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
-            dgt, dist = _classify(t)
+            dgt, dist = _classify(t, ink is not None)
             if dist > MAX_DIST:
                 return None
             val = val * 10 + dgt
@@ -115,11 +142,13 @@ MISSION_BOX = [(1060, 480, 1215, 522, -1111),    # MAX 100%  (노란 글자, 왼
                (1560, 300, 1675, 340, 1662)]     # BREAK     (빨간 글자)
 
 
-def _read_box(im, box, strict=False):
+def _read_box(im, box, strict=False, ink=None):
     """strict: 숫자 줄에 숫자가 아닌 진한 색(반짝이 효과)이 걸려 있으면 안 읽음 (안 하면 903이 90으로 읽힘)"""
     x0, y0, x1, y1, right = box
     hsv = cv2.cvtColor(im[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
-    m = ((hsv[..., 2] > 150) & (hsv[..., 1] > 110)).astype(np.uint8)
+    m = _mask(hsv, ink)
+    if m is None:
+        return None
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
     gs = sorted((st[i, 0], st[i, 1], st[i, 2], st[i, 3]) for i in range(1, n)
                 if st[i, 4] >= 20 and 20 <= st[i, 3] <= 28)          # 글자 높이 23~24 (밑줄·띠는 뺌)
@@ -140,7 +169,7 @@ def _read_box(im, box, strict=False):
         if w > 22:
             return None
         t = cv2.resize(m[y:y + h, x:x + w] * 255, (12, 18), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
-        dgt, dist = _classify(t)
+        dgt, dist = _classify(t, ink is not None)
         if dist > 40.0:
             return None
         val = val * 10 + dgt
@@ -162,13 +191,16 @@ FREE_BOX = [(590, 352, 715, 389, -612),           # MAX 100%  (왼쪽 맞춤)
 
 def _read_boxes(frame, boxes, need_1080, strict=False):
     im = to_1080(frame) if need_1080 else frame
-    out = []
-    for box in boxes:
-        v = _read_box(im, box, strict)
-        if v is None:
-            return None
-        out.append(v)
-    return out if out[0] else None
+    for inks in ((None,) * 3, BOX_INK):
+        out = []
+        for box, ink in zip(boxes, inks):
+            v = _read_box(im, box, strict, ink)
+            if v is None:
+                break
+            out.append(v)
+        if len(out) == 3 and out[0]:
+            return out
+    return None
 
 
 def read_open(frame, need_1080=True):
@@ -203,7 +235,9 @@ def read_button(frame, need_1080=True):
         t = np.unpackbits(np.frombuffer(zlib.decompress(base64.b64decode(_BBLOB)), np.uint8))[:4 * w * h].reshape(4, h, w)
         k3, k7 = np.ones((3, 3), np.uint8), np.ones((7, 7), np.uint8)
         _BTN = [(b, cv2.erode(q, k3) > 0, cv2.dilate(q, k7) > cv2.dilate(q, k3)) for b, q in zip(("4B", "5B", "6B", "8B"), t)]
-    a = (to_1080(frame) if need_1080 else frame)[y:y + h, x:x + w].min(axis=2) >= 170
+    a = (to_1080(frame) if need_1080 else frame)[y:y + h, x:x + w].min(axis=2)
+    top = float(np.percentile(a, 95))                    # 글자의 흰색: 어둡게 나오는 화면이면 기준도 같은 만큼 낮춤
+    a = a >= (170 if top >= 200 or top < 90 else top * 0.67)
     s = sorted((float(a[on].mean()) * float((~a[off]).mean()), b) for b, on, off in _BTN)      # 글자 자리는 희고 바로 둘레는 안 흼
     return s[-1][1] if s[-1][0] >= 0.9 and s[-2][0] <= 0.8 else None
 

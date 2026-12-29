@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.8.8-ffd166" alt="version 0.8.8">
+  <img src="https://img.shields.io/badge/version-0.8.9-ffd166" alt="version 0.8.9">
   <img src="https://img.shields.io/badge/Windows-10_·_11-3ab7ff" alt="Windows 10 · 11">
   <img src="https://img.shields.io/badge/buttons-4B_·_5B_·_6B_·_8B-6fcf7f" alt="buttons 4B · 5B · 6B · 8B">
   <img src="https://img.shields.io/badge/language-KO_·_EN_·_JA_·_ZH-b388ff" alt="language KO · EN · JA · ZH">
@@ -464,6 +464,15 @@
 </details>
 
 ## 업데이트 내역
+
+### v0.8.9
+- **처음 켤 때**: 동그란 노트 스킨을 쓰면 첫 판에서 기어를 못 찾던 문제를 고쳤어요. 이제 노트가 내려오면 몇 초 안에 찾아요.
+- **결과 읽기**: 화면이 많이 어둡거나 색이 옅게 나오는 PC에서 결과 숫자를 못 읽던 문제를 고쳤어요. 확실하지 않은 숫자는 읽지 않아요.
+- **설치**: 최신 파이썬(3.15)이 깔린 PC에서 설치가 실패하던 문제를 고쳤어요. 파이썬을 지웠거나 폴더를 옮겨서 켤 수 없을 때는 할 일을 알려줘요.
+- **노트 읽기**: 240Hz·360Hz 화면에서 아주 느린 배속으로 칠 때, 그리고 얇은 노트로 느리게 칠 때 노트를 놓치던 문제를 고쳤어요.
+- **키 입력**: 키를 바꿔 주는 프로그램이 보내는 일부 키를 못 받던 문제를 고쳤어요.
+- **멈칫거림**: 버튼(4B~8B)·노트 옵션·기어 위치를 바꾸거나 OBS 인디케이터를 켜고 끌 때 창이 멈칫하던 것을 줄였어요.
+- **설정 파일**: 설정값 하나가 깨져도 그 값만 처음 값으로 돌리고 켜져요.
 
 ### v0.8.8
 - **FAST/SLOW 글자 읽기**: 게임의 FAST/SLOW 가이드를 켜도 처음에는 글자를 못 읽어 영점을 맞추기 어렵던 문제를 고쳤어요. 이제 첫 판부터 읽어요.

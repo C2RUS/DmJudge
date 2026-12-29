@@ -175,6 +175,7 @@ class NoteTracker:
         self._sb = []          # 직전 프레임 덩어리 [(ch, top, bot, 제자리 연속 횟수)]
         self.n_static = 0      # 이번 프레임에서 '화면 고정 그림'으로 뺀 덩어리 수
         self.static_on = True
+        self._sb_t = -1e9      # _sb를 적은 시각
         self._zones = {}       # 채널 → [[top, bot, 마지막 확인 t]] 고정 그림이 있는 줄(가림 구역)
         self._zclip = set()    # 이번 프레임에서 가림 구역에 걸려 잘린 덩어리 (새 노트로 등록 안 함)
         self._vref = None      # 변속 감지: 지금 기준 속도 (px/ms)
@@ -473,7 +474,10 @@ class NoteTracker:
             if not edge:
                 edge.append([(a, b) for w in wide for a, b in zip(*_edges(w))])
             return any(abs(st[i] - a) <= 1 and abs(en[i + 1] - b) <= 1 for a, b in edge[0])
-        fill(lambda i, w: w <= g2 and en[i] - st[i] <= thin and en[i + 1] - st[i + 1] <= thin and not (len(wide) and wide_edge(i)))
+        #    얇은 노트 스킨이면 온전한 노트 두께인 두 조각은 테두리가 아니라 노트 둘 (느린 배속의 4B 같은 레인 연타가 하나로 합쳐졌음, 2026-12-29)
+        low_h = max(3, int(self.hu * 0.18))
+        one = low_h if self._thin else rows + 1
+        fill(lambda i, w: w <= g2 and not (en[i] - st[i] >= one and en[i + 1] - st[i + 1] >= one) and en[i] - st[i] <= thin and en[i + 1] - st[i + 1] <= thin and not (len(wide) and wide_edge(i)))
         # 3) 고리 모양 동그란 노트: 위 테두리 / (가운데 무늬) / 아래 테두리 조각 사이가 전부 '고리 옆면' 줄이고,
         #    합친 높이가 레인 폭 정도(동그라미 지름, 0.7~1.35배)이면 한 노트로 합친다
         if ring is not None:
@@ -502,7 +506,7 @@ class NoteTracker:
             st, en = _edges(mask)
         min_h = max(3, int(self.lw * 0.18))   # 노트 두께의 절반 정도 미만은 잡음
         # 얇은 노트 스킨(4B·5B): 화면 위쪽에서 내려오는 노트가 얇은 것이 더 많을 때만 더 얇은 것도 노트로 봄 (_learn_thin)
-        low_h, half = max(3, int(self.hu * 0.18)), rows // 2
+        half = rows // 2
         for s, e in zip(st, en):
             e -= 1
             ct = s == 0 or (bd is not None and s == bd[1])        # 위쪽이 가려짐
@@ -788,48 +792,51 @@ class NoteTracker:
         if not self.static_on:
             self.n_static = 0
             return blobs
-        prev = self._sb
         H = self.g["occl_y"] - self.g["top"]
-        cur, moving = [], 0
-        for b in blobs:
-            ch, tp, bt, ct, cb = b
-            k, mv = 0, False
-            if not (ct and cb):
-                for pch, ptp, pbt, pct, pcb, pk in prev:
-                    if pch != ch or pcb != cb or pct != ct:
-                        continue
-                    if cb:
-                        same = abs(tp - ptp) <= 1.5
-                    else:
-                        same = abs(bt - pbt) <= 1.5 and (ct or abs(tp - ptp) <= 6)
-                    if same:
-                        k = max(k, pk + 1)
-                    elif not cb and 2.0 < bt - pbt < 0.25 * H:
-                        mv = True
-            if mv and k == 0:
-                moving += 1
-            cur.append((ch, tp, bt, ct, cb, k))
-        self._sb = cur
         zs = self._zones
-        # 디맥엔 정지가 없다(일시정지는 창이 노트를 가림). 스크롤이 움직이는 중(최근 속도가 있음)이거나
-        # 다른 덩어리가 내려오고 있으면, 3프레임 연속 제자리인 것은 화면 고정 그림이다.
-        # (노트가 하나뿐일 때 SIDE TRACK 알람이 스크롤을 붙잡던 문제)
-        scrolling = self.v is not None and self.v > 0.3 * (self._vref or self.v) and self.v > 0.05
-        if moving >= 1 or scrolling:
-            zmax = 0.3 * H
-            for ch, tp, bt, ct, cb, k in cur:
-                # 구역은 위아래가 다 보이는 짧은 덩어리로만 만든다 (위가 잘린 롱노트가 고정 그림과 붙은 덩어리 등으로
-                # 레인 전체가 구역이 되지 않게)
-                if k < 2 or ct or cb or bt - tp > zmax:
-                    continue
-                for z in zs.setdefault(ch, []):
-                    if tp <= z[1] + 2 and bt >= z[0] - 2:
-                        if max(z[1], bt) - min(z[0], tp) <= zmax:
-                            z[0], z[1] = min(z[0], tp), max(z[1], bt)
-                        z[2] = t
-                        break
-                else:
-                    zs[ch].append([tp, bt, t])
+        # 주사율이 높으면 느린 노트도 한 장에 1px 남짓이라 '제자리'로 보여 모두 지웠음 (240Hz 배속 1.0, 360Hz 배속 1.5까지, 2026-12-29)
+        # → 60Hz 한 장(16.7ms)과 비슷한 간격으로만 견줌. 60Hz에서는 화면마다
+        if not 0.0 <= t - self._sb_t < 12.0:
+            prev, self._sb_t = self._sb, t
+            cur, moving = [], 0
+            for b in blobs:
+                ch, tp, bt, ct, cb = b
+                k, mv = 0, False
+                if not (ct and cb):
+                    for pch, ptp, pbt, pct, pcb, pk in prev:
+                        if pch != ch or pcb != cb or pct != ct:
+                            continue
+                        if cb:
+                            same = abs(tp - ptp) <= 1.5
+                        else:
+                            same = abs(bt - pbt) <= 1.5 and (ct or abs(tp - ptp) <= 6)
+                        if same:
+                            k = max(k, pk + 1)
+                        elif not cb and 2.0 < bt - pbt < 0.25 * H:
+                            mv = True
+                if mv and k == 0:
+                    moving += 1
+                cur.append((ch, tp, bt, ct, cb, k))
+            self._sb = cur
+            # 디맥엔 정지가 없다(일시정지는 창이 노트를 가림). 스크롤이 움직이는 중(최근 속도가 있음)이거나
+            # 다른 덩어리가 내려오고 있으면, 3프레임 연속 제자리인 것은 화면 고정 그림이다.
+            # (노트가 하나뿐일 때 SIDE TRACK 알람이 스크롤을 붙잡던 문제)
+            scrolling = self.v is not None and self.v > 0.3 * (self._vref or self.v) and self.v > 0.05
+            if moving >= 1 or scrolling:
+                zmax = 0.3 * H
+                for ch, tp, bt, ct, cb, k in cur:
+                    # 구역은 위아래가 다 보이는 짧은 덩어리로만 만든다 (위가 잘린 롱노트가 고정 그림과 붙은 덩어리 등으로
+                    # 레인 전체가 구역이 되지 않게)
+                    if k < 2 or ct or cb or bt - tp > zmax:
+                        continue
+                    for z in zs.setdefault(ch, []):
+                        if tp <= z[1] + 2 and bt >= z[0] - 2:
+                            if max(z[1], bt) - min(z[0], tp) <= zmax:
+                                z[0], z[1] = min(z[0], tp), max(z[1], bt)
+                            z[2] = t
+                            break
+                    else:
+                        zs[ch].append([tp, bt, t])
         for ch in list(zs):
             zs[ch] = [z for z in zs[ch] if t - z[2] <= 500.0]
             if not zs[ch]:

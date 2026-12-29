@@ -308,8 +308,18 @@ def _merge(base, over):
     return out
 
 
+def _sane(base, d):
+    """설정값의 종류가 기본값과 다르면(숫자 자리에 글자나 null 등: 손으로 고치다 틀림) 그 값만 버림 → 기본값으로 켜짐.
+    예전에는 값 하나 때문에 프로그램이 아예 안 켜졌음"""
+    def kind(v):
+        return "수" if isinstance(v, (bool, int, float)) else type(v).__name__
+    return {k: (_sane(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v) for k, v in d.items()
+            if base.get(k) is None or kind(v) == kind(base[k])}
+
+
 def load():
     data = load_json(config_path(), lambda d: isinstance(d, dict)) or {}
+    data = _sane(DEFAULTS, data)
     # v0.3.0의 자동 영점이 바꿔 놓은 보정값은 되돌린다 (기능 제거)
     if "auto_zero" in data:
         if data.get("auto_zero"):

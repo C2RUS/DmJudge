@@ -154,8 +154,12 @@ def run_key_logger(q, stop_evt=None, focus_only=None, allow_pid=None):
                                        ctypes.byref(size), hdr_size)
             if r != 0xFFFFFFFF and r > 0 and buf.header.dwType == RIM_TYPEKEYBOARD:
                 kb = buf.keyboard
-                if not (kb.Flags & RI_KEY_E1) and kb.MakeCode not in (0, 0xFF):
-                    kid = "%02X" % kb.MakeCode + ("e" if kb.Flags & RI_KEY_E0 else "")
+                code, ext = kb.MakeCode, kb.Flags & RI_KEY_E0
+                if code == 0 and 0 < kb.VKey < 0xFF:   # 키를 바꿔 주는 프로그램(패드 → 키 등)은 자리 번호 없이 보내기도 함: 키 이름으로 자리를 찾음
+                    k_ = user32.MapVirtualKeyW(kb.VKey, 4)
+                    code, ext = k_ & 0xFF, k_ >> 8 == 0xE0
+                if not (kb.Flags & RI_KEY_E1) and code not in (0, 0xFF):
+                    kid = "%02X" % code + ("e" if ext else "")
                     if kid not in ("2Ae", "36e"):          # 가짜 Shift(확장키 보조) 제외
                         is_down = not (kb.Flags & RI_KEY_BREAK)
                         if down_state.get(kid) != is_down:  # 반복 입력 제거

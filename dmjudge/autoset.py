@@ -103,7 +103,13 @@ class GearFinder:
         st = st[1:n]
         w = st[:, 2] * self.sx / s
         q = st[(w >= 0.4 * 80) & (w <= 1.06 * 120) & (st[:, 3] >= 3)]
-        return q[:, :4].tolist()
+        q = q[:, :4]
+        if len(q) > 1:
+            # 동그란 노트는 바깥 고리와 안쪽 점이 따로 보인다. 다른 덩어리 안에 든 것은 빼서 노트 하나를 한 번만 셈
+            # (안쪽 점이 '레인에 안 맞는 것'으로 세어져 한 판 내내 기어를 못 찾던 것, 2026-12-29)
+            a, e = q[:, :2], q[:, :2] + q[:, 2:]
+            q = q[~((a[:, None] >= a).all(2) & (e[:, None] <= e).all(2) & (q[:, None, 2] < q[:, 2])).any(1)]
+        return q.tolist()
 
     def feed(self, frame, t):
         """frame: 화면 전체(BGR). 반환: None 또는 {pos, cx, lanes, dark}"""

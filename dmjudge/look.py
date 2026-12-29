@@ -242,20 +242,29 @@ class Stepper(tk.Frame):
                               insertbackground=pal.FG, relief="flat", bd=0, buttonuprelief="flat", buttondownrelief="flat",
                               highlightthickness=0, justify="center", **kw)
         self.box.place(x=0, y=0, height=h, width=w + 20)       # 화살표 폭만큼 더 넓게 → 글자는 가운데, 화살표는 잘려서 안 보임
-        self.after_idle(self._fit)
+        x = self._root().__dict__.get("_dm_arrow")             # 화살표 폭은 모든 칸이 같음: 한 번만 잼 (잴 때마다 창 전체 배치를 다시 셈함)
+        if x is None:
+            self.after_idle(self._fit)
+        else:
+            self.box.place_configure(width=w + x)
         self.box.bind("<Return>", lambda e: cmd())
         self.box.bind("<FocusOut>", lambda e: (self.configure(highlightbackground=pal.LINE), cmd()))
         self.box.bind("<FocusIn>", lambda e: self.configure(highlightbackground=pal.OKC))
 
     def _fit(self):
         """화살표가 실제로 차지한 폭을 재서 딱 그만큼만 밀어냄"""
+        root = self._root()
         try:
+            if root.__dict__.get("_dm_arrow") is not None:
+                self.box.place_configure(width=self.box.master.winfo_reqwidth() + root._dm_arrow)
+                return
             self.update_idletasks()
             W = self.box.winfo_width()
             x = W - 1
             while x > 0 and self.box.identify(x, 6) != "entry":
                 x -= 1
             if 4 < W - 1 - x < 40:
+                root._dm_arrow = W - 1 - x
                 self.box.place_configure(width=self.box.master.winfo_reqwidth() + W - 1 - x)
         except tk.TclError:
             pass
