@@ -796,6 +796,7 @@ class Tutorial:
             self.check_line(c, k, n)
         c = self.card("이렇게 치면 잘 찾아요")
         self.text(c, "• 편하게 칠 수 있는 곡. 노트가 300개 넘게 나오면 좋아요")
+        self.text(c, "• 게임의 FAST/SLOW 가이드를 켜고(출력 내용은 TEXT), 몇 번은 일부러 빠르게와 늦게 쳐서 글자를 띄워 주세요")
         self.text(c, "• 디맥냥이 창은 기어와 결과 숫자를 안 가리는 곳에")
         self.text(c, "• 끝나면 결과 화면에서 숫자가 다 올라갈 때까지 3초만 기다려 주세요")
         f = tk.Frame(self.body, bg=self.BG)
@@ -863,13 +864,12 @@ class Tutorial:
             self.set_line("a_skin", True, self.skin_text())
         else:
             self.set_line("a_skin", None, "치는 키와 견주는 중이에요" if f else "기어를 찾은 다음에 봐요")
-        fp = (self.cfg.get("fs_pos") or {})
         if self.rec:
-            self.set_line("a_text", True, self.text_text())
+            self.set_line("a_text", True if self.text_ok() else None, "자리를 찾았어요" if self.text_ok() else "못 찾았어요. 영점 맞출 때 다시 찾아요")
             self.set_line("a_res", True, "읽었어요: MAX 100%% %d개 · 나머지 %d개" % (self.rec["game"][0], self.rec["non100"])
                           if self.rec.get("game") else "읽었어요")
         else:
-            self.set_line("a_text", None, "곡이 끝나면 확인해요")
+            self.set_line("a_text", True if self.text_ok() else None, "자리를 찾았어요" if self.text_ok() else "FAST나 SLOW가 뜨면 찾아요")
             self.set_line("a_res", None, "결과 화면이 나오면 읽어요")
         if self.over and s == "done" and self.jump_job is None and self.step == "play":
             self.jump_job = self.app.root.after(1200, self.auto_jump)
@@ -891,12 +891,11 @@ class Tutorial:
         if self.step == "play":
             self.on_next()
 
-    def text_text(self):
+    def text_ok(self):
+        """게임 FAST/SLOW 글자가 뜨는 자리를 확인했는지"""
         from .capture import fs_key
         p = self.cfg.get("fs_pos") or {}
-        if p.get("key") == fs_key(self.cfg):
-            return "자리를 찾았어요" if p.get("pos") else "게임에서 꺼져 있는 것 같아요 (없어도 괜찮아요)"
-        return "기본 자리에서 봐요" if not self.cfg.get("fs_seek") else "다음 판에서 마저 확인해요"
+        return bool(p.get("pos")) and p.get("key") == fs_key(self.cfg)
 
     def skin_text(self):
         from .autoset import SKIN_NAME
@@ -1168,7 +1167,7 @@ class Tutorial:
             self.z_auto = True
         if not self.z_fin():
             c = self.card("① 게임과 똑같이 맞추기", "게임 설정을 열고 둘 다 똑같이 맞춰 주세요. 다르면 그 차이만큼 틀린 값이 나와요.")
-            self.text(c, "게임의 FAST/SLOW 가이드를 반드시 켜 주세요. 꺼져 있으면 영점이 틀릴 수 있어요.", 11, pal.WARN, bold=True)
+            self.text(c, "게임의 FAST/SLOW 가이드를 반드시 켜고, 출력 내용은 TEXT로 두세요. 눈금이 아니라 FAST/SLOW 글자가 떠야 디맥냥이가 읽어요.", 11, pal.WARN, bold=True)
             r = a._row(c, "판정 종류")
             self.judge_row(r, self.z_judge)
             r = a._row(c, "판정 타이밍")
@@ -1266,7 +1265,7 @@ class Tutorial:
         if k:
             self.set_line("z_fs", True, "게임이 띄운 글자를 읽고 있어요 (%d개)" % k)
         elif miss >= 5:
-            self.set_line("z_fs", False, "글자를 하나도 못 읽었어요. 영점 맞출 때는 게임에서 켜 주세요. 끄는 건 자동 중점 때만이에요.")
+            self.set_line("z_fs", False, "글자를 하나도 못 읽었어요. 가이드가 켜져 있는지, 출력 내용이 TEXT인지 봐 주세요. 끄는 건 자동 중점 때만이에요.")
         else:
             self.set_line("z_fs", None, "PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 켜고 TEXT로 두세요. 치면 확인해요.")
         return rs, miss

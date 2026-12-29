@@ -150,9 +150,9 @@ def main():
     procs = {"key": None, "cap": None}
     cap_hb = [0.0, True]                     # 캡처 프로세스가 마지막으로 살아 있다고 알린 때, 켠 뒤 아직 한 번도 안 알렸는지
     nid_base = [-10000000]
-    fs_seen, fs_last = [0], [None]           # 이번 곡에서 읽은 게임 글자 수, 자리 찾기에 넘긴 마지막 글자
+    fs_seen = [0]                            # 이번 곡에서 읽은 게임 글자 수
+    fs_zero = [None]                         # 글자 자리를 다시 확인한 영점 맞추기 (시작한 때)
     unread_t = [0.0]
-    fs_off = [False]
     ses.autosave = ses.live = True
     ses.rebuild()
 
@@ -333,14 +333,12 @@ def main():
                 self.auto[2].put(m)
 
         def set_geometry(self, g, pos=None):
-            """영역을 바꾸고 캡처를 다시 켬. 이 영역에서 게임 FAST/SLOW 글자 자리를 아직 모르면 이번 곡에서 찾게 함"""
+            """영역을 바꾸고 캡처를 다시 켬"""
             if pos and pos != (cfg.get("gear_pos") or "가운데"):
                 C.switch_gear_pos(cfg, pos)      # 앞 위치의 영역을 보관하고, 옮겨 둔 인디케이터도 같은 만큼 옮김
             cfg["geometry"] = dict(g)
             cfg.pop("judge_shape", None)         # 다시 맞춤 = 기어를 바꿨을 수 있음: 판정선 모양도 새로 배움
             cfg.setdefault("geometry_by_pos", {})[cfg.get("gear_pos") or "가운데"] = dict(g)
-            if (cfg.get("fs_pos") or {}).get("key") != fs_key(cfg):
-                cfg["fs_seek"] = True
             C.save(cfg)
             if str(app.status.get("msg") or "").startswith(("'영역 보정'으로", "영역이 게임의 기어")):      # 이제 맞춤
                 app.set_status(msg="")
@@ -633,12 +631,10 @@ def main():
                 elif m[0] == "fstext":
                     ses.on_fstext(m[1], m[2])
                     fs_seen[0] += 1
-                elif m[0] == "fspos":              # 게임 글자 자리를 찾음 (False = 글자가 안 뜨는 설정인 듯): 저장하고 다시 안 찾음
-                    if m[1]:
+                elif m[0] == "fspos":              # 게임 글자 자리를 확인함: 다음에 켤 때 처음부터 거기를 보게 저장
+                    if (cfg.get("fs_pos") or {}) != {"key": fs_key(cfg), "pos": m[1]}:
                         cfg["fs_pos"] = {"key": fs_key(cfg), "pos": m[1]}
-                    fs_off[0] = not m[1]         # 못 찾음: 글자를 끈 설정일 수도, 못 본 것일 수도 있으니 저장하지 않고 켜 있는 동안만 다시 안 찾음
-                    cfg.pop("fs_seek", None)
-                    C.save(cfg)
+                        C.save(cfg)
                 elif m[0] == "upics":              # 결과를 못 읽은 판의 화면: 이유를 보려고 dumps에 남김 (최근 18장만)
                     save_unread_pics(m[1])
                 elif m[0] == "jline":              # 판정선 모양을 배움: 저장하고 다음부터는 이것을 씀
@@ -658,9 +654,8 @@ def main():
                     if len(m) > 3 and m[3] is not None and cfg.get("record_save"):      # 안내 글보다 먼저: 거기서 오류가 나도 기록은 남음
                         ses.save_record(m[3], m[2], cover=m[5])
                     if rec is not None:
-                        # 100% 아닌 노트가 있었는데 게임 글자를 하나도 못 읽음 → 다음 곡에서 한 번만 자리를 찾는다
-                        if fs_seen[0] == 0 and rec["non100"] > 0 and not fs_off[0] and not ((cfg.get("fs_pos") or {}).get("key") == fs_key(cfg) and cfg["fs_pos"].get("pos")):
-                            cfg["fs_seek"] = True
+                        # 영점을 맞추는데 100% 아닌 노트가 있었고 게임 글자는 하나도 못 읽음 → 자리를 다시 찾는다
+                        if fs_seen[0] == 0 and rec["non100"] > 0 and ses.zero_run_on():
                             cmd_q.put(("fsseek",))
                         fs_seen[0] = 0
                         z = ses.zero
@@ -812,9 +807,11 @@ def main():
                 ses.check_unread(unread_t[0] * 1000.0)
             except Exception:
                 log_error("기록 저장")
-        if cfg.get("fs_seek") and ses.flashes and ses.flashes[-1] is not fs_last[0]:      # 자리 찾는 곡: 범위 밖으로 친 순간을 알림
-            fs_last[0] = ses.flashes[-1]
-            cmd_q.put(("fsgrab", fs_last[0][1]))
+        zr = (cfg.get("zero_run") or {}).get("start")
+        if zr != fs_zero[0]:                 # 영점 맞추기를 새로 시작함: 그 사이 게임에서 글자를 옮겼을 수 있으니 자리를 한 번 다시 확인
+            fs_zero[0] = zr
+            if zr:
+                cmd_q.put(("fsseek",))
         if getattr(ses, "title_ask", None):
             ses.title_ask = None
             cmd_q.put(("title",))

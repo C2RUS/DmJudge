@@ -1354,13 +1354,16 @@ class LaneFinder:
 class FastSlowText:
     """게임이 띄우는 FAST(왼쪽)/SLOW(오른쪽) 노란 글자가 '새로 나타나는 순간'을 잡는다.
     (영점 추천에서 방향을 고르는 데만 쓴다. 영점을 자동으로 바꾸지 않음)
-    글자 자리는 게임에서 완전히 고정이라 그 작은 칸 두 개만 본다. 색이 아니라 글자 모양과 닮은 정도로 확인하므로
+    글자 자리는 게임에서 완전히 고정이라 그 둘레 몇 px(NEAR)만 본다. 1px만 어긋나도 닮은 정도가 0.7로 떨어져 하나도 못 읽으므로
+    (12-29: 자동으로 맞춘 영역에서 기본 자리가 1px 어긋나 있었음) 둘레에서 가장 닮은 곳을 찾는다. 색이 아니라 글자 모양과 닮은 정도로 확인하므로
     지나가는 노란 노트를 글자로 착각하지 않는다. 글자는 나타날 때 가장 밝고 0.6초쯤에 걸쳐 어두워지므로,
-    밝기가 다시 뛰어오르는 순간이 새 글자다."""
+    밝기가 다시 뛰어오르는 순간이 새 글자다.
+    게임 설정에서 글자를 위아래로 옮길 수 있다. 아는 자리에서 아직 못 읽는 동안에는 0.1초마다 기어를 위아래로 훑어 찾는다 (seek)."""
 
     REF_W = 500.48                                  # 모양을 잰 화면의 기어 폭(px)
     # 기어 왼쪽 끝·판정선에서 글자 왼쪽 위 모서리까지 (기어 폭에 대한 비율)
-    POS = {"fast": (0.13307, 1.00004), "slow": (0.75847, 1.00004)}
+    POS = {"fast": (0.13435, 1.00004), "slow": (0.75975, 1.00004)}      # 자동으로 맞춘 영역(709.76~1210.24)에서 (777, 253), (1090, 253)
+    NEAR = 4                                        # 자리 둘레로 찾는 거리 (1080p px). 판정선 높이를 손으로 맞춘 만큼의 어긋남
     SHAPE = {"fast": ((15, 47),
         "eNpt0u9LIkEYB/Bx81QkhOuFP0J8cUjcqxCJ600scYQQRBkcUiBLiUmn0otDzJNeREQvjhDbIkS4jII9uMQOAjlk3Z19Zly7+6tu"
         "ZnfvwKPvmxme57MzD7vrL5UKLLncxgZC6PXeXiaD7LjW17NZXpWk7e0dJ6HfwGOM2nmEfBLodBSx9JqiDjBW1WwMAP9L6JlSCkBp"
@@ -1389,6 +1392,8 @@ class FastSlowText:
         self.geom = geom
         x0, W, J = geom["x0"], geom["x1"] - geom["x0"], geom["judge_y"]
         k = W / self.REF_W
+        near = max(2, int(round(self.NEAR * k)))
+        self.near, self.seen = {"fast": near, "slow": near}, {"fast": [], "slow": []}
         self.box, self.tpl = {}, {}
         for kind, ((h, w), b) in self.SHAPE.items():
             a = np.frombuffer(zlib.decompress(base64.b64decode(b)), np.uint8).reshape(h, w).astype(np.float32)
@@ -1399,6 +1404,52 @@ class FastSlowText:
             t = a - a.mean()
             self.tpl[kind] = (a, t, float((t * t).sum()))
         self.last = {"fast": (0.0, -1e9), "slow": (0.0, -1e9)}      # (밝기, 시각) 마지막으로 글자가 보였을 때
+        self.k = k
+        self.known = pos is not None                    # 자리를 확인함 → 더 훑지 않음 (저장해 둔 자리가 있으면 처음부터)
+        self.found = None                               # 새로 확인한 자리 (저장할 것): {"fast": [x, y], "slow": [x, y]} 비율
+        self._scan_t, self._cand = -1e9, None
+        f = self._f = min(1.0, 0.5 / k)                 # 훑을 때는 절반 크기로 (글자 높이 7~8px)
+        self._small = {n: cv2.resize(a, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) for n, (a, _, _) in self.tpl.items()}
+
+    def _sure(self):
+        """지금 보는 자리가 맞음: 저장할 비율로 적고 훑기를 끝냄"""
+        g = self.geom
+        W = g["x1"] - g["x0"]
+        self.known = True
+        self.found = {n: [(b[0] - g["x0"]) / W, (g["judge_y"] - b[1]) / W] for n, b in self.box.items()}
+
+    def seek(self, frame, t):
+        """아는 자리에서 글자를 못 읽은 동안, 기어 위쪽 끝에서 판정선까지 훑는다. 같은 자리에서 두 번 잇따라 보이면 거기로 옮김.
+        가로 자리는 고정이고 두 글자의 높이가 같으므로, 한쪽만 찾아도 다른 쪽을 같은 만큼 옮긴다"""
+        if self.known or t - self._scan_t < 100.0 or any(t - v[1] < 700.0 for v in self.last.values()):
+            return
+        self._scan_t, old, self._cand = t, self._cand, None
+        m, bot = int(round(12 * self.k)), int(self.geom["judge_y"])
+        for kind, (x, _, w, h) in self.box.items():
+            x0 = max(0, x - m)
+            st = frame[:bot, x0:x + w + m]
+            s = self._small[kind]
+            q = self.yellow(cv2.resize(st, None, fx=self._f, fy=self._f, interpolation=cv2.INTER_AREA))
+            if q.shape[0] < s.shape[0] or q.shape[1] < s.shape[1] or float(q.max() - q.min()) < 40.0:
+                continue
+            _, like, _, (bx, by) = cv2.minMaxLoc(cv2.matchTemplate(q, s, cv2.TM_CCOEFF_NORMED))
+            if like < 0.6:
+                continue
+            e = int(1.0 / self._f) + 2                    # 비슷한 곳이 있으면 원래 크기로 확인
+            cx, cy = max(0, int(bx / self._f) - e), max(0, int(by / self._f) - e)
+            v = self.yellow(st[cy:cy + h + 2 * e, cx:cx + w + 2 * e])
+            if v.shape[0] < h or v.shape[1] < w:
+                continue
+            _, like, _, (bx, by) = cv2.minMaxLoc(cv2.matchTemplate(v, self.tpl[kind][0], cv2.TM_CCOEFF_NORMED))
+            if like < self.LIKE or float((v[by:by + h, bx:bx + w] * self.tpl[kind][1]).sum()) < 0.3 * self.tpl[kind][2]:
+                continue
+            self._cand = (kind, x0 + cx + bx, cy + by)
+            if self._cand == old:
+                dx, dy = self._cand[1] - x, self._cand[2] - self.box[kind][1]
+                self.box = {n: (b[0] + dx, b[1] + dy, b[2], b[3]) for n, b in self.box.items()}
+                self.last = {n: (9.0, t) for n in self.last}      # 지금 떠 있는 글자는 언제 떴는지 모르므로 세지 않음
+                self._sure()
+            return
 
     @staticmethod
     def yellow(img):
@@ -1409,72 +1460,31 @@ class FastSlowText:
     def feed(self, frame, t):
         out = []
         for kind, (x, y, w, h) in self.box.items():
-            a = frame[y:y + h, x:x + w] if y >= 0 and x >= 0 else frame[:0]
-            if a.shape[:2] != (h, w):
+            r = self.near[kind]
+            x0, y0 = max(0, x - r), max(0, y - r)
+            a = frame[y0:y + h + r, x0:x + w + r]
+            if a.shape[0] < h or a.shape[1] < w:
                 continue
-            _, tp, ss = self.tpl[kind]
+            tp0, tp, ss = self.tpl[kind]
             v = self.yellow(a)
-            v -= v.mean()
-            cov = float((v * tp).sum())
-            if cov < 0.05 * ss or cov < self.LIKE * (float((v * v).sum()) * ss) ** 0.5:
+            if float(v.max() - v.min()) < 40.0:                  # 노란 것이 아예 없음 (대부분의 화면)
                 continue
-            amp = cov / ss
+            _, like, _, (bx, by) = cv2.minMaxLoc(cv2.matchTemplate(v, tp0, cv2.TM_CCOEFF_NORMED))
+            if like < self.LIKE:
+                continue
+            amp = float((v[by:by + h, bx:bx + w] * tp).sum()) / ss      # tp는 평균이 0이라 바탕 밝기는 저절로 빠짐
+            if amp < 0.05:
+                continue
             pa, pt = self.last[kind]
             if amp > 0.7 and (amp - pa > self.RISE or t - pt > 700.0):
                 out.append((kind, t))
+                if r > 1:                                    # 새 글자가 세 번 같은 곳에 떴으면 거기가 자리: 그 둘레 1px만 봄 (할 일을 줄임)
+                    self.seen[kind].append((x0 + bx, y0 + by))
+                    if self.seen[kind].count((x0 + bx, y0 + by)) >= 3:
+                        self.box[kind], self.near[kind] = (x0 + bx, y0 + by, w, h), 1
+                        self._sure()
             self.last[kind] = (amp, t)
         return out
-
-
-class FastSlowFinder:
-    """게임 글자 자리 찾기. 100% 아닌 노트가 있었는데 글자를 하나도 못 읽은 다음 곡에서 한 번만 돈다.
-    치는 중에는 0.12초마다 화면을 한 장 복사해 두고(최근 8장), 범위 밖으로 친 순간의 그림만 남긴다.
-    모양 찾기 계산은 곡이 끝난 뒤에 한 장씩."""
-    RING, MAX, NEED = 8, 24, 3
-
-    def __init__(self, geom):
-        self.geom, self.ref = geom, FastSlowText(geom)
-        self.ring, self.keep, self.got, self.looked = [], [], {"fast": [], "slow": []}, 0
-
-    def feed(self, frame, t):
-        if len(self.keep) < self.MAX and (not self.ring or t - self.ring[-1][0] >= 120.0):
-            self.ring = self.ring[1 - self.RING:] + [(t, frame[:int(self.geom["judge_y"] * 0.9)].copy())]
-
-    def pick(self, t):
-        """t = 범위 밖으로 누른 시각: 글자가 가장 밝을 0.1초 뒤에 가까운 그림을 남긴다"""
-        if self.ring and len(self.keep) < self.MAX:
-            b = min(self.ring, key=lambda r: abs(r[0] - t - 100.0))
-            if abs(b[0] - t - 100.0) < 150.0 and all(b[0] != k[0] for k in self.keep):
-                self.keep.append(b)
-
-    def step(self):
-        """그림 한 장 살펴보기 (곡이 끝난 뒤). 다 보면 False"""
-        if not self.keep:
-            return False
-        v = FastSlowText.yellow(self.keep.pop()[1])
-        self.looked += 1
-        for kind, (a, tp, ss) in self.ref.tpl.items():
-            _, best, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(v, a, cv2.TM_CCOEFF_NORMED))
-            p = v[y:y + a.shape[0], x:x + a.shape[1]]
-            if best > FastSlowText.LIKE and float(((p - p.mean()) * tp).sum()) > 0.3 * ss:
-                self.got[kind].append((x, y))
-        return True
-
-    def result(self):
-        """찾은 자리 {"fast": [x, y], "slow": [x, y]} (비율) / False = 글자가 안 뜨는 설정인 듯 / None = 아직 모자람"""
-        g = self.geom
-        W, res = g["x1"] - g["x0"], {}
-        for kind, L in self.got.items():
-            p = max(set(L), key=L.count) if L else None
-            if p is not None and L.count(p) >= self.NEED:          # 자리가 고정이라 진짜 글자는 늘 같은 곳
-                res[kind] = [(p[0] - g["x0"]) / W, (g["judge_y"] - p[1]) / W]
-        if not res:
-            return False if self.looked >= self.MAX and not any(self.got.values()) else None
-        k0 = next(iter(res))
-        for kind, p0 in FastSlowText.POS.items():                  # 한쪽만 찾았으면 다른 쪽도 같은 만큼 옮긴 곳
-            if kind not in res:
-                res[kind] = [p0[i] + res[k0][i] - FastSlowText.POS[k0][i] for i in (0, 1)]
-        return res
 
 
 class JudgeLineWatch:

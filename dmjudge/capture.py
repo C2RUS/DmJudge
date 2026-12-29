@@ -452,7 +452,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     fix_dxcam()
     from queue import Empty
     from .config import log_error
-    from .tracker import FastSlowText, FastSlowFinder, JudgeLineWatch, LaneFinder
+    from .tracker import FastSlowText, JudgeLineWatch, LaneFinder
 
     region, geom = _region_and_geom(cfg)
     cam = open_cam(cfg.get("monitor", 0))
@@ -472,7 +472,6 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     cur_n = [nl]
     bias = float(cfg.get("capture_bias_ms", 0.0))
     fstext = FastSlowText(geom, fs_pos_of(cfg))            # 게임 FAST/SLOW 글자 (영점 추천용)
-    seek = [FastSlowFinder(geom) if cfg.get("fs_seek") else None]      # 글자 자리 찾기: 못 읽은 다음 곡에만
     jwatch = JudgeLineWatch(geom, ref=judge_shape_of(cfg))                          # 판정선이 사라지면 곡 끝
     # 진단용 화면 저장은 [설정]의 '진단용 화면 저장'을 켰을 때만 (v0.6.2: 기본 꺼짐).
     # 꺼져 있으면 화면을 모아 두지도 않음 → 프레임마다 복사·압축 저장 부담 없음
@@ -604,12 +603,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     rs["n"] = max(rs["n"], 100)
                     rs["last"] = time.perf_counter() * 1000.0 - 4000.0
                     rs["blind"] = True                     # 캡처가 꺼져 있던 동안 결과 화면이 지나갔을 수 있음
-                elif cmd[0] == "fsseek":               # 지난 곡에서 게임 글자를 못 읽음 → 다음 곡에서 자리 찾기
-                    if seek[0] is None:
-                        seek[0] = FastSlowFinder(geom)
-                elif cmd[0] == "fsgrab":
-                    if seek[0] is not None:
-                        seek[0].pick(cmd[1])
+                elif cmd[0] == "fsseek":               # 지난 곡에서 게임 글자를 못 읽음 (글자를 옮겼을 수 있음) → 자리를 다시 찾기
+                    fstext.known = False
                 elif cmd[0] == "relearn":              # 게임이 써 준 버튼과 레인 수가 달랐음
                     finder.forget()
                 elif cmd[0] == "recsave":
@@ -953,16 +948,11 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             rs["jtry"], rs["jwait"] = 0, False
         for kind, te in fstext.feed(frame, t):
             q.put(("fstext", kind, te))
-        if seek[0] is not None:
-            if not gate:
-                seek[0].feed(frame, t)
-            elif not seek[0].step() and seek[0].looked:      # 곡이 끝났고 남긴 그림을 다 봄
-                found = seek[0].result()
-                if found is not None:
-                    q.put(("fspos", found))
-                    seek[0] = None
-                    if found:
-                        fstext = FastSlowText(geom, found)
+        if not gate:
+            fstext.seek(frame, t)
+        if fstext.found is not None:
+            q.put(("fspos", fstext.found))
+            fstext.found = None
         if dumper is not None:
             dumper.feed(frame, t)
             drain_cmds()

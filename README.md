@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.8.7-ffd166" alt="version 0.8.7">
+  <img src="https://img.shields.io/badge/version-0.8.8-ffd166" alt="version 0.8.8">
   <img src="https://img.shields.io/badge/Windows-10_·_11-3ab7ff" alt="Windows 10 · 11">
   <img src="https://img.shields.io/badge/buttons-4B_·_5B_·_6B_·_8B-6fcf7f" alt="buttons 4B · 5B · 6B · 8B">
   <img src="https://img.shields.io/badge/language-KO_·_EN_·_JA_·_ZH-b388ff" alt="language KO · EN · JA · ZH">
@@ -464,6 +464,11 @@
 </details>
 
 ## 업데이트 내역
+
+### v0.8.8
+- **FAST/SLOW 글자 읽기**: 게임의 FAST/SLOW 가이드를 켜도 처음에는 글자를 못 읽어 영점을 맞추기 어렵던 문제를 고쳤어요. 이제 첫 판부터 읽어요.
+- **글자 위치**: 게임 설정에서 FAST/SLOW 글자를 위아래로 옮겨 두었어도 찾아요. 첫 판에서 한 번 찾아 저장하고, 영점 맞추기를 새로 시작할 때 다시 확인해요.
+- **튜토리얼**: 가이드를 켜고 출력 내용을 **TEXT**로 두라는 안내를 넣었어요. 눈금만 켜 두면 읽지 못해요.
 
 ### v0.8.7
 - **리플레이 옵션**: 창 오른쪽에서 기어 크기, 노트 모양(네모 · 동그라미)과 두께, FAST/SLOW · ms 글자를 바로 바꿔요. 소리가 화면보다 늦게 들리면 **[오디오 지연 보정]** 으로 맞춰요.

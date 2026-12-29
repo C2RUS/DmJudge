@@ -316,6 +316,7 @@ def load():
             data["calib_ms"] = 0.0
         data.pop("auto_zero", None)
     data.pop("fs_text", None)
+    data.pop("fs_seek", None)
     # 예전 캡처 방식(v0.4.6에서 없앰)으로 쓰던 설정: 새 방식의 영점으로 옮기고 키는 지움
     if data.get("capture_thread", True) is False:
         v = (data.get("calib_by_capture") or {}).get("thread")

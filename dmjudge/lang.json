@@ -4115,18 +4115,6 @@
 "• 结束后在结算画面等约 3 秒，直到数字全部显示完",
 "• 結束後在結算畫面等約 3 秒，直到數字全部顯示完"
 ],
-"기본 자리에서 봐요": [
-"Looking at the default position",
-"基本の位置で見ます",
-"按默认位置查看",
-"按預設位置查看"
-],
-"다음 판에서 마저 확인해요": [
-"The rest is checked next song",
-"残りは次の回で確認します",
-"下一局继续确认",
-"下一局繼續確認"
-],
 "친 키가 모자라 비교하지 못했어요. 보통 스킨으로 두었어요": [
 "Too few key presses to compare. Left as a normal skin",
 "叩いたキーが足りず比べられませんでした。普通のスキンにしました",
@@ -4600,12 +4588,6 @@
 "位置を見つけました",
 "已找到位置",
 "已找到位置"
-],
-"게임에서 꺼져 있는 것 같아요 (없어도 괜찮아요)": [
-"Seems to be off in the game (that's okay)",
-"ゲームでオフになっているようです (なくても大丈夫です)",
-"游戏里似乎已关闭 (没有也没关系)",
-"遊戲裡似乎已關閉 (沒有也沒關係)"
 ],
 "%s 설정이 잘 맞아요": [
 "%s settings fit well",
@@ -5183,11 +5165,11 @@
 "正在读取游戏显示的文字 (%s 个)",
 "正在讀取遊戲顯示的文字 (%s 個)"
 ],
-"글자를 하나도 못 읽었어요. 영점 맞출 때는 게임에서 켜 주세요. 끄는 건 자동 중점 때만이에요.": [
-"No text was read. Turn it on in the game while syncing. You only turn it off for auto center.",
-"文字を1つも読めませんでした。ズレ補正のときはゲームでオンにしてください。オフにするのは自動中心合わせのときだけです。",
-"一个文字都没读到。同步时请在游戏里打开，只有使用自动居中时才关闭。",
-"一個文字都沒讀到。同步時請在遊戲裡開啟，只有使用自動置中時才關閉。"
+"글자를 하나도 못 읽었어요. 가이드가 켜져 있는지, 출력 내용이 TEXT인지 봐 주세요. 끄는 건 자동 중점 때만이에요.": [
+"No text was read. Check that the guide is on and its output is TEXT. You only turn it off for auto center.",
+"文字を1つも読めませんでした。ガイドがオンか、出力内容が TEXT か確認してください。オフにするのは自動中心合わせのときだけです。",
+"一个文字都没读到。请确认指示已打开，且输出内容为 TEXT。只有使用自动居中时才关闭。",
+"一個文字都沒讀到。請確認指示已開啟，且輸出內容為 TEXT。只有使用自動置中時才關閉。"
 ],
 "PLAY HUD SETTINGS에서 FAST/SLOW 가이드를 켜고 TEXT로 두세요. 치면 확인해요.": [
 "In PLAY HUD SETTINGS, turn on the FAST/SLOW guide and set it to TEXT. Checked once you play.",
@@ -6773,11 +6755,11 @@
 "同步值是 DmJudge 专用的数值，与游戏设置无关，请不要把这个数字填进游戏。",
 "同步值是 DmJudge 專用的數值，與遊戲設定無關，請不要把這個數字填進遊戲。"
 ],
-"게임의 FAST/SLOW 가이드를 반드시 켜 주세요. 꺼져 있으면 영점이 틀릴 수 있어요.": [
-"Be sure to turn on the game's FAST/SLOW guide. If it is off, the sync offset can be wrong.",
-"ゲームのFAST/SLOW ガイドを必ずオンにしてください。オフだとズレ補正が間違うことがあります。",
-"请务必打开游戏的 FAST/SLOW 指示。如果关闭，同步值可能会出错。",
-"請務必開啟遊戲的 FAST/SLOW 指示。如果關閉，同步值可能會出錯。"
+"게임의 FAST/SLOW 가이드를 반드시 켜고, 출력 내용은 TEXT로 두세요. 눈금이 아니라 FAST/SLOW 글자가 떠야 디맥냥이가 읽어요.": [
+"Be sure to turn on the game's FAST/SLOW guide and set its output to TEXT. DmJudge reads the words FAST/SLOW, not the gauge.",
+"ゲームの FAST/SLOW ガイドを必ずオンにして、出力内容は TEXT にしてください。目盛りではなく FAST/SLOW の文字が出ていないと読めません。",
+"请务必打开游戏的 FAST/SLOW 指示，并将输出内容选为 TEXT。DmJudge 读取的是 FAST/SLOW 文字，不是刻度。",
+"請務必開啟遊戲的 FAST/SLOW 指示，並將輸出內容選為 TEXT。DmJudge 讀取的是 FAST/SLOW 文字，不是刻度。"
 ],
 "모드": [
 "Mode",
@@ -7084,5 +7066,23 @@
 "過ぎたノーツ %s  ·  100%以内 %s  ·  早い %s  ·  遅い %s\n逃し %s  ·  ノーツのない入力 %s  ·  平均 %sms",
 "已过音符 %s  ·  100% 以内 %s  ·  偏快 %s  ·  偏慢 %s\n漏键 %s  ·  无音符按键 %s  ·  平均 %sms",
 "已過音符 %s  ·  100% 以內 %s  ·  偏快 %s  ·  偏慢 %s\n漏鍵 %s  ·  無音符按鍵 %s  ·  平均 %sms"
+],
+"• 게임의 FAST/SLOW 가이드를 켜고(출력 내용은 TEXT), 몇 번은 일부러 빠르게와 늦게 쳐서 글자를 띄워 주세요": [
+"• Turn on the game's FAST/SLOW guide (output: TEXT) and hit a few notes early and late on purpose so the words appear",
+"• ゲームの FAST/SLOW ガイドをオン(出力内容はTEXT)にして、何回かわざと早く・遅く叩いて文字を出してください",
+"• 请打开游戏的 FAST/SLOW 指示(输出内容选TEXT)，并故意打早、打晚几次，让文字显示出来",
+"• 請開啟遊戲的 FAST/SLOW 指示(輸出內容選TEXT)，並故意打早、打晚幾次，讓文字顯示出來"
+],
+"FAST나 SLOW가 뜨면 찾아요": [
+"Found once FAST or SLOW appears",
+"FASTかSLOWが出たら見つけます",
+"出现FAST或SLOW后就能找到",
+"出現FAST或SLOW後就能找到"
+],
+"못 찾았어요. 영점 맞출 때 다시 찾아요": [
+"Not found. It will look again during syncing",
+"見つかりませんでした。ズレ補正のときにもう一度探します",
+"没有找到。同步时会再找一次",
+"沒有找到。同步時會再找一次"
 ]
 }
