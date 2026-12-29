@@ -90,6 +90,7 @@ def _fill(to, got):
 
 
 _memo = {}
+_full = False                                  # 한국어가 하나도 안 남는 번역만 받음
 STEPS = 400                                    # 한 글에서 살펴볼 조각 수 (모르는 글이 길게 이어져도 화면이 멈추지 않게)
 
 
@@ -119,7 +120,7 @@ def _parts(s, deep):
                 for g in m.groups():
                     t = _whole(g, deep + 1)
                     got.append(g if t is None else t)      # 곡 이름처럼 그대로 둘 것
-                if n < 4 and any(_HAN.search(g) and _whole(g, deep + 1) is None for g in m.groups()):
+                if (_full or n < 4) and any(_HAN.search(g) and _whole(g, deep + 1) is None for g in m.groups()):
                     continue                               # 글자가 거의 없는 틀은 안까지 다 맞을 때만
                 return _fill(to, got)
     for sep in ("\n", "  ·  ", "  · ", " · ", " / ", ", ", "  "):
@@ -149,6 +150,17 @@ def _parts(s, deep):
     return None
 
 
+def _best(s):
+    """전부 번역되는 방법을 먼저 찾고, 없으면(곡 이름 등) 일부가 한국어로 남는 것도 받음. 짧은 틀("%s 타이밍을 %s")이 긴 글을 통째로 잡지 않게"""
+    global _full
+    _full = True
+    try:
+        t = _whole(s)
+    finally:
+        _full = False
+    return _whole(s) if t is None else t
+
+
 class Raw(str):
     """번역하지 않고 한국어 그대로 보일 글 (오답노트의 [원문 보기])"""
 
@@ -159,9 +171,9 @@ def tr(s):
         return s
     t = _cache.get(s)
     if t is None:
-        t = _whole(s)
+        t = _best(s)
         if t is None:
-            parts = [(_whole(x), x) for x in s.split("\n")]
+            parts = [(_best(x), x) for x in s.split("\n")]
             for a, b in parts:
                 if a is None:
                     miss.add(b)
