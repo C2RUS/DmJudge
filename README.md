@@ -46,6 +46,8 @@
 > 비공식 팬 메이드 도구예요. NEOWIZ / DJMAX 공식과 관련이 없어요.
 >
 > 게임 화면 위에 아무것도 띄우지 않는 **안전 디맥냥이(OBS판)** 는 여기 → **[DmJudge-OBS](https://github.com/rne123/DmJudge-OBS)**
+>
+> 인디케이터를 아예 뺀 **클린 디맥냥이(Pure)** 는 여기 → **[DmJudge-Pure](https://github.com/rne123/DmJudge-Pure)**
 
 ---
 

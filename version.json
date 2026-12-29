@@ -4,13 +4,13 @@
   "오답노트 본문도 [설정] → Language에서 고른 언어(English · 日本語 · 简体中文 · 繁體中文)로 나와요.",
   "인디케이터와 OBS 인디케이터를 아예 뺀 클린 디맥냥이를 따로 냈어요 (GitHub의 DmJudge-Pure)."
  ],
- "bytes": 3528775,
+ "bytes": 3528858,
  "files": {
   "COACH.md": "52a8a48add08258c2e14789918c68727f828339e1baef237dbaf65b60ed76a1f",
   "INSTALL.bat": "8904bc6cdb6200d80361fac57840cf2719ba7548ff31fb74083d22c1158c3e8c",
   "LICENSE": "1dc4079bd1829793a637fd0c2defd96cc651f8318813fabc8dbf32d63c9c0600",
   "MANUAL.txt": "90eb8be487c368f3b2ab8e5531cc827d0f6c8996ea696ddf284c664f626e4b8f",
-  "README.md": "67f05c3ce35611361efe379ea550f5000652c078a8d1acad2f204353a424b9bd",
+  "README.md": "85390d603b17f0362c96213ca2cbe851401b49315fdf1e32300673adecb933e9",
   "START.bat": "e2530a7ad77491cd6eeb21e92c12d239211624b12806f568e78939b412eb8f08",
   "dmjudge/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "dmjudge/analysis.py": "d681df5921a9224d78e38250081da30b1eaf530ae11ccaa1df89fc8c72d47940",
