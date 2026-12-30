@@ -1068,6 +1068,7 @@ class App(GraphDraw):
         self._morecard = self._card(t)
         f = WrapFrame(self._morecard, bg=pal.CARD)
         f.pack(fill="x")
+        f.add(self._btn(f, "결과창 열기", self.on_view), 0, 6)
         f.add(self._btn(f, "오답노트 열기", self.on_coach), 0, 6)
         f.add(self._btn(f, "방금 친 곡 리플레이", self.on_replay), 0, 6)
         self.lbl_margin = self._para(self._morecard, "")
@@ -1494,6 +1495,10 @@ class App(GraphDraw):
         f.add(self._btn(f, "저장한 기록에서 고르기", self.on_replay_file), 0, 6)
         self.cb_songs = self._song_box(f, self._show_replay)
         f.add(self.cb_songs, 0, 6)
+        b = self._viewcard = self._card(t, "판정 결과창", tip="STD · AVG와 노트별 오차를 브라우저로 봐요. 한 번 열어 두면 곡이 끝날 때마다 저절로 바뀌어요.")
+        f = WrapFrame(b, bg=pal.CARD)
+        f.pack(fill="x")
+        f.add(self._btn(f, "결과창 열기", self.on_view), 0, 6)
         b = self._savecard = self._card(t, "기록 저장", tip="켜 두면 곡이 끝날 때마다 결과 화면 사진과 친 기록을 곡 이름으로 저장해요.")
         self.var_rec = tk.IntVar(value=1 if self.cfg.get("record_save") else 0)
         self._sw(b, "자동으로 저장", self.var_rec, self.on_record)
@@ -3279,6 +3284,35 @@ class App(GraphDraw):
         """방금 끝난 곡의 오답노트 (곡이 끝난 뒤 계산 — 플레이 중 부하 없음)"""
         CoachWindow(self)
 
+    # ------------------------------------------------------------ 판정 결과창 (qwil.py)
+    _view_gone = ()                  # 결과창에서 지운 기록들 (끌 때까지 되돌리기용)
+
+    def on_view(self):
+        """판정 결과창을 브라우저로. 한 번 열어 두면 곡이 끝날 때마다 저절로 바뀜"""
+        from . import qwil
+        qwil.serve(self.root, self.on_view_ask)
+        qwil.open_view(self.ses.results)
+
+    def on_view_ask(self, ask):
+        """결과창에서 누른 삭제·되돌리기 (qwil.serve가 메인 스레드에서 부름). 저장한 기록 파일은 건드리지 않음"""
+        key = lambda r: r.get("ts") or r.get("when")
+        rs, ses = [], self.ses
+        if ask.get("do") == "del":
+            rs = [r for r in ses.results if key(r) == ask.get("id")]
+            if len(rs) != 1:                          # 없거나, 시각이 같은 판이 둘이면 엉뚱한 판을 지우지 않게 그만둠
+                return {"n": 0}
+            self._view_gone += (rs[0],)
+            ses.results = [r for r in ses.results if r is not rs[0]]
+        elif ask.get("do") == "undo" and self._view_gone:
+            rs, self._view_gone = [self._view_gone[-1]], self._view_gone[:-1]
+            ses.results = sorted(ses.results + rs, key=lambda r: float(r.get("ts") or 0.0))
+        if rs:
+            from .session import save_results_later
+            save_results_later(ses.results)
+            ses.update_zero()
+            ses.publish_view()
+        return {"n": len(rs), "ids": [key(r) for r in rs]}
+
     # ------------------------------------------------------------ 키 설정
     def on_keys(self):
         KeyDialog(self)
@@ -3994,6 +4028,7 @@ class GameCalibDialog:
         self.app.ses.results = []
         save_results_later([])
         self.app.ses.update_zero()
+        self.app.ses.publish_view()
         self._show("모은 곡을 비웠어요.")
 
     def clear(self):

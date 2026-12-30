@@ -439,6 +439,12 @@ def main():
     root.report_callback_exception = tk_error
     ctrl = Ctrl()
     app = App(root, cfg, ses, ctrl)
+    try:                                 # 판정 결과창을 쓰는 사람만: 켜자마자 결과창의 삭제 버튼이 되게
+        from dmjudge import qwil
+        if os.path.isdir(qwil.folder()):
+            qwil.serve(root, app.on_view_ask, ses.results)
+    except Exception:
+        log_error("결과창 연결")
     if cfg.get("diag_8b"):                   # 켜 둔 채 잊는 일이 많음
         C.FILE_MSGS.append("진단용 화면 저장이 켜져 있어요. 제보할 문제가 없으면 [설정]의 [창·기록]에서 꺼 주세요.")
     from dmjudge.edition import is_clean, is_obs

@@ -405,6 +405,7 @@ class Session:
                "win": float(self.cfg.get("window_ms", 125.0 / 3.0)),
                "gmode": self.cfg.get("game_mode") or GAME_MODES[0],
                "ch": [str(h[2]) for h in hits],        # 노트별 레인 (키별 차이 확인용)
+               "tn": [round((h[0] - hits[0][0]) / 1000.0, 2) for h in hits],      # 노트별 시각(초): 판정 결과창용
                # 노트별 게임 글자 (-1 FAST / +1 SLOW / 0 못 봄): 영점 거울 해를 가를 때 방향 정보로 씀
                "lab": [{"fast": -1, "slow": 1}.get(self.text_links.get((h[2], round(h[0] + h[3], 1))), 0)
                        for h in hits],
@@ -421,6 +422,22 @@ class Session:
             self.results = self.results[-120:]
         save_results_later(self.results)
         self.update_zero()
+        self.publish_view()
+
+    def publish_view(self):
+        """판정 결과창(qwil.py)에 바뀐 기록을 알림. 여기서 오류가 나도 측정·저장은 그대로"""
+        try:
+            from . import qwil
+            qwil.publish_later(self.results)
+        except Exception:
+            log_error("결과창")
+
+    def _name_rec(self, rec, info):
+        """읽은 곡 이름·난이도·레벨을 그 판의 곡 기록에 적게 함 (별도 스레드에서 부름. 적는 것은 저장과 겹치지 않게 tick에서)"""
+        if rec is not None and info.get("sure") and info.get("title"):
+            t = str(info["title"])
+            self._named = getattr(self, "_named", ()) + ((rec, {
+                "title": t[3:] if info.get("mission") and t.startswith("미션_") else t, "diff": info.get("diff"), "lv": info.get("level")}),)
 
     @staticmethod
     def _rec_win(r):
@@ -865,6 +882,7 @@ class Session:
         rec = self.results[-1] if self.results else None         # 방금 이 판으로 만든 기록이면 게임 결과로 확인한 판정 종류, 아니면 설정
         mine = rec is not None and rec.get("start") is not None and g[0] - 2000.0 <= rec["start"] <= g[1]
         judge = rec["judge"] if mine else self.judge_kind()
+        song = rec if mine else None                     # 곡 이름을 적어 줄 기록 (결과창)
         if self.bad_button:                              # 이름은 게임 버튼으로, 기록 안에는 실제로 분석한 버튼과 '못 믿음' 표시를 남김
             cfg["mode"], cfg["bad_button"] = self._song_mode(g), self.bad_button
         self.bad_button = self.game_button = None
@@ -893,10 +911,11 @@ class Session:
             import os
             try:
                 base, info = record.name_song(base, frame, cfg, button, when, cover=cover, ladder=ladder, counts=counts, judge=judge)
+                self._name_rec(song, info)
                 nm = os.path.basename(base)
                 if info.get("texts") is not None and not info["sure"] and ladder is None and not info.get("mission"):
                     # 알림창 등이 제목을 가림: 결과 화면이 떠 있는 동안 몇 번 더 찍어 이름을 다시 읽는다 (retitle)
-                    self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 8,
+                    self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 8, "rec": song,
                                        "stamp": info["stamp"]}
                     self.title_ask = True
                 if info.get("texts") is None:
@@ -1024,6 +1043,7 @@ class Session:
             except Exception as e:
                 self.record_msgs.append("곡 이름을 다시 읽지 못했어요: %r" % (e,))
                 return
+            self._name_rec(j.get("rec"), info)
             if self._title_job is not j:                     # 그 사이 다음 판이 저장됨
                 return
             j["left"] -= 1
@@ -1340,6 +1360,7 @@ class Session:
             self.results = [r for r in self.results if not any(r is x for x in res)]
             save_results_later(self.results)
             self.update_zero()
+            self.publish_view()
 
     def coach_ready(self):
         """끝난 곡의 보고서를 이미 만들어 뒀으면 (보고서, 곡 시작), 아니면 None. 만드는 중이면 기다리므로 화면 스레드에서 부르지 않는다"""
@@ -2381,6 +2402,12 @@ class Session:
 
     def tick(self):
         now = self._pc() * 1000.0
+        if getattr(self, "_named", ()):               # 곡 이름을 읽음: 기록에 적고 저장, 결과창도 바꿈
+            got, self._named = self._named, ()
+            for rec, d in got:
+                rec.update(d)
+            save_results_later(self.results)
+            self.publish_view()
         o_ = int(self.cfg.get("output_setting_ms", 0))
         if o_ != self.out_hist[-1][1]:
             self.out_hist.append((now, o_))
