@@ -787,7 +787,7 @@ class Session:
                 nm = os.path.basename(base)
                 if info.get("texts") is not None and not info["sure"] and ladder is None and not info.get("mission"):
                     # 알림창 등이 제목을 가림: 결과 화면이 떠 있는 동안 몇 번 더 찍어 이름을 다시 읽는다 (retitle)
-                    self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 8, "rec": rec,
+                    self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 12, "rec": rec,
                                        "stamp": time.strftime("%Y%m%d_%H%M", time.localtime(when))}
                     self.title_ask = True
                 if info.get("texts") is None:
@@ -1484,7 +1484,7 @@ class Session:
         # 인디케이터와 같은 스레드에서 0.5초마다 불리므로 가볍게: 전체 기록이 아니라 끝부분만 보고,
         # 새 기록이 없으면(결과·선곡 화면) 지난 값을 그대로 쓴다
         m = self.active_mode()
-        cur = self.matchers[m].hits if m is not None else []
+        cur = self.matchers[m].hits if m is not None and not self._unsure() else []
         js = float(self.cfg.get("judge_setting_ms", 0))
         cb = float(self.cfg.get("calib_ms", 0.0))
         fs = self.fs_range()
@@ -1646,7 +1646,7 @@ class Session:
     def _instant(self, kid, t):
         """키를 누른 순간: 그 레인에서 판정 중심이 가장 가까운 노트를 (예상 도달 시각으로) 찾아 바로 기록"""
         m = self.active_mode()
-        if m is None:
+        if m is None or self._unsure():
             return
         ch = self.key_to_ch[m].get(kid)
         if ch is None:
@@ -1978,7 +1978,7 @@ class Session:
                 self._set68()
         # 인디케이터 반짝임: 지금 모드의 FAST/SLOW 이벤트만
         m = self.active_mode()
-        if m is not None:
+        if m is not None and not self._unsure():
             mt = self.matchers[m]
             # 누르는 순간 예상(즉시값)과 확정값이 50ms 넘게 다르면 둘 중 하나가 크게 틀린 것 → 그 노트는 믿지 않음
             # (FAST/SLOW 표시 안 함, 신뢰도 0.3으로 내려 통계·인디케이터에서 뺌). 정상이면 차이는 수 ms.
@@ -2098,6 +2098,7 @@ class Session:
             self._ev68 = []
             self._t_sure.clear()                 # 레인 수가 바뀌면 노트 번호를 새로 셈
             self._flush_seg()                    # 버튼이 바뀜: 앞 버튼으로 친 기록을 먼저 옮겨 둠 (안 하면 방금 친 판이 통째로 사라짐)
+        first = self.lanes_guess is None
         self.lanes_guess = n
         if n != 6:
             self.seg_trigger = False
@@ -2111,6 +2112,10 @@ class Session:
         self.matchers = keep
         self._take_sides(n)
         m = self.active_mode()
+        if first and not self._hit_idx.get(m):   # 되살린 노트(이미 확인됨)가 없으면, 노트가 내려오기 한참 전에 찍힌 것은 시작 연출 그림
+            self.seg_start = max(self.seg_start, t - self.UNSURE_MS)
+            self.disp = [d for d in self.disp if d[0] >= self.seg_start]
+            self._hit_idx[m] = sum(1 for h in self.matchers[m].hits if h[0] < self.seg_start)
         self.cfg["mode"] = m
         return m
 
@@ -2144,6 +2149,21 @@ class Session:
             self.matchers[m] = mt
             self._hit_idx[m], self._ev_idx[m] = len(mt.hits), len(mt.events)      # 지나간 노트라 글자는 띄우지 않음
 
+    # 곡 시작 연출·로딩 그림이 노트로 잡힌 때 키를 누르면 가짜 판정이 찍혔다 (RE;DIEIN 4B: 첫 노트 5초 전에 -149·+95ms).
+    # 진짜 곡은 노트가 내려오는 것을 보고 레인 수를 먼저 알아내므로, 그 전의 판정은 보여 주지도 세지도 않는다.
+    # 레인 수를 끝내 못 알아내는 곡이 통째로 사라지지 않게, UNSURE_N개 넘게 쌓이면 진짜로 본다.
+    UNSURE_N = 15
+    UNSURE_MS = 4000.0
+
+    def _unsure(self):
+        if not getattr(self, "auto", False) or self.lanes_guess is not None:
+            return False
+        mt = self.matchers.get(self.active_mode())
+        if mt is None or len(mt.hits) >= self.UNSURE_N:
+            return False
+        # 곡 중간에 판정선이 잠깐 가려져 새로 받기 시작한 것(Code:Limette): 앞 판정에서 바로 이어지면 진짜
+        return not (mt.hits and self.past and 0.0 <= mt.hits[0][0] - self.past[-1][0] < self.SONG_GAP_MS)
+
     def _flush_seg(self):
         """지금 버튼으로 친 기록을 past로 옮김 (matcher를 버리기 전에)"""
         m = self.active_mode()
@@ -2151,6 +2171,8 @@ class Session:
             mt = self.matchers[m]
             mt.center = self._center()
             mt.resolve(self._pc() * 1000.0 + 1e6)
+            if self._unsure():
+                return
             self.past += self._seg_hits(m)
             for ch, c in mt.missed.items():
                 self.past_missed[ch] += c
@@ -2171,6 +2193,8 @@ class Session:
         self._ev_idx = {}
 
     def _seg_hits(self, m):
+        if self._unsure():
+            return []
         return [(h[0], m, h[1], h[2], h[3]) for h in self.matchers[m].hits if h[0] >= self.seg_start]
 
     def all_hits(self):
@@ -2194,7 +2218,7 @@ class Session:
     def missed(self):
         out = defaultdict(int, self.past_missed)
         m = self.active_mode()
-        if m is not None:
+        if m is not None and not self._unsure():
             for ch, c in self.matchers[m].missed.items():
                 out[ch] += c
         return out
