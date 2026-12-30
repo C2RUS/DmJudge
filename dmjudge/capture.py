@@ -526,6 +526,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     grabber.start()
     seq, skipped = 0, 0
     # 곡 끝 → 결과 화면 숫자 읽기: 노트(확실한 도달)가 100개 넘게 나온 뒤 1.5초 넘게 끊기면 0.4초마다 전체 화면 확인
+    from .record import difficulty_open
     from .gamewin import game_box, game_in_front, mine_over_game
     from .result_ocr import read_button, read as read_result, read_mission, read_open, read_center, read_ladder, read_judge_badge, to_1080
     rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None,
@@ -538,8 +539,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     # 미션 결과 = 오른쪽 원 둘레의 MAX 100% · MAX 1~90% · BREAK. 가린 칸은 읽지 않고 '창을 옮겨 주세요'라고 알림 (rhid).
     # 예전에는 읽는 동안 분석기 창을 화면 캡처에서 숨겼는데, 보안 프로그램이 의심할 만한 동작이라 v0.6.7에서 없앰
     # 칸은 result_ocr가 실제로 읽는 숫자 자리 그대로 (가운데 빈 곳을 가린 창 때문에 안 읽지 않게)
-    from .result_ocr import MISSION_BOX, OPEN_BOX, FREE_BOX, X0, X1, Y0, Y1
-    NUM_AREAS = [[(X0, Y0, X1, Y1)]] + [[b_[:4] for b_ in bs] for bs in (MISSION_BOX, OPEN_BOX, FREE_BOX)]
+    from .result_ocr import MISSION_BOX, OPEN_BOX, OPEN2_BOX, FREE_BOX, X0, X1, Y0, Y1
+    NUM_AREAS = [[(X0, Y0, X1, Y1)]] + [[b_[:4] for b_ in bs] for bs in (MISSION_BOX, OPEN_BOX + OPEN2_BOX, FREE_BOX)]
 
     mon0 = int(cfg.get("monitor", 0) or 0) == 0
 
@@ -636,7 +637,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 elif cmd[0] == "reopen":
                     # 버려진 도달이 키 입력과 맞음(본체 판단) → 곡이 시작된 것: 다시 받는다
                     if jwatch.reopen():
-                        if not use_mid(time.perf_counter() * 1000.0, late=True):
+                        if not use_mid(time.perf_counter() * 1000.0, late=True) and not jwatch.gone():
                             drop_pics(True)
                             no_result(time.perf_counter() * 1000.0)
                             rs["btn"] = None              # 앞 곡 화면에서 읽은 버튼 글자를 새 곡 결과에 쓰지 않음
@@ -834,6 +835,8 @@ def _run(q, stop_evt, cfg, cmd_q=None):
         if small is not None and not (cn or cm or co or cc):       # 결과 화면이 떠 있었다면 보였을 화면
             rs["wg"], rs["w"] = max(rs["wg"], now - rs["w"]), now
         rs["saw"] = rs["saw"] or vals is not None or mid is not None
+        if vals is None and small is not None and not rs["saw"]:
+            rs["saw"] = difficulty_open(small) is not None         # 숫자가 올라가는 중에 넘긴 결과 화면: 중간에 나간 판이 아님
         if vals is None:
             rs["prev"] = None
             keep_pic(full, now)
@@ -948,12 +951,12 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             log_error("판정선 보기")
             jev = None
         if jev == "end":
-            q.put(("songend", t))
+            q.put(("songend", t, jwatch.gone()))
             new_song()
             if rs["n"] >= 100 and rs["last"] is not None:      # 결과 화면 확인을 바로 시작
                 rs["last"] = min(rs["last"], time.perf_counter() * 1000.0 - 1500.0)
         elif jev == "start":
-            if not use_mid(time.perf_counter() * 1000.0, late=True):      # 앞 곡 결과가 남아 있으면 새 곡을 알리기 전에 먼저
+            if not use_mid(time.perf_counter() * 1000.0, late=True) and not jwatch.gone():      # 앞 곡 결과가 남아 있으면 새 곡을 알리기 전에 먼저
                 drop_pics(True)                       # 앞 곡 결과를 못 읽은 채 다음 곡이 시작됨
                 no_result(time.perf_counter() * 1000.0)
             q.put(("songstart", t, jwatch.start_kind))

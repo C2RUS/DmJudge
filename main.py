@@ -822,7 +822,7 @@ def main():
                         app.set_status(msg=("자동 판별: %s" % md) if cfg.get("auto_mode") else
                                        "%s로 골라져 있는데 %s 노트가 내려와서 %s로 바꿔 분석해요" % (old, md, md))
                 elif m[0] == "songend":
-                    ses.on_songend(m[1])          # 기록만 (곡 끝 처리는 결과 화면을 읽었을 때만)
+                    ses.on_songend(m[1], len(m) > 2 and bool(m[2]))          # 기록만 (곡 끝 처리는 결과 화면을 읽었을 때만)
                 elif m[0] == "songstart":
                     ses.on_songstart(m[1], m[2] if len(m) > 2 else None)
                 elif m[0] == "garr":               # '곡 끝' 상태라 캡처가 버린 도달 (키 입력과 맞으면 곡 시작)

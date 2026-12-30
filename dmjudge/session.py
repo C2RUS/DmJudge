@@ -1169,11 +1169,12 @@ class Session:
         self._earlies = (getattr(self, "_earlies", []) + [j_[3] for j_ in jobs])[-6:]
         return True
 
-    def on_songend(self, t):
+    def on_songend(self, t, sure=False):
         """기어의 판정선이 사라짐: 기록만 남긴다. 곡 끝 처리(그래프 전환·오답노트)는 결과 화면을 읽었을 때만 한다.
         (8B 사이드 롱노트가 기어를 덮는 곳 등에서 곡 중간에 판정선이 안 보여 '곡 끝'으로 잡히던 문제)"""
         self.log("songend", round(t, 2))
         self._end_t = t
+        self._gone_t = float(t) if sure else None        # 잘 맞던 판정선이 사라짐: 곡이 확실히 끝났거나 가려짐
         self._mark(t)
         k, last = getattr(self, "_quit_t", None), self._last_hit_t()
         self._quit_t = None
@@ -2183,12 +2184,16 @@ class Session:
         if sig == self._garr_sig:                 # 새 도달도 새 키 입력도 없음 (매 ms 불림)
             return False
         self._garr_sig = sig
-        for need, span in self.REOPEN_RULES:
+        # 잘 맞던 판정선이 사라진 지 1분 안: 결과 화면의 별·왕관에 키 두 번이 우연히 맞은 것을 새 곡으로 보지 않게 훨씬 많이 맞아야 함
+        # (진짜 새 곡이면 판정선이 보여 캡처가 먼저 알린다. 이것은 곡 중에 판정선이 오래 가려진 때를 위한 것)
+        gone = getattr(self, "_gone_t", None)
+        gone = gone is not None and now - gone < 60000.0
+        for need, span in ((8, 3000.0),) if gone else self.REOPEN_RULES:
             win, hit = self._garr_hits(span)
             if span == self.GARR_KEEP:
                 self._garr_show(win, hit)
             best = self._garr_n(hit)
-            if best >= need and best >= self.REOPEN_FRAC * len(win):
+            if best >= need and best >= (0.8 if gone else self.REOPEN_FRAC) * len(win):
                 break
         else:
             return False
@@ -2204,6 +2209,7 @@ class Session:
 
     def on_songstart(self, t, kind=None):
         self.log("songstart", round(t, 2), kind)
+        self._gone_t = None
         self._mark_start(t)
         if kind != "keys":
             self._auto_new_seg(t)                # (keys는 check_reopen에서 이미 새 곡으로 시작함)
