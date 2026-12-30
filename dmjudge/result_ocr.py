@@ -145,6 +145,29 @@ MISSION_BOX = [(1060, 480, 1215, 522, -1111),    # MAX 100%  (노란 글자, 왼
 STAR_GAP = 24      # 숫자 한 칸이 19쯤 (1080p)
 
 
+def _split_glued(m, gs):
+    """붙어 버린 숫자를 나눔: 오픈매치 글꼴은 4가 잇달아 나오면 가로줄이 맞닿아 한 글자로 보임 (1446의 446. 2026-12-30)"""
+    out = []
+    for x, y, w, h in gs:
+        k = int(round(w / (0.76 * h)))                  # 숫자 한 칸의 폭 = 높이의 0.76배
+        if w <= 22 or k < 2:
+            out.append((x, y, w, h))
+            continue
+        cols = m[y:y + h, x:x + w].sum(0).astype(float)
+        cuts = []
+        for j in range(1, k):
+            c = int(round(w * j / k))
+            lo, hi = max(1, c - 3), min(w - 1, c + 4)
+            near = np.abs(np.arange(lo, hi) - c) * 0.01     # 똑같이 얇으면 가운데 쪽
+            cuts.append(lo + int(np.argmin(cols[lo:hi] + near)))
+        for a, b in zip([0] + cuts, cuts + [w]):
+            ys = np.where(m[y:y + h, x + a:x + b].any(1))[0]
+            xs = np.where(m[y:y + h, x + a:x + b].any(0))[0]
+            if len(ys):
+                out.append((x + a + int(xs[0]), y + int(ys[0]), int(xs[-1] - xs[0] + 1), int(ys[-1] - ys[0] + 1)))
+    return out
+
+
 def _read_box(im, box, strict=False, ink=None, tall=(20, 28)):
     """strict: 숫자 줄에 숫자가 아닌 진한 색(반짝이 효과)이 걸려 있으면 안 읽음 (안 하면 903이 90으로 읽힘)"""
     x0, y0, x1, y1, right = box
@@ -169,12 +192,17 @@ def _read_box(im, box, strict=False, ink=None, tall=(20, 28)):
             return None
     elif abs(x0 + gs[0][0] + right) > 6:                          # 왼쪽 끝이 제자리여야 결과 화면
         return None
+    glued = len(gs)
+    gs = _split_glued(m, gs)
+    glued = len(gs) != glued
+    if len(gs) > 5:
+        return None
     val = 0
     for x, y, w, h in gs:
-        if w > 22:
+        if w > 22 or not tall[0] - 1 <= h <= tall[1]:
             return None
         t = cv2.resize(m[y:y + h, x:x + w] * 255, (12, 18), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
-        dgt, dist = _classify(t, ink is not None)
+        dgt, dist = _classify(t, ink is not None or glued)      # 나눈 글자는 다른 숫자와 헷갈리면 안 읽음
         if dist > 40.0:
             return None
         val = val * 10 + dgt
