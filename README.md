@@ -28,6 +28,10 @@
 > 원본에 더한 것: Qwilight 방식의 판정 결과창(STD · AVG · |AVG| · Early/Late · 노트별 점 그래프), 플레이 화면으로 하는 영역 보정, 판정선 직접 옮기기, 버그 수정.
 > 판정 결과창은 리듬게임 Qwilight의 결과 화면에서 영감을 받아 직접 만든 것입니다. Qwilight의 코드나 이미지는 쓰지 않았고, Qwilight 공식과 관련이 없습니다.
 > **DM Note(키뷰어) 연동:** DM Note 화면에 판정 패널(방금 친 노트의 ms, STD, AVG, FAST/SLOW)을 띄울 수 있습니다. DM Note는 들어 있지 않으니 **[DM Note 공식 다운로드](https://github.com/DmNote-App/DmNote/releases/latest)** 에서 따로 받으세요. 받은 뒤 **[설정] → [인디케이터]** 맨 위의 DM Note 카드에서 켭니다. 게임 위에 DM Note 창을 바로 띄우면 게임이 끊길 수 있어서, DM Note의 OBS 모드 화면을 스팀 오버레이 브라우저에 띄워 쓰는 방식입니다. DM Note 공식과 관련이 없습니다.
+>
+> ![DM Note 판정 패널 예시](images/dmnote.png)
+>
+> *예시 그림입니다. 판정 패널은 실제 코드로 그렸고, 숫자와 왼쪽 키 모양은 예시입니다.*
 > 자세한 목록은 [수정한 내용.txt](수정한%20내용.txt)에 있습니다. 새 버전 확인은 꺼 두었습니다. 업데이트하면 고친 파일이 원본으로 덮입니다.
 > 위의 다운로드 버튼과 INSTALL.bat 안내는 원본 저장소를 가리킵니다. 이 버전은 이 페이지의 **Code → Download ZIP**으로 받으세요.
 >
