@@ -162,6 +162,7 @@ def log_error(where, tb=None):
 
 
 LOCKED = set()               # 사본으로 켠 파일: 옛 내용으로 원래 파일을 덮어쓰지 않게 이번에는 저장하지 않음
+SAVE_BAD = {}                # 지금 저장이 안 되고 있는 파일 {이름: True}: 다시 저장되면 빠짐 (화면 위 빨간 막대)
 FILE_MSGS = []               # 파일 문제 알림 (본체가 상태줄에 띄움)
 _FILE_LOCK = threading.RLock()
 
@@ -281,10 +282,25 @@ def save_json(p, d, indent=None):
             else:
                 txt = json.dumps(d, ensure_ascii=False, indent=indent)
             _replace_with(p, txt.encode("utf-8"))
+        SAVE_BAD.pop(os.path.basename(p), None)
         return True
-    except Exception as e:
-        FILE_MSGS.append("%s 파일을 저장하지 못했어요: %r" % (os.path.basename(p), e))
+    except Exception:
+        log_error("저장 " + os.path.basename(p))
+        SAVE_BAD[os.path.basename(p)] = True
+        FILE_MSGS.append("%s 파일을 저장하지 못했어요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요." % os.path.basename(p))
         return False
+
+
+DUMP_MAX = 40                # 진단용 화면은 모두 합쳐 이만큼만 (하나 약 8MB): 켜 둔 채 잊어도 디스크를 채우지 않게
+
+
+def dump_room():
+    """dumps 폴더에 더 저장할 수 있는 진단용 화면 수. 지우는 것은 사람이 함 (옛 파일도 아직 안 보낸 자료일 수 있음)"""
+    try:
+        n = sum(1 for x in os.listdir(os.path.join(app_dir(), "dumps")) if x.startswith("dump_") and x.endswith(".npz"))
+    except OSError:
+        n = 0
+    return max(0, DUMP_MAX - n)
 
 
 def config_path():

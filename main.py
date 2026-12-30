@@ -174,6 +174,11 @@ def main():
             p.join(timeout=0.01)
         p.join(timeout=max(0.0, end - time.time()))
 
+    def lost_box():
+        """끄는 중에 마지막 곡 기록을 못 씀: 창이 이미 닫혀서 윈도우 알림 창으로"""
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, lang.tr("마지막 곡의 기록을 저장하지 못했어요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요."), lang.tr("디맥냥이"), 0x30 | 0x10000)
+
     class Ctrl:
         def save_cfg(self):
             C.save(cfg)
@@ -376,6 +381,7 @@ def main():
             if self.ended:                       # 창을 닫을 때 이미 정리함
                 return
             self.ended = True
+            ses.closing, ses.on_lost = True, lost_box
             mark_closing()
             closing[0] = True                    # (창이 닫힌 뒤 메인 스레드를 깨우려 하면 소식 하나에 1초씩 멈춤)
             self.stop_auto()
@@ -405,6 +411,10 @@ def main():
                     ses.check_unread(time.perf_counter() * 1000.0, close=True)       # 아직 저장 안 된 판
                 except Exception:
                     log_error("기록 저장")
+            try:
+                ses.retry_files(0.0, close=True)
+            except Exception:
+                log_error("파일 다시 저장")
             ind.close()
             if obs is not None:
                 obs.close()
@@ -429,6 +439,8 @@ def main():
     root.report_callback_exception = tk_error
     ctrl = Ctrl()
     app = App(root, cfg, ses, ctrl)
+    if cfg.get("diag_8b"):                   # 켜 둔 채 잊는 일이 많음
+        C.FILE_MSGS.append("진단용 화면 저장이 켜져 있어요. 제보할 문제가 없으면 [설정]의 [창·기록]에서 꺼 주세요.")
     from dmjudge.edition import is_clean, is_obs
     overlay = obs = None
     if not is_obs():                     # 안전판(OBS판)에는 indicator.py(게임 위에 띄우는 창)가 아예 없음
@@ -522,6 +534,10 @@ def main():
     root.after(5000, area_timer)
 
     last_refresh = [0.0]
+    rec_off = [False]
+    SONG_FAIL = "방금 곡의 결과를 처리하다 오류가 났어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요."
+    REC_FAIL = "방금 곡의 기록을 저장하지 못했어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요."
+    CAP_FAIL = "게임 화면을 못 받고 있어요. 저절로 다시 연결하는 중이에요. 이 글이 계속 보이면 디맥냥이를 껐다 켜 주세요."
     rec_sent = [bool(cfg.get("record_save"))]
     cover_sent = [None, 0.0]
     cap_stage = ["", 0.0]   # 결과 화면용 전체 캡처 단계 (full = dxcam 전체, gdi = GDI) 와 그 시각
@@ -676,11 +692,18 @@ def main():
                 elif m[0] == "result":
                     try:
                         rec = ses.on_result(m[1], m[2], opened=len(m) > 4 and bool(m[4]), button=m[6] if len(m) > 6 else None)
+                        app.fail("song", ses.why_none if rec is None and ses.why_none != ses.SHORT else None)
                     except Exception:
                         log_error("결과 처리")
                         rec = None
+                        app.fail("song", SONG_FAIL)
+                    app.fail("result")
                     if len(m) > 3 and m[3] is not None and cfg.get("record_save"):      # 안내 글보다 먼저: 거기서 오류가 나도 기록은 남음
-                        ses.save_record(m[3], m[2], cover=m[5])
+                        try:
+                            ses.save_record(m[3], m[2], cover=m[5])
+                        except Exception:
+                            log_error("기록 저장")
+                            app.fail("song", REC_FAIL)
                     if rec is not None:
                         # 영점을 맞추는데 100% 아닌 노트가 있었고 게임 글자는 하나도 못 읽음 → 자리를 다시 찾는다
                         if fs_seen[0] == 0 and rec["non100"] > 0 and ses.zero_run_on():
@@ -703,6 +726,11 @@ def main():
                             mt += "  · 게임 결과로 보니 %s 판정이라 %s(±%.2f)로 저장 (설정은 %s)" % (
                                 jn.get(rec["judge"], rec["judge"]), jn.get(rec["judge"], rec["judge"]), rec["win"],
                                 jn.get(rec["judge_set"], rec["judge_set"]))
+                        if ses.zero_busy():
+                            mt += "  · 영점 맞추는 중이라 오답노트 통계에는 안 넣었어요"
+                        elif not cfg.get("record_save") and not rec_off[0]:      # 켤 때마다 한 번: 꺼 둔 줄 모르고 저장이 안 된다고 여김
+                            rec_off[0] = True
+                            mt += "  · 기록 저장이 꺼져 있어서 파일로는 안 남아요 ([오답노트·기록]에서 켜기)"
                         kh = ses.key_hint(rec)
                         if not kh:
                             cfg["keys_ok"] = True       # 체크리스트 ③: 곡 끝 키 확인에 걸린 게 없음
@@ -737,11 +765,18 @@ def main():
                 elif m[0] == "lresult":            # 래더: 대기 화면의 라운드 점수
                     try:
                         rec = ses.on_ladder_result(m[1], m[2])
+                        app.fail("song")
                     except Exception:
                         log_error("래더 결과 처리")
                         rec = None
+                        app.fail("song", SONG_FAIL)
+                    app.fail("result")
                     if len(m) > 3 and m[3] is not None and cfg.get("record_save"):
-                        ses.save_record(m[3], m[2], cover=m[5], ladder=m[1])
+                        try:
+                            ses.save_record(m[3], m[2], cover=m[5], ladder=m[1])
+                        except Exception:
+                            log_error("기록 저장")
+                            app.fail("song", REC_FAIL)
                     if rec is not None:
                         z = ses.zero
                         zt = ("  · 영점 보정 추천 %+.1f (%d곡)" % (z["best"], z["n"])) if z and z.get("n", 0) >= 3 else ""
@@ -773,8 +808,10 @@ def main():
                     ses.on_no_result(*m[1:3])
                 elif m[0] == "rfail":              # 곡을 쳤는데 2분 동안 결과 화면을 못 읽음
                     ses.log("rfail", m[2])
-                    app.set_status(alert=True, msg="방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 디맥냥이 창이 결과 숫자를 "
-                                       "가렸거나, 창 모드인데 게임 창이 1176×664보다 작거나 화면 밖으로 나가면 못 읽어요.")
+                    t_ = ("방금 곡은 결과 화면을 못 읽었어요 (중간에 나갔다면 괜찮아요). 디맥냥이 창이 결과 숫자를 "
+                          "가렸거나, 창 모드인데 게임 창이 1176×664보다 작거나 화면 밖으로 나가면 못 읽어요.")
+                    app.set_status(alert=True, msg=t_)
+                    app.fail("result", t_)
                 elif m[0] == "lanes":              # 자동 판별: 곡 초반에 레인 수가 정해짐
                     old = cfg.get("mode")
                     md = ses.on_lanes(m[1], m[2])
@@ -804,6 +841,9 @@ def main():
                     nk = ses.no_keys()
                     if nk:
                         app.set_status(alert=True, msg=nk)
+                    app.fail("notes", ses.notes_bad(), again=False)
+                    if fps > 0:
+                        app.fail("cap")
                     ses.log("cap", round(fps, 1), round(m[4] if len(m) > 4 else 0.0, 2), sk, *m[6:8])
                 elif m[0] == "error":
                     app.set_status(alert=True, msg=m[1][:300])
@@ -811,6 +851,7 @@ def main():
                         cap_retry_later(m[1])
                         if cap_retry.get("gpu"):
                             app.set_status(alert=True, msg=gpu_msg())      # 오류 글 대신 할 일
+                        app.fail("cap", gpu_msg() if cap_retry.get("gpu") else CAP_FAIL, again=False)
                 elif m[0] == "info":
                     if cap_retry["n"] and cap_retry["at"] is None:
                         app.set_status(msg="화면 캡처가 끊겨서 다시 연결했어요 (%d번째)" % cap_retry["n"])
@@ -833,6 +874,8 @@ def main():
             unread_t[0] = time.perf_counter()
             try:
                 ses.check_unread(unread_t[0] * 1000.0)
+                ses.note_unread(unread_t[0] * 1000.0)
+                ses.retry_files(unread_t[0] * 1000.0)
             except Exception:
                 log_error("기록 저장")
         zr = (cfg.get("zero_run") or {}).get("start")

@@ -123,6 +123,7 @@ class Session:
     _pc = staticmethod(lambda: time.perf_counter())      # 지금 시각(초). 저장한 기록을 다시 읽을 때만 가짜 시계 (replay_raw)
 
     def __init__(self, cfg):
+        self.record_msgs = []
         self.cfg = cfg
         if "calib_common" not in cfg:          # 버튼별 영점 따로 쓰기 전의 값 = 공통 영점
             cfg["calib_common"] = float(cfg.get("calib_ms", 0.0))
@@ -456,7 +457,7 @@ class Session:
         self._mark(t)
         self._res_marks = (getattr(self, "_res_marks", []) + [float(t)])[-60:]
         self._song_tot = (t, sum(int(v) for v in vals))
-        g = self._last_song_hits(t)
+        g = self._play_hits(t, "_res_g")
         m = self._song_mode(g)
         if m is None:
             return None
@@ -465,7 +466,8 @@ class Session:
             self.bad_button, self._last_result_t = button, t      # 저장은 하되(save_record) 통계에는 안 넣음
             self.bad_songs = (self.bad_songs + [(g[0], g[1])])[-60:]
             return None
-        g, m = self._last_song_hits(t), self._song_mode(self._last_song_hits(t))
+        g = self._play_hits(t, "_res_g")
+        m = self._song_mode(g)
         if g is None or len(g[2]) < 100:
             self.why_none = self._why_few(sum(int(v) for v in vals), len(g[2]) if g else 0)
             return None
@@ -514,13 +516,14 @@ class Session:
             a += r[1] == "arr" and r[5] >= 1.0
             k += r[1] == "key" and r[3] == 1
         if tot < 100:
-            return "노트가 100개보다 적은 곡이라 영점 추천과 오답노트에는 넣지 않았어요."
+            return self.SHORT
         if a < 0.5 * tot:
             return "게임 노트 %d개 중 %d개만 보여서 이 판은 쓸 수 없어요. [영역 보정]을 다시 해 주세요." % (tot, a)
         if k < 0.3 * tot:
             return self.NO_KEYS
         return "노트 %d개 중 %d개만 키와 맞아서 이 판은 쓸 수 없어요. [설정]의 [키 설정]이 게임과 같은지 확인해 주세요." % (tot, n)
 
+    SHORT = "노트가 100개보다 적은 곡이라 영점 추천과 오답노트에는 넣지 않았어요."
     NO_KEYS = ("노트는 보이는데 키 입력이 안 들어와요. 키보드로 치고 있다면 [설정]의 [키 설정]이 게임과 같은지 확인해 주세요. 패드 입력은 읽지 못해요. "
                "게임을 관리자 권한으로 켰다면 디맥냥이도 관리자 권한으로 켜야 해요.")
     _no_key = 0                  # 마지막 키 입력 뒤에 지나간 확실한 노트 수
@@ -555,6 +558,10 @@ class Session:
         self._no_key = -100000                   # 키가 다시 들어올 때까지 또 알리지 않음
         return self.NO_KEYS
 
+    def notes_bad(self):
+        """no_keys가 알린 문제가 아직 그대로면 그 글 (해결되면 None)"""
+        return self.BLIND if self._bl_bad < -1000 else self.NO_KEYS if self._no_key < -1000 else None
+
     def _undo_window(self):
         """래더 화면을 보고 바꿔 둔 100% 범위를 원래대로 (그사이 사용자가 바꿨으면 그대로 둠)"""
         w, self._win_was = getattr(self, "_win_was", None), None
@@ -571,7 +578,7 @@ class Session:
             return None
         if getattr(self, "_last_result_t", -1e18) > t - 5000.0:
             return None
-        g = self._last_song_hits(t)
+        g = self._play_hits(t, "_res_g")
         m = self._song_mode(g)
         if m is None or g is None or len(g[2]) < 100:
             self.log("lresult", L, R if R is not None else -1, int(info.get("round", 0)), "")
@@ -829,11 +836,11 @@ class Session:
         import json
         import threading
         from . import record
-        g = self._last_song_hits(t)
-        early, rows = getattr(self, "_early", None), None
+        g = self._play_hits(t, "_named_g")
+        early, rows, few = getattr(self, "_early", None), None, False
         if g is None or len(g[2]) < 100:                 # 결과는 읽었는데 짝지어진 노트가 없거나 적음: 그래도 저장은 한다
             if (early is not None and early["b"] <= t < early["b"] + 120000.0
-                    and not any(early["b"] < s <= t for s in getattr(self, "_starts", []))):
+                    and not any(early["b"] < s <= t for s in getattr(self, "_starts", [])) and self._new_arrs(early["b"], t) < 100):
                 # 곡이 끝난 뒤 버튼을 바꾸거나 초기화해서 비었음: 먼저 써 둔 그 판에 결과를 붙임
                 g = (early["a"] - 1000.0, early["b"], [(early["b"], early["m"], None, 0.0, 1.0)])
                 rows = early["rows"] + [r for r in self.raw[-2000:] if r[1] in ("result", "lresult") and r[0] > early["rows"][-1][0]]
@@ -841,8 +848,7 @@ class Session:
                 g = self._arr_song(t)
                 if g is None:
                     return False
-                self.record_msgs = getattr(self, "record_msgs", [])
-                self.record_msgs.append("이 판은 노트와 맞는 키 입력이 거의 없었어요. 키 설정을 확인해 주세요. (기록과 결과 화면은 저장해요)")
+                few = True
         if self._again("_named_g", g):
             return False                                 # 같은 판의 결과가 한 번 더 옴
         old = [early] if early is not None else []
@@ -903,6 +909,8 @@ class Session:
             except Exception:
                 log_error("곡 이름 읽기")
                 msg = "기록 저장: %s — 곡 이름은 못 읽었어요 (기록은 저장됐어요)" % os.path.basename(base)
+            if few:                                      # 저장 글이 덮어쓰지 않게 한 글에
+                msg += "\n" + "이 판은 노트와 맞는 키 입력이 거의 없었어요. 키 설정을 확인해 주세요. (기록과 결과 화면은 저장해요)"
             self.record_msgs.append(msg)
 
         self._write(write)
@@ -916,18 +924,48 @@ class Session:
         setattr(self, k, (g[0], g[1]))
         return False
 
-    def _write(self, job):
+    closing = False
+    unsaved = 0                  # 아직 못 쓴 기록 수 (다시 써지면 줄어듦)
+    on_lost = staticmethod(lambda: None)     # 끄는 중에 마지막 기록을 못 썼을 때 (main이 정함)
+
+    def retry_files(self, now, close=False):
+        """저장하지 못한 설정·통계 파일을 30초마다 다시 저장 (치는 중에는 안 함)"""
+        import os
+        from . import coach, config as C
+        if not C.SAVE_BAD or not close and (now - getattr(self, "_file_t", -1e18) < 30000.0 or self.in_song()):
+            return
+        self._file_t = now
+        bad = set(C.SAVE_BAD)
+        if "config.json" in bad:
+            C.save(self.cfg)
+        if os.path.basename(_results_path()) in bad:
+            save_results_later(self.results)
+        if os.path.basename(coach.history_path()) in bad and getattr(self, "coach_hist", None) is not None:
+            h = self.coach_hist
+            threading.Thread(target=lambda: coach.save_history(h)).start()
+
+    def _write(self, job, again=False):
         """파일 쓰기를 별도 스레드로 (daemon 아님: 끄는 중에도 다 쓰고 끝남). 실패하면 버리지 않고 남겨 두었다가 다시 시도"""
         import threading
 
         def run():
             try:
                 job()
-            except Exception as e:
+                if again:
+                    self.unsaved -= 1
+            except Exception:
                 log_error("기록 저장")
+                if not again:
+                    self.unsaved += 1
+                if self.closing:                         # 끄는 중: 다시 시도할 다음이 없으므로 한 번만 더 해 보고, 안 되면 창으로 알림
+                    time.sleep(1.0)
+                    try:
+                        return job()
+                    except Exception:
+                        return self.on_lost()
                 self._retry = getattr(self, "_retry", []) + [job]
                 if len(self._retry) == 1:
-                    self.record_msgs.append("기록을 아직 저장하지 못했어요 (30초마다 다시 시도해요): %r" % (e,))
+                    self.record_msgs.append("기록을 아직 저장하지 못했어요. 30초마다 다시 시도할게요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.")
         th = threading.Thread(target=run)
         th.start()
         return th
@@ -939,7 +977,7 @@ class Session:
             return
         self._retry_t, self._retry = now, []
         for j in js:
-            self._write(j)
+            self._write(j, True)
 
     def awaiting_result(self):
         """치는 중이거나, 방금 끝난 판의 결과 화면을 아직 못 읽었는가 (캡처를 새로 켤 때 이어서 찾게 함)"""
@@ -947,9 +985,25 @@ class Session:
         return self.in_song(gap=120000.0) or (e is not None and getattr(self, "_last_result_t", -1e18) < e["b"]
                                               and self._pc() * 1000.0 - e["b"] < 120000.0)
 
+    def _play_hits(self, t, k):
+        """t에 읽은 결과의 판. 방금 판에서 키가 하나도 안 맞으면(키 설정이 다름·패드) _last_song_hits는 앞 판을 주므로 그때는 None.
+        전에는 '앞 판의 결과가 한 번 더 온 것'으로 보고 기록도 안내도 없이 버렸음. k: 앞 판에 이미 결과를 줬는지 적어 둔 이름"""
+        g = self._last_song_hits(t)
+        if g is None:
+            return None
+        o = getattr(self, k, None)
+        if (o is not None and o[0] == g[0] or any(g[1] < s <= t for s in getattr(self, "_starts", []))) and self._new_arrs(g[1], t) >= 100:
+            return None
+        return g
+
+    def _new_arrs(self, a, t):
+        """a 뒤에 화면에 나온 노트 수"""
+        return sum(1 for x in self.arr_log if a + 500.0 < x[0] <= t)
+
     def _arr_song(self, t):
         """키와 짝지어진 노트가 거의 없을 때, 화면에서 본 노트(100개 이상)만으로 정한 마지막 판 (시작, 끝, [])"""
-        a = sorted(x[0] for x in self.arr_log if x[0] <= t)
+        r0 = max([r for r in getattr(self, "_res_marks", []) if r < t - 5000.0], default=-1e18)      # 앞 판의 결과를 읽은 때
+        a = sorted(x[0] for x in self.arr_log if r0 < x[0] <= t)
         i = len(a) - 1
         while i > 0 and a[i] - a[i - 1] <= REST_MAX:
             i -= 1
@@ -1131,6 +1185,8 @@ class Session:
             self._set68()
 
     # ------------------------------------------------------------ 코치 (곡이 끝난 뒤에만, 별도 스레드로)
+    coach_bad = False            # 방금 곡의 오답노트를 만들다 오류가 남
+
     def coach_after_song(self):
         """끝난 곡의 오답노트를 만들어 코치 기록(coach_history.json)에 남긴다. 플레이 중에는 부르지 않는다."""
         if getattr(self, "_coach_busy", False):
@@ -1143,16 +1199,68 @@ class Session:
                 while True:
                     self._coach_again = False
                     rep, adv, _ = self.coach_make()
+                    self.coach_bad = False
                     if rep is not None:
                         self.coach_last = (rep, adv)
                     if not self._coach_again:
                         break
             except Exception:
+                self.coach_bad = True
                 log_error("오답노트")
             finally:
                 self._coach_busy = False
 
         threading.Thread(target=work, daemon=True).start()
+
+    NOTE_WAIT = 130000.0         # 캡처가 결과 화면을 찾는 시간(2분)이 지나, 늦게 읽히거나 중간에 나간 판으로 버려질 일이 없을 때
+
+    def note_unread(self, now):
+        """결과 화면을 못 읽어 기록만 남은 판도 오답노트 통계에 넣는다 (전에는 [오답노트 열기]를 누른 판만 들어갔음). 치는 중에는 안 함"""
+        if getattr(self, "_coach_busy", False) or self.in_song():
+            return
+        for e in getattr(self, "_earlies", []):
+            if e.get("noted") or e.get("done") or not e.get("path") or now - e["b"] < self.NOTE_WAIT:
+                continue
+            e["noted"] = self._coach_busy = True
+            import threading
+            threading.Thread(target=self._note_file, args=(e,), daemon=True).start()
+            return
+
+    def _note_file(self, e):
+        from . import coach, record
+        try:
+            c, songs = replay_raw(e["path"])
+            n = 0
+            for sg in record.own_song(e["path"], songs):
+                a, b = float(sg["start"]), float(sg["end"])
+                if b - a < self.MIN_PLAY_MS or self._in_zero(a) or self.zero_busy() and b >= self._zspan_a or any(abs(a - d) < 3000.0 for d in self.deleted):
+                    continue
+                # 게임 노트 수를 모르므로 누른 키 수와 견줌: 노트를 절반만 봤거나 그림을 노트로 본 판은 안 넣음
+                # (결과까지 읽은 183판으로 확인: 제대로 읽은 180판은 모두 통과. read_note와 같은 85~110%)
+                arr = sum(1 for r in e["rows"] if r[1] == "arr" and a - 500.0 <= r[0] <= b + 500.0 and r[5] >= 1.0)
+                key = sum(1 for r in e["rows"] if r[1] == "key" and r[3] == 1 and a - 500.0 <= r[4] <= b + 500.0)
+                if not 0.85 * key <= arr <= 1.10 * key:
+                    continue
+                rep = coach.from_song(sg, c)
+                if rep is None:
+                    continue
+                with self._coach_lock:
+                    if e.get("done"):                    # 그 사이 버린 판
+                        return
+                    if getattr(self, "coach_hist", None) is None:
+                        self.coach_hist = coach.mark_partial(coach.load_history(), list(self.results), self.read_ok)
+                    coach.record(self.coach_hist, rep, judge=coach.judge_of(rep), start_t=a, ts=e["when"])
+                    coach.save_history(self.coach_hist)
+                n += 1
+            if n:
+                self.record_msgs.append("결과 화면은 못 읽었지만 오답노트 통계에는 넣었어요.")
+        except Exception:
+            log_error("결과 못 읽은 판 통계")
+        finally:
+            self._coach_busy = False
+            if getattr(self, "_coach_again", False):      # 그 사이 끝난 곡의 오답노트
+                self._coach_again = False
+                self.coach_after_song()
 
     def _coach_key(self):
         """오답노트 결과를 다시 써도 되는지 가르는 값: 곡(시작·끝·노트 수), 결과 화면, 설정이 모두 같으면 같은 결과"""

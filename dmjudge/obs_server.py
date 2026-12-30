@@ -201,6 +201,7 @@ class ObsIndicator:
             base = max(1024, min(65525, int(obs_opts(self.cfg).get("port", DEFAULT_PORT))))
         except (TypeError, ValueError):
             base = DEFAULT_PORT
+        self.base = base                         # 원래 쓰려던 번호: 다르면 OBS에 넣어 둔 주소가 안 맞음을 알림
         hub = _Hub()
         last_err = None
         for port in range(base, base + 10):     # 다른 프로그램이 쓰고 있으면 다음 번호

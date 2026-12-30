@@ -1925,12 +1925,6 @@
 "记录文件夹",
 "記錄資料夾"
 ],
-"진단용 화면 저장 켬: 디맥냥이가 잘못 본 것 같은 순간의 화면을 dumps 폴더에 저장해요 (켤 때마다 최대 40개, 1개 약 8MB). 문제가 있을 때만 켜고, [폴더]의 dump_*.npz와 그 판 _raw.csv를 보내 주세요.": [
-"Diagnostic saving on: screens where DmJudge may have misread are saved in the dumps folder (up to 40 each time it is on, about 8 MB each). Use it only when there is a problem, then send the dump_*.npz files from [Folder] and that song's _raw.csv.",
-"診断用の画面保存オン: DmJudgeが見間違えたらしい瞬間の画面をdumpsフォルダーに保存します (オンにするたび最大40個、1個約8MB)。問題があるときだけオンにし、[フォルダー]のdump_*.npzとその回の_raw.csvを送ってください。",
-"诊断画面保存已开启: DmJudge 疑似看错的瞬间画面会保存到 dumps 文件夹 (每次开启最多 40 个，每个约 8MB)。请只在有问题时开启，并发送 [文件夹] 中的 dump_*.npz 和该局的 _raw.csv。",
-"診斷畫面儲存已開啟: DmJudge 疑似看錯的瞬間畫面會儲存到 dumps 資料夾 (每次開啟最多 40 個，每個約 8MB)。請只在有問題時開啟，並發送 [資料夾] 中的 dump_*.npz 和該局的 _raw.csv。"
-],
 "진단용 화면 저장 끔 (평소엔 꺼 두세요). 이미 저장된 dumps 폴더 파일은 지워도 돼요.": [
 "Diagnostic saving off (keep it off normally). You can delete files already in the dumps folder.",
 "診断用の画面保存オフ (普段はオフに)。すでに保存されたdumpsフォルダーのファイルは消して構いません。",
@@ -3442,12 +3436,6 @@
 "曲名を読み直せませんでした: %s",
 "无法重新读取歌名: %s",
 "無法重新讀取歌名: %s"
-],
-"기록을 아직 저장하지 못했어요 (30초마다 다시 시도해요): %r": [
-"The record isn't saved yet (retrying every 30 seconds): %s",
-"記録をまだ保存できていません (30秒ごとに再試行します): %s",
-"记录尚未保存 (每 30 秒重试): %s",
-"記錄尚未儲存 (每 30 秒重試): %s"
 ],
 "게임이 다른 모니터에 있어요. 주 모니터로 옮겨 주세요.": [
 "The game is on another monitor. Move it to the main monitor.",
@@ -6215,12 +6203,6 @@
 "%s 文件已损坏且没有副本，将重新开始%s",
 "%s 檔案已損壞且沒有副本，將重新開始%s"
 ],
-"%s 파일을 저장하지 못했어요: %r": [
-"Couldn't save %s: %s",
-"%s ファイルを保存できませんでした: %s",
-"无法保存 %s 文件: %s",
-"無法儲存 %s 檔案: %s"
-],
 "형식이 다름": [
 "wrong format",
 "形式が違う",
@@ -6815,12 +6797,6 @@
 "发送",
 "傳送"
 ],
-"위에 쓴 글과 디맥냥이 버전만 보내요. 기록, 설정, 키 입력은 보내지 않아요.": [
-"Only what you write above and the app version are sent. Your records, settings, and key presses are not.",
-"上に書いた内容とアプリのバージョンだけを送ります。記録・設定・キー入力は送りません。",
-"只发送上面写的内容和程序版本，不发送记录、设置和按键。",
-"只傳送上面寫的內容和程式版本，不傳送紀錄、設定和按鍵。"
-],
 "보낼 글을 먼저 적어 주세요.": [
 "Write your message first.",
 "先に内容を書いてください。",
@@ -7127,12 +7103,6 @@
 "截图也可以在输入框中按 Ctrl+V 粘贴。",
 "截圖也可以在輸入框中按 Ctrl+V 貼上。"
 ],
-"위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 기록, 설정, 키 입력은 보내지 않아요.": [
-"Only what you write above, the image you add, and the app version are sent. Your records, settings, and key presses are not.",
-"上に書いた内容と追加した画像、アプリのバージョンだけを送ります。記録・設定・キー入力は送りません。",
-"只发送上面写的内容、添加的图片和程序版本，不发送记录、设置和按键。",
-"只傳送上面寫的內容、加入的圖片和程式版本，不傳送紀錄、設定和按鍵。"
-],
 "보낼 사진 고르기": [
 "Choose an image to send",
 "送る画像を選ぶ",
@@ -7234,5 +7204,155 @@
 "→ 予想 %s%",
 "→ 预计 %s%",
 "→ 預計 %s%"
+],
+"진단용 화면 저장 켬: 디맥냥이가 잘못 본 것 같은 순간의 화면을 dumps 폴더에 저장해요 (모두 합쳐 최대 40개, 1개 약 8MB). 문제가 있을 때만 켜고, [폴더]의 dump_*.npz와 그 판 _raw.csv를 보내 주세요.": [
+"Diagnostic saving on: screens where DmJudge may have misread are saved in the dumps folder (up to 40 in total, about 8 MB each). Use it only when there is a problem, then send the dump_*.npz files from [Folder] and that song's _raw.csv.",
+"診断用の画面保存オン: DmJudgeが見間違えたらしい瞬間の画面をdumpsフォルダーに保存します (全部で最大40個、1個約8MB)。問題があるときだけオンにし、[フォルダー]のdump_*.npzとその回の_raw.csvを送ってください。",
+"诊断画面保存已开启: DmJudge 疑似看错的瞬间画面会保存到 dumps 文件夹 (总共最多 40 个，每个约 8MB)。请只在有问题时开启，并发送 [文件夹] 中的 dump_*.npz 和该局的 _raw.csv。",
+"診斷畫面儲存已開啟: DmJudge 疑似看錯的瞬間畫面會儲存到 dumps 資料夾 (總共最多 40 個，每個約 8MB)。請只在有問題時開啟，並發送 [資料夾] 中的 dump_*.npz 和該局的 _raw.csv。"
+],
+"%s 파일을 저장하지 못했어요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.": [
+"Could not save %s. Check that there is free disk space and that the DmJudge folder can be written to.",
+"%s を保存できませんでした。ディスクの空き容量と、DmJudgeのフォルダーに書き込めるかを確認してください。",
+"无法保存 %s。请检查磁盘是否还有空间，以及 DmJudge 文件夹能否写入。",
+"無法儲存 %s。請檢查磁碟是否還有空間，以及 DmJudge 資料夾能否寫入。"
+],
+"기록을 아직 저장하지 못했어요. 30초마다 다시 시도할게요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.": [
+"The record is not saved yet. Trying again every 30 seconds. Check that there is free disk space and that the DmJudge folder can be written to.",
+"記録をまだ保存できていません。30秒ごとにやり直します。ディスクの空き容量と、DmJudgeのフォルダーに書き込めるかを確認してください。",
+"记录还没有保存成功，每 30 秒会重试一次。请检查磁盘是否还有空间，以及 DmJudge 文件夹能否写入。",
+"記錄還沒有儲存成功，每 30 秒會重試一次。請檢查磁碟是否還有空間，以及 DmJudge 資料夾能否寫入。"
+],
+"진단용 화면이 40개까지 차서 더 저장하지 않아요. [폴더]를 열어 필요 없는 dump_*.npz를 지워 주세요.": [
+"40 diagnostic captures are already saved, so no more will be added. Open [Folder] and delete the dump_*.npz files you don't need.",
+"診断用の画面が40個に達したため、これ以上保存しません。[フォルダー]を開いて、不要な dump_*.npz を削除してください。",
+"诊断画面已存满 40 个，不会再保存。请打开[文件夹]，删除不需要的 dump_*.npz。",
+"診斷畫面已存滿 40 個，不會再儲存。請開啟[資料夾]，刪除不需要的 dump_*.npz。"
+],
+"진단용 화면 저장이 켜져 있어요. 제보할 문제가 없으면 [설정]의 [창·기록]에서 꺼 주세요.": [
+"Save diagnostic screens is on. If you have no problem to report, turn it off in [Settings] → [Window].",
+"「診断用の画面を保存」がオンです。報告する問題がなければ、[設定]の[ウィンドウ·記録]でオフにしてください。",
+"“保存诊断画面”已打开。如果没有要反馈的问题，请在[设置]的[窗口·记录]中关闭。",
+"「儲存診斷畫面」已開啟。如果沒有要回報的問題，請在[設定]的[視窗·記錄]中關閉。"
+],
+"다른 프로그램이 %d번을 쓰고 있어서 OBS 주소가 %s 로 바뀌었어요. OBS 브라우저 소스의 URL을 이 주소로 바꿔 주세요.": [
+"Another program is using port %s, so the OBS address changed to %s. Put this address in the URL of your OBS browser source.",
+"ほかのプログラムがポート %s を使っているため、OBSのアドレスが %s に変わりました。OBSのブラウザソースのURLをこのアドレスに変えてください。",
+"其他程序正在使用端口 %s，所以 OBS 地址变成了 %s。请把 OBS 浏览器源的 URL 改成这个地址。",
+"其他程式正在使用連接埠 %s，所以 OBS 網址變成了 %s。請把 OBS 瀏覽器來源的 URL 改成這個網址。"
+],
+"결과 화면은 못 읽었지만 오답노트 통계에는 넣었어요.": [
+"The result screen was not read, but this song was added to your review stats.",
+"リザルト画面は読めませんでしたが、ミス分析の統計には加えました。",
+"虽然没读到结算画面，但这局已计入错题本统计。",
+"雖然沒讀到結算畫面，但這局已計入錯題本統計。"
+],
+"  · 영점 맞추는 중이라 오답노트 통계에는 안 넣었어요": [
+"  · Zero adjustment is on, so this song is not in your review stats",
+"  · ゼロ点調整中のため、ミス分析の統計には加えていません",
+"  · 正在校准零点，这局没有计入错题本统计",
+"  · 正在校準零點，這局沒有計入錯題本統計"
+],
+"  · 기록 저장이 꺼져 있어서 파일로는 안 남아요 ([오답노트·기록]에서 켜기)": [
+"  · Record saving is off, so no file is kept (turn it on in [Review/records])",
+"  · 記録の保存がオフのため、ファイルには残りません ([ミス分析·記録]でオンにできます)",
+"  · 记录保存已关闭，不会留下文件 (可在[错题本·记录]中打开)",
+"  · 記錄儲存已關閉，不會留下檔案 (可在[錯題本·記錄]中開啟)"
+],
+"오류 기록도 같이 보내기": [
+"Include the error log",
+"エラー記録も一緒に送る",
+"同时发送错误记录",
+"同時傳送錯誤記錄"
+],
+"내용 보기": [
+"View it",
+"内容を見る",
+"查看内容",
+"查看內容"
+],
+"오류 기록": [
+"Error log",
+"エラー記録",
+"错误记录",
+"錯誤記錄"
+],
+"남은 오류 기록이 없어요.": [
+"There is no error log.",
+"エラー記録はありません。",
+"没有错误记录。",
+"沒有錯誤記錄。"
+],
+"남은 오류 기록이 없어요. 겪은 일을 글로 적어 주시면 돼요.": [
+"There is no error log. Just describe what happened.",
+"エラー記録はありません。起きたことを文章で書いてください。",
+"没有错误记录。请用文字描述遇到的问题。",
+"沒有錯誤記錄。請用文字描述遇到的問題。"
+],
+"위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 친 기록, 설정, 키 입력은 보내지 않아요.": [
+"Only your message, the picture you added and the DmJudge version are sent. The error log is sent only if you turn it on. Play records, settings and key input are never sent.",
+"送るのは、書いた文章、追加した画像、DmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。プレイ記録、設定、キー入力は送りません。",
+"只会发送你写的内容、添加的图片和 DmJudge 版本。错误记录只在打开时发送。不会发送游玩记录、设置和按键。",
+"只會傳送你寫的內容、加入的圖片和 DmJudge 版本。錯誤記錄只在開啟時傳送。不會傳送遊玩記錄、設定和按鍵。"
+],
+"위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 친 기록, 설정, 키 입력은 보내지 않아요.": [
+"Only your message and the DmJudge version are sent. The error log is sent only if you turn it on. Play records, settings and key input are never sent.",
+"送るのは、書いた文章とDmJudgeのバージョンだけです。エラー記録はオンにしたときだけ送ります。プレイ記録、設定、キー入力は送りません。",
+"只会发送你写的内容和 DmJudge 版本。错误记录只在打开时发送。不会发送游玩记录、设置和按键。",
+"只會傳送你寫的內容和 DmJudge 版本。錯誤記錄只在開啟時傳送。不會傳送遊玩記錄、設定和按鍵。"
+],
+"곡 기록 %d개를 아직 저장하지 못했어요. 디맥냥이를 끄지 말아 주세요. 30초마다 다시 시도할게요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.": [
+"%s play record(s) not saved yet. Please keep DmJudge open. Retrying every 30 seconds. Check that the disk has free space and that the DmJudge folder is writable.",
+"まだ保存できていないプレイ記録が%s件あります。DmJudgeを閉じないでください。30秒ごとに再試行します。ディスクの空き容量と、DmJudgeのフォルダーに書き込めるかを確認してください。",
+"还有 %s 条游玩记录未保存。请不要关闭 DmJudge。每 30 秒会重试一次。请检查磁盘是否有剩余空间，以及 DmJudge 文件夹是否可写入。",
+"還有 %s 筆遊玩記錄未儲存。請不要關閉 DmJudge。每 30 秒會重試一次。請檢查磁碟是否有剩餘空間，以及 DmJudge 資料夾是否可寫入。"
+],
+"마지막 곡의 기록을 저장하지 못했어요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.": [
+"Couldn't save the record of your last song. Check that the disk has free space and that the DmJudge folder is writable.",
+"最後の曲の記録を保存できませんでした。ディスクの空き容量と、DmJudgeのフォルダーに書き込めるかを確認してください。",
+"无法保存最后一首曲目的记录。请检查磁盘是否有剩余空间，以及 DmJudge 文件夹是否可写入。",
+"無法儲存最後一首曲目的記錄。請檢查磁碟是否有剩餘空間，以及 DmJudge 資料夾是否可寫入。"
+],
+"방금 곡의 오답노트를 만들지 못했어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요.": [
+"Couldn't make the mistake review for that song. Please tell us in [Feedback] with \"Include the error log\" on.",
+"今の曲のミス分析を作成できませんでした。[ご意見]で「エラー記録も一緒に送る」をオンにしてお知らせください。",
+"无法生成刚才曲目的错题本。请在[意见反馈]中打开“同时发送错误记录”并告诉我们。",
+"無法產生剛才曲目的錯題本。請在[意見回饋]中開啟「同時傳送錯誤記錄」並告訴我們。"
+],
+"방금 곡의 결과를 처리하다 오류가 났어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요.": [
+"Something went wrong while processing that song's result. Please tell us in [Feedback] with \"Include the error log\" on.",
+"今の曲のリザルトを処理中にエラーが発生しました。[ご意見]で「エラー記録も一緒に送る」をオンにしてお知らせください。",
+"处理刚才曲目的结果时出错。请在[意见反馈]中打开“同时发送错误记录”并告诉我们。",
+"處理剛才曲目的結果時發生錯誤。請在[意見回饋]中開啟「同時傳送錯誤記錄」並告訴我們。"
+],
+"방금 곡의 기록을 저장하지 못했어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요.": [
+"Couldn't save the record of that song. Please tell us in [Feedback] with \"Include the error log\" on.",
+"今の曲の記録を保存できませんでした。[ご意見]で「エラー記録も一緒に送る」をオンにしてお知らせください。",
+"无法保存刚才曲目的记录。请在[意见反馈]中打开“同时发送错误记录”并告诉我们。",
+"無法儲存剛才曲目的記錄。請在[意見回饋]中開啟「同時傳送錯誤記錄」並告訴我們。"
+],
+"키 입력을 못 받고 있어요. 저절로 다시 켜는 중이에요. 이 글이 계속 보이면 디맥냥이를 껐다 켜 주세요.": [
+"Not receiving key input. Reconnecting automatically. If this message stays, restart DmJudge.",
+"キー入力を受け取れていません。自動で再接続しています。この表示が消えない場合は、DmJudgeを再起動してください。",
+"无法接收按键输入，正在自动重新连接。如果此提示一直存在，请重新启动 DmJudge。",
+"無法接收按鍵輸入，正在自動重新連接。如果此提示一直存在，請重新啟動 DmJudge。"
+],
+"게임 화면을 못 받고 있어요. 저절로 다시 연결하는 중이에요. 이 글이 계속 보이면 디맥냥이를 껐다 켜 주세요.": [
+"Not receiving the game screen. Reconnecting automatically. If this message stays, restart DmJudge.",
+"ゲーム画面を受け取れていません。自動で再接続しています。この表示が消えない場合は、DmJudgeを再起動してください。",
+"无法获取游戏画面，正在自动重新连接。如果此提示一直存在，请重新启动 DmJudge。",
+"無法取得遊戲畫面，正在自動重新連接。如果此提示一直存在，請重新啟動 DmJudge。"
+],
+"결과 화면 사진은 저장하지 못했어요. 친 기록은 저장했어요.": [
+"Couldn't save the result screenshot. The play record was saved.",
+"リザルト画面の画像は保存できませんでした。プレイ記録は保存しました。",
+"无法保存结果画面截图。游玩记录已保存。",
+"無法儲存結果畫面截圖。遊玩記錄已儲存。"
+],
+"설정이나 통계를 저장하지 못했어요. 30초마다 다시 시도할게요. 디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.": [
+"Couldn't save your settings or statistics. Retrying every 30 seconds. Check that the disk has free space and that the DmJudge folder is writable.",
+"設定や統計を保存できませんでした。30秒ごとに再試行します。ディスクの空き容量と、DmJudgeのフォルダーに書き込めるかを確認してください。",
+"无法保存设置或统计。每 30 秒会重试一次。请检查磁盘是否有剩余空间，以及 DmJudge 文件夹是否可写入。",
+"無法儲存設定或統計。每 30 秒會重試一次。請檢查磁碟是否有剩餘空間，以及 DmJudge 資料夾是否可寫入。"
 ]
 }

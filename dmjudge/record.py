@@ -568,7 +568,9 @@ def store(frame, rows, cfg, button, when=None):
             with open(base + ".jpg", "wb") as f:      # 한글 경로도 되게 (cv2.imwrite는 한글 경로에서 실패)
                 f.write(buf.tobytes())
     except Exception:
+        from .config import FILE_MSGS
         log_error("결과 사진 저장")
+        FILE_MSGS.append("결과 화면 사진은 저장하지 못했어요. 친 기록은 저장했어요.")
     return base
 
 

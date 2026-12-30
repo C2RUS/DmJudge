@@ -589,6 +589,7 @@ class App(GraphDraw):
         self.root, self.cfg, self.ses, self.ctrl = root, cfg, session, ctrl
         self.bind_req = None
         self.tut = None                # 튜토리얼 화면 (떠 있을 때만)
+        self.fails = {}                # 실패 안내 {무엇: 글}
         self.alert = ""                # 지금 해결해야 하는 안내 (튜토리얼 화면에도 보여 줌)
         self.deleting = None           # 친 곡을 지우는 중이면 그 뒷일
         from .update import Updater
@@ -912,6 +913,8 @@ class App(GraphDraw):
         tk.Frame(self._alertbox, bg=pal.BG, height=1).pack(fill="x")     # 막대가 다 사라져도 높이가 줄어들게
         self._sumbox = self._alertbox
         ab = self._alertbox
+        self.fbar, self.lbl_fbar = self._mkbar(ab, pal.BAD_BG, pal.BAD_BTN, (("닫기", self.on_fail_close),), True)
+        self._fbar_tx = ""
         self.kbar, self.lbl_kbar = self._mkbar(ab, pal.BAD_BG, pal.BAD_BTN,
                                                (("닫기", self.on_kfix_close), ("키 설정 열기", self.on_keys),
                                                 ("이 키로 바꾸기", self.on_kfix)), True)
@@ -1532,6 +1535,9 @@ class App(GraphDraw):
         v = self.var_who = tk.StringVar(value=self._fb_who)
         v.trace_add("write", lambda *a: setattr(self, "_fb_who", v.get()))
         tk.Entry(b, textvariable=v, **kw).pack(fill="x", ipady=5)
+        self.var_fblog = tk.IntVar(value=1 if self._fb_log else 0)
+        r = self._sw(b, "오류 기록도 같이 보내기", self.var_fblog, self.on_fb_log)
+        self._btn(r, "내용 보기", self.on_fb_logview).pack(side="left", padx=(6, 0))
         r = tk.Frame(b, bg=pal.CARD)
         r.pack(fill="x", pady=(12, 0))
         self.btn_fb = self._btn(r, "보내기", self.on_feedback, primary=True)
@@ -1539,13 +1545,31 @@ class App(GraphDraw):
         self.lbl_fb = self._para(r)
         self.lbl_fb.pack(side="left", fill="x", expand=True, padx=(12, 0))
         self._hold(self.lbl_fb, self.FB_FAIL)
-        self._para(b, "위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 기록, 설정, 키 입력은 보내지 않아요." if F.PIC_URL else
-                   "위에 쓴 글과 디맥냥이 버전만 보내요. 기록, 설정, 키 입력은 보내지 않아요.").pack(fill="x", pady=(10, 0))
+        self._para(b, "위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 친 기록, 설정, 키 입력은 보내지 않아요." if F.PIC_URL else
+                   "위에 쓴 글과 디맥냥이 버전만 보내요. 오류 기록은 켰을 때만 가요. 친 기록, 설정, 키 입력은 보내지 않아요.").pack(fill="x", pady=(10, 0))
         self._say_fb(*self._fb_msg)
 
     def _say_fb(self, text, bad=False):
         self._fb_msg = (text, bad)
         self.lbl_fb.configure(text=text, fg=pal.WARN if bad else pal.DIM)
+
+    _fb_log = False                         # 켤 때마다 꺼진 채로 시작: 이번에 보내겠다고 켠 사람 것만
+
+    def on_fb_log(self):
+        from . import feedback as F
+        self._fb_log = bool(self.var_fblog.get())
+        if self._fb_log and not F.error_log():
+            self._fb_log = False
+            self.var_fblog.set(0)
+            self._say_fb("남은 오류 기록이 없어요. 겪은 일을 글로 적어 주시면 돼요.")
+        else:
+            self._say_fb("")
+
+    def on_fb_logview(self):
+        from . import feedback as F
+        t = F.error_log()
+        self._help("오류 기록", "오류 기록", body=self._scroll_body(
+            [("t", x) for x in t.split("\n") if x.strip()] or [("t", "남은 오류 기록이 없어요.")]))
 
     def on_fb_pic(self):
         p = filedialog.askopenfilename(title="보낼 사진 고르기", filetypes=[("사진", "*.png *.jpg *.jpeg *.webp *.bmp")])
@@ -1611,7 +1635,7 @@ class App(GraphDraw):
         if len(text) > F.MAX:
             self._say_fb("글이 너무 길어요. 3,000자까지 보낼 수 있어요.", True)
             return
-        self._fb_busy, res, pic = True, {}, self._fb_pic
+        self._fb_busy, res, pic, log = True, {}, self._fb_pic, F.error_log() if self._fb_log else ""
 
         def work():
             try:
@@ -1621,7 +1645,7 @@ class App(GraphDraw):
                     except OSError:
                         res["err"] = "사진을 보내지 못했어요. 조금 뒤에 다시 누르거나, 사진을 빼고 보내 주세요."
                         return
-                F.send(text, who, pic["url"] if pic else "")
+                F.send(text, who, pic["url"] if pic else "", log)
             except OSError:
                 res["err"] = self.FB_FAIL
             except Exception:
@@ -1636,6 +1660,9 @@ class App(GraphDraw):
             self._fb_busy = False
             if "err" not in res and pic:
                 self._set_fb_pic(None)
+            if "err" not in res:
+                self._fb_log = False
+                self.var_fblog.set(0)
             if "err" not in res and self.tx_fb.get("1.0", "end-1c").strip() == text:      # 보내는 동안 더 쓴 글은 지우지 않음
                 self.tx_fb.delete("1.0", "end")
             self._say_fb(res.get("err") or "보냈어요. 고마워요!", "err" in res)
@@ -1937,6 +1964,8 @@ class App(GraphDraw):
             self.obs.update(force=True)
         self.refresh()
 
+    _obs_told = None
+
     def on_obs_copy(self):
         if self.obs is None or not self.obs.url:
             self.set_status(msg="OBS 인디케이터를 먼저 켜 주세요.")
@@ -2226,6 +2255,8 @@ class App(GraphDraw):
         except Exception as e:
             messagebox.showerror("기록 폴더", "폴더를 열지 못했어요: %r" % (e,))
 
+    DUMP_FULL = "진단용 화면이 40개까지 차서 더 저장하지 않아요. [폴더]를 열어 필요 없는 dump_*.npz를 지워 주세요."
+
     def on_diag(self):
         """8B 진단 저장: 사이드(주황) 노트 때문에 노트를 잘못 본 것으로 보이는 순간의 기어 화면(앞 0.35초)을
         앱 폴더의 dumps 안에 저장 (곡 하나에 최대 몇 장, 1.5초에 한 번). PC 안에만 저장하고 보내지 않음."""
@@ -2233,8 +2264,8 @@ class App(GraphDraw):
         self.ctrl.save_cfg()
         if self.cfg["diag_8b"]:
             self.set_status(msg="진단용 화면 저장 켬: 디맥냥이가 잘못 본 것 같은 순간의 화면을 dumps 폴더에 저장해요 "
-                                "(켤 때마다 최대 40개, 1개 약 8MB). 문제가 있을 때만 켜고, [폴더]의 dump_*.npz와 "
-                                "그 판 _raw.csv를 보내 주세요.")
+                                "(모두 합쳐 최대 40개, 1개 약 8MB). 문제가 있을 때만 켜고, [폴더]의 dump_*.npz와 "
+                                "그 판 _raw.csv를 보내 주세요." if C.dump_room() else self.DUMP_FULL)
         else:
             self.set_status(msg="진단용 화면 저장 끔 (평소엔 꺼 두세요). 이미 저장된 dumps 폴더 파일은 지워도 돼요.")
 
@@ -2930,6 +2961,54 @@ class App(GraphDraw):
         self.ses.dismiss_suggestion()
         self.refresh()
 
+    # ------------------------------------------------------------ 기본 기능이 실패했을 때: 아래 상태 줄은 다음 글에 덮여서, 해결되거나 닫을 때까지 위에 남김
+    SAVE_FAIL = ("설정이나 통계를 저장하지 못했어요. 30초마다 다시 시도할게요. "
+                 "디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요.")
+    _fail_off = frozenset()
+
+    def fail(self, key, text=None, again=True):
+        """key(무엇이 실패했는지)의 안내를 위쪽 빨간 막대에. text 없음 = 해결됨. again: 닫은 뒤 또 일어나면 다시 보임"""
+        if not text:
+            self.fails.pop(key, None)
+            return
+        self.fails[key] = text
+        if again:
+            self._fail_off = self._fail_off - {text}
+
+    def _fail_rows(self):
+        ses, rows = self.ses, list(self.fails.values())
+        n = ses.unsaved
+        if n:
+            rows.append("곡 기록 %d개를 아직 저장하지 못했어요. 디맥냥이를 끄지 말아 주세요. 30초마다 다시 시도할게요. "
+                        "디스크에 남은 공간이 있는지, 디맥냥이 폴더에 쓸 수 있는지 봐 주세요." % n)
+        elif any(k in C.SAVE_BAD for k in ("config.json", "results.json", "coach_history.json")):      # 까닭이 같으므로 한 줄만
+            rows.append(self.SAVE_FAIL)
+        if ses.coach_bad:
+            rows.append("방금 곡의 오답노트를 만들지 못했어요. [의견 보내기]에서 '오류 기록도 같이 보내기'를 켜고 알려 주세요.")
+        if self.status["keys"] in ("꺼짐", "오류"):
+            rows.append("키 입력을 못 받고 있어요. 저절로 다시 켜는 중이에요. 이 글이 계속 보이면 디맥냥이를 껐다 켜 주세요.")
+        return rows
+
+    def on_fail_close(self):
+        self._fail_off = frozenset(self._fail_rows())
+        self._show_fail()
+
+    def _show_fail(self):
+        rows = self._fail_rows()
+        if self._fail_off:
+            self._fail_off = self._fail_off & frozenset(rows)              # 해결된 것은 잊음 → 또 일어나면 다시 보임
+        tx = "\n".join(r for r in rows if r not in self._fail_off)
+        if tx == self._fbar_tx:
+            return
+        self._fbar_tx = tx
+        if tx:
+            self.lbl_fbar.configure(text=tx)
+            if not self.fbar.winfo_manager():
+                kids = [w for w in self._alertbox.pack_slaves() if w is not self.fbar]
+                self.fbar.pack(fill="x", padx=16, pady=3, **({"after": kids[0]} if kids else {}))
+        else:
+            self.fbar.pack_forget()
+
     def _show_banner(self):
         sg = self.ses.suggest
         if sg is None:
@@ -3246,6 +3325,7 @@ class App(GraphDraw):
         except Exception:
             pass
         try:
+            self._show_fail()
             self._show_banner()
         except Exception:
             pass
@@ -3294,6 +3374,11 @@ class App(GraphDraw):
                         t += "\nOBS: " + self.obs.error
                     elif self.obs.running:
                         w, h = obs_size(self.cfg)
+                        if self.obs.port != self.obs.base and not (self.obs.hub and self.obs.hub.clients > 0):
+                            if self._obs_told != self.obs.port:              # 말없이 주소만 바뀌면 방송 화면에서 인디케이터가 사라진 까닭을 모름
+                                self._obs_told = self.obs.port
+                                self.set_status(alert=True, msg="다른 프로그램이 %d번을 쓰고 있어서 OBS 주소가 %s 로 바뀌었어요. OBS 브라우저 소스의 URL을 이 주소로 바꿔 주세요." % (
+                                    self.obs.base, self.obs.url))
                         con = " · 연결됨" if self.obs.hub and self.obs.hub.clients > 0 else ""
                         t += "\nOBS 주소 %s · 브라우저 소스 크기 %d × %d (크기 100%% = 원래 인디케이터와 같음, OBS에서 늘리거나 줄이지 말고 '크기 %%'로)%s" % (
                             self.obs.url, w, h, con)
@@ -3654,11 +3739,22 @@ class KeyDialog:
         self.lbl_seq.configure(text=msg)
 
     def close(self):
+        self.keep_typed()
         self.app.key_watch = None
         self.app.bind_req = None
         self.top.destroy()
 
+    typed = ()
+
+    def keep_typed(self):
+        """손 그룹 칸에 적던 것 저장 (Enter 없이 창을 닫거나 다른 버튼을 눌러도 안 사라지게)"""
+        old, self.typed = self.typed, []
+        for m, ch, gv in old:
+            if (gv.get().strip() or "기타") != self.app.cfg["modes"][m]["groups"].get(ch, ""):
+                self.set_group(m, ch, gv.get())
+
     def draw(self):
+        self.keep_typed()
         for w in self.body.winfo_children():
             w.destroy()
         m = self.var_m.get()
@@ -3681,6 +3777,7 @@ class KeyDialog:
             e = tk.Entry(self.body, textvariable=gv, width=8, bg=pal.BTN, fg=pal.FG, insertbackground=pal.FG,
                          relief="flat", font=(FONT, 10), justify="center")
             e.grid(row=i, column=4, padx=4)
+            self.typed.append((m, ch, gv))
             e.bind("<FocusOut>", lambda ev, ch=ch, gv=gv: self.set_group(m, ch, gv.get()))
             e.bind("<Return>", lambda ev, ch=ch, gv=gv: self.set_group(m, ch, gv.get()))
         tk.Label(self.body, text="오른쪽 칸 = 손 그룹 이름(통계 묶음)", bg=pal.BG, fg=pal.DIM,

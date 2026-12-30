@@ -477,9 +477,9 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     # 꺼져 있으면 화면을 모아 두지도 않음 → 프레임마다 복사·압축 저장 부담 없음
     def make_dumper(n_files=40):
         try:
-            from .config import app_dir
+            from .config import app_dir, dump_room
             import os
-            return FrameDump(geom, os.path.join(app_dir(), "dumps"), max_files=n_files)
+            return FrameDump(geom, os.path.join(app_dir(), "dumps"), max_files=min(n_files, dump_room()))
         except Exception:
             return None
     dumper = make_dumper() if (cfg.get("diag_8b") and cmd_q is not None) else None
@@ -594,8 +594,6 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 elif cmd[0] == "dumpmax":
                     if dumper is None:
                         dumper = make_dumper(int(cmd[1]))
-                    elif dumper is not None:
-                        dumper.left = max(dumper.left, int(cmd[1]))
                 elif cmd[0] == "dumpoff":
                     dumper = None
                 elif cmd[0] == "resultwatch":

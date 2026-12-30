@@ -3557,8 +3557,11 @@ def judge_of(rep):
     return "max" if rep["win"] <= 15 else "hard" if rep["win"] <= 30 else "normal"
 
 
-def record(hist, rep, judge="normal", start_t=None):
+def record(hist, rep, judge="normal", start_t=None, ts=None):
+    """ts: 나중에 넣는 판이면 그 판이 끝난 때"""
     s = summary(rep, judge, start_t)
+    if ts is not None:
+        s["ts"], s["when"] = ts, time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
     if start_t is not None:
         boot = time.time() - time.perf_counter() - 60.0      # 곡 시작 시각은 컴퓨터를 켠 뒤로 잰 것: 다시 켜기 전의 곡과 우연히 같을 수 있음
         for i, h in enumerate(hist):
