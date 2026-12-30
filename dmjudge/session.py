@@ -915,7 +915,7 @@ class Session:
                 nm = os.path.basename(base)
                 if info.get("texts") is not None and not info["sure"] and ladder is None and not info.get("mission"):
                     # 알림창 등이 제목을 가림: 결과 화면이 떠 있는 동안 몇 번 더 찍어 이름을 다시 읽는다 (retitle)
-                    self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 8, "rec": song,
+                    self._title_job = {"base": base, "button": button, "cfg": cfg, "left": 12, "rec": song,
                                        "stamp": info["stamp"]}
                     self.title_ask = True
                 if info.get("texts") is None:
