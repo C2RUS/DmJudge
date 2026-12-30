@@ -1528,6 +1528,7 @@ class JudgeLineWatch:
         self._gated = []         # '곡 끝' 상태에서 버려진 확실한 도달 시각 (다시 시작 감지용)
         self.good = None         # 이 곡에서 잘 보이던 판정선 (모양, 보인 수, 본 수): 새로 외운 모양이 틀렸을 때 되돌림
         self.gone_t = None       # 잘 맞던 판정선이 사라진 때 (다시 보이면 None): 결과 화면 그림을 새 곡으로 착각하지 않게
+        self.line_t = None       # 판정선이 마지막으로 정말 보인 때 (last_seen과 달리 도달로는 안 늘어남)
         self.start_kind = None   # 마지막 '다시 시작'의 근거: "judge"(판정선 보임) / "reopen"(도달이 꾸준히 나옴)
 
     GONE_MS = 60000.0      # 판정선이 사라진 뒤 이 동안은 노트처럼 보이는 그림만으로 새 곡이라고 하지 않음
@@ -1537,6 +1538,13 @@ class JudgeLineWatch:
         곡을 다시 시작했으면 판정선이 보임. 기어를 바꿔 안 보이면 키 입력과 많이 맞는 것으로 알아챔 (session.check_reopen)
         (여럿이 친 방 결과 화면의 별·왕관을 노트로 보고 새 곡이라며 방금 판을 버리던 문제, 2026-12-30)"""
         return self.gone_t is not None and (t is None or t - self.gone_t < self.GONE_MS)
+
+    HIDDEN_MS = 4000.0
+
+    def hidden(self, t):
+        """치는 중인데 잘 맞던 판정선이 4초 넘게 안 보임 = 결과 화면일 수 있음. 곡 끝으로 정하지는 않고, 결과 화면인지 보기만 할 때 씀
+        (인디케이터 자리에서 잘린 STAGE CLEAR 그림이 레인을 꽉 채운 롱노트로 보이고 별이 노트로 잡히면 곡 끝을 끝내 못 냈음, 2026-12-30)"""
+        return self.playing and self.sure and self.line_t is not None and t - self.line_t > self.HIDDEN_MS
 
     def _band(self, frame):
         y0 = max(0, self.y - 2)
@@ -1622,6 +1630,8 @@ class JudgeLineWatch:
         if self.ended:
             return False
         self.playing, self.ended, self._gated = False, True, []
+        if self.sure and self.buf and not self.visible(self.buf[-1][1], self.ref):
+            self.gone_t = self.buf[-1][0]        # 지금은 결과 화면: 별·왕관을 새 곡으로 보지 않게
         self._back()
         return True
 
@@ -1680,7 +1690,7 @@ class JudgeLineWatch:
         if self.gone_t is not None and (vis if self.tmpl is self.ref else self.visible(band, self.ref)):
             self.gone_t = None
         if vis:
-            self.last_seen = t
+            self.last_seen = self.line_t = t
             if self.ended:
                 self.ended = False
                 self._gated = []

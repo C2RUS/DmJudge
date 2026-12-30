@@ -751,7 +751,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
 
     def check_result():
         now = time.perf_counter() * 1000.0
-        if rs["n"] < 100 or rs["last"] is None or now - rs["last"] < (1500.0 if jwatch.ended else 4000.0):
+        if rs["n"] < 100 or rs["last"] is None or (now - rs["last"] < (1500.0 if jwatch.ended else 4000.0) and not jwatch.hidden(now)):
             return                                # 치는 중 잠깐 쉬는 곳에서는 전체 화면을 찍지 않는다 (찍는 동안 노트 시각이 밀림)
         if rs["mid"] is not None and now - rs["mids"] > 1500.0:
             use_mid(now)
