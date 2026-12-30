@@ -142,7 +142,10 @@ MISSION_BOX = [(1060, 480, 1215, 522, -1111),    # MAX 100%  (노란 글자, 왼
                (1560, 300, 1675, 340, 1662)]     # BREAK     (빨간 글자)
 
 
-def _read_box(im, box, strict=False, ink=None):
+STAR_GAP = 24      # 숫자 한 칸이 19쯤 (1080p)
+
+
+def _read_box(im, box, strict=False, ink=None, tall=(20, 28)):
     """strict: 숫자 줄에 숫자가 아닌 진한 색(반짝이 효과)이 걸려 있으면 안 읽음 (안 하면 903이 90으로 읽힘)"""
     x0, y0, x1, y1, right = box
     hsv = cv2.cvtColor(im[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
@@ -151,13 +154,15 @@ def _read_box(im, box, strict=False, ink=None):
         return None
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
     gs = sorted((st[i, 0], st[i, 1], st[i, 2], st[i, 3]) for i in range(1, n)
-                if st[i, 4] >= 20 and 20 <= st[i, 3] <= 28)          # 글자 높이 23~24 (밑줄·띠는 뺌)
+                if st[i, 4] >= 20 and tall[0] <= st[i, 3] <= tall[1])          # 글자 높이 23~24 (밑줄·띠는 뺌)
     if not gs or len(gs) > 5:
         return None
     if strict:
         a, b = min(g[1] for g in gs), max(g[1] + g[3] for g in gs)
-        if sum(int(st[i, 4]) for i in range(1, n) if st[i, 1] < b and st[i, 1] + st[i, 3] > a) > sum(
-                int(st[i, 4]) for i in range(1, n) if st[i, 4] >= 20 and 20 <= st[i, 3] <= 28) + 20:
+        # 숫자에서 한 글자 넘게(STAR_GAP) 떨어진 것은 숫자를 가린 것이 아님: 풀콤보 때 도는 별이 BREAK 0의 두 칸 왼쪽에 걸려 판이 통째로 빠졌음 (2026-12-30)
+        l, r = gs[0][0] - STAR_GAP, gs[-1][0] + gs[-1][2] + STAR_GAP
+        if sum(int(st[i, 4]) for i in range(1, n) if st[i, 1] < b and st[i, 1] + st[i, 3] > a and st[i, 0] < r and st[i, 0] + st[i, 2] > l) > sum(
+                int(st[i, 4]) for i in range(1, n) if st[i, 4] >= 20 and tall[0] <= st[i, 3] <= tall[1]) + 20:
             return None
     if right >= 0:
         if abs(x0 + gs[-1][0] + gs[-1][2] - right) > 6:            # 오른쪽 끝이 제자리여야 결과 화면
@@ -180,6 +185,9 @@ def _read_box(im, box, strict=False, ink=None):
 OPEN_BOX = [(5, 432, 124, 469, -21),              # MAX 100%  (왼쪽 맞춤)
             (609, 432, 734, 469, 718),            # MAX 1~90% (오른쪽 맞춤)
             (469, 250, 584, 287, 572)]            # BREAK
+# 둘이 친 방: 왼쪽이 나, 오른쪽이 상대. 한 명일 때 자리에서 100픽셀 오른쪽 (2026-12-30 실제 화면).
+# 숫자가 올라가는 동안은 글자가 작으므로(높이 18~20) 다 올라간 크기(24~25)만 읽음
+OPEN2_BOX = [(105, 432, 224, 469, -121), (709, 432, 834, 469, 818), (569, 250, 684, 287, 672)]
 
 
 # 일반 결과 화면 가운데 원 둘레의 세 숫자: 왼쪽 표(JUDGEMENT DETAILS)보다 1초 넘게 먼저 나옴.
@@ -189,12 +197,12 @@ FREE_BOX = [(590, 352, 715, 389, -612),           # MAX 100%  (왼쪽 맞춤)
             (1060, 170, 1175, 207, 1162)]         # BREAK
 
 
-def _read_boxes(frame, boxes, need_1080, strict=False):
+def _read_boxes(frame, boxes, need_1080, strict=False, tall=(20, 28)):
     im = to_1080(frame) if need_1080 else frame
     for inks in ((None,) * 3, BOX_INK):
         out = []
         for box, ink in zip(boxes, inks):
-            v = _read_box(im, box, strict, ink)
+            v = _read_box(im, box, strict, ink, tall)
             if v is None:
                 break
             out.append(v)
@@ -205,7 +213,8 @@ def _read_boxes(frame, boxes, need_1080, strict=False):
 
 def read_open(frame, need_1080=True):
     """오픈매치 결과 화면이면 [MAX 100%, MAX 1~90%, BREAK] 3개 숫자, 아니면 None"""
-    return _read_boxes(frame, OPEN_BOX, need_1080, strict=True)
+    im = to_1080(frame) if need_1080 else frame
+    return _read_boxes(im, OPEN_BOX, False, strict=True) or _read_boxes(im, OPEN2_BOX, False, strict=True, tall=(22, 28))
 
 
 def read_center(frame, need_1080=True):

@@ -55,13 +55,16 @@ def difficulty(g):
 
 def difficulty_open(g):
     """오픈매치 결과 화면(점수 아래 '8B TUNES' 띠 오른쪽 칸)의 난이도. 실제 화면으로 본 것은 SC뿐이라 나머지는 None"""
-    hsv = cv2.cvtColor(g[842:859, 462:515], cv2.COLOR_BGR2HSV)
-    m = (hsv[..., 1] > 120) & (hsv[..., 2] > 150)
-    cols = np.where(m.sum(0) >= 2)[0]
-    if m.sum() < 40 or not len(cols):
-        return None
-    w, h = int(cols.max() - cols.min() + 1), float(np.median(hsv[m][:, 0]))
-    return "SC" if 15 <= w <= 30 and 145 <= h <= 165 else None
+    for x in (462, 562):                      # 한 명일 때 / 둘이 친 방 (왼쪽이 나)
+        hsv = cv2.cvtColor(g[842:859, x:x + 53], cv2.COLOR_BGR2HSV)
+        m = (hsv[..., 1] > 120) & (hsv[..., 2] > 150)
+        cols = np.where(m.sum(0) >= 2)[0]
+        if m.sum() < 40 or not len(cols):
+            continue
+        w, h = int(cols.max() - cols.min() + 1), float(np.median(hsv[m][:, 0]))
+        if 15 <= w <= 30 and 145 <= h <= 165:
+            return "SC"
+    return None
 
 
 # ------------------------------------------------------------ 글자 영역 (OCR에 넘길 그림)
