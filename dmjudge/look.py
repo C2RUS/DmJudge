@@ -347,13 +347,21 @@ def round_card(fr, outer, r=9):
                  highlightthickness=0).place(relx=rx, rely=ry, anchor=an, bordermode="outside")
 
 
+def red_dot(parent, cmd):
+    """새로운 것이 있다는 빨간 점. 놓는 것은 부른 쪽에서"""
+    d = tk.Canvas(parent, width=9, height=9, bg=parent["bg"], highlightthickness=0, bd=0, cursor="hand2")
+    d.create_oval(0, 0, 8, 8, fill="#ff4d4f", outline="#ff4d4f")
+    d.bind("<ButtonRelease-1>", lambda e: cmd())
+    return d
+
+
 class Rail(tk.Frame):
     """왼쪽 메뉴: 그림 + 이름, 고른 곳만 밝게"""
 
     def __init__(self, parent, items, pick):
         super().__init__(parent, bg=pal.FOOT, width=108)
         self.pack_propagate(False)
-        self.cells, self.cur = [], None
+        self.cells, self.cur, self.dots, self.pick = [], None, {}, pick
         for i, (icon, name) in enumerate(items):
             c = tk.Frame(self, bg=pal.FOOT, cursor="hand2")
             c.pack(fill="x", pady=2)
@@ -376,10 +384,21 @@ class Rail(tk.Frame):
         bg = pal.CARD if on else _mix(pal.FOOT, pal.FG, .05) if hot else pal.FOOT
         for w in (c, a, b):
             w.configure(bg=bg)
+        if i in self.dots:
+            self.dots[i].configure(bg=bg)
         off = _mix(pal.DIM, pal.FG, .55)
         a.configure(fg=pal.OKC if on else pal.FG if hot else off)
         b.configure(fg=pal.FG if on or hot else off, font=(FONT, 10, "bold" if on else "normal"))
         bar.configure(bg=pal.OKC if on else bg)
+
+    def dot(self, i, on):
+        """메뉴 이름 옆의 빨간 점: 그 화면에 눌러 볼 것이 있음"""
+        d = self.dots.get(i)
+        if on and d is None:
+            d = self.dots[i] = red_dot(self, lambda: self.pick(i))
+            d.place(in_=self.cells[i][0][1], relx=1.0, x=2, y=0)
+        elif not on and d is not None:
+            self.dots.pop(i).destroy()
 
     def select(self, i):
         old, self.cur = self.cur, i

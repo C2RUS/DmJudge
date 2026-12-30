@@ -43,6 +43,18 @@ def _form(ko, to):
     return n, re.compile(pat, re.S), head, tail, to
 
 
+def system():
+    """처음 켤 때 쓸 언어: 윈도우 화면 언어. 한국어·일본어·중국어가 아니면 영어"""
+    try:
+        import ctypes
+        n = ctypes.windll.kernel32.GetUserDefaultUILanguage()
+    except Exception:
+        return "ko"
+    if n & 0x3FF == 0x04:
+        return "zh" if n in (0x0804, 0x1004, 0x0004) else "zht"      # 중국·싱가포르 = 간체, 대만·홍콩·마카오 = 번체
+    return {0x12: "ko", 0x11: "ja"}.get(n & 0x3FF, "en")
+
+
 def use(name):
     """언어 고르기. 반환: 실제로 고른 언어"""
     global cur
@@ -77,6 +89,8 @@ def early():
             from .config import config_path
             with open(config_path(), encoding="utf-8") as f:
                 use(json.load(f)["ui"].get("lang"))
+        except FileNotFoundError:                # 처음 켬
+            use(system())
         except Exception:
             pass
 

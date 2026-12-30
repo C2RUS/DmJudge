@@ -871,13 +871,11 @@ class App(GraphDraw):
         self.upd_box = None
         self.btn_upd = Btn(top, "\uea8f", self.on_upd, font=(look.ICONS, 12), padx=8, pady=6, bg=pal.BG)       # 종 그림
         self.btn_upd.pack(side="right", padx=(6, 0))
-        self.upd_dot = tk.Canvas(self.btn_upd, width=9, height=9, bg=pal.BG, highlightthickness=0, bd=0, cursor="hand2")
-        self.upd_dot.create_oval(0, 0, 8, 8, fill="#ff4d4f", outline="#ff4d4f")
-        self.upd_dot.bind("<ButtonRelease-1>", lambda e: self.on_upd())
+        self.upd_dot = look.red_dot(self.btn_upd, self.on_upd)
         self.btn_tut = self._btn(top, "튜토리얼 보기", self.on_tutorial, primary=not self.started())
         self.btn_tut.pack(side="right")
         self._upd_seen = None
-        self._upd_told = getattr(self, "_upd_told", False)              # 켠 뒤 한 번만 (화면을 다시 만들어도)
+        self._upd_told = getattr(self, "_upd_told", False)              # 말풍선으로 알린 버전: 켠 뒤 버전마다 한 번만 (화면을 다시 만들어도)
         self._upd_paint()
         ln = tk.Frame(r, bg=pal.BG)
         ln.pack(fill="x", padx=16, pady=(1, 8))
@@ -1502,7 +1500,10 @@ class App(GraphDraw):
         f.add(self._btn(f, "친 곡 지우기", self.on_delete), 0, 6)
         f.add(self._btn(f, "기록 불러오기", self.on_load), 0, 6)
         f.add(self._btn(f, "지금까지 CSV로 저장", self.on_csv), 0, 6)
-        f.add(self._btn(f, "곡 목록 갱신", self.on_songs), 0, 6)
+        self.btn_songs = self._btn(f, "곡 목록 갱신", self.on_songs)
+        f.add(self.btn_songs, 0, 6)
+        self.songs_dot = look.red_dot(self.btn_songs, self.on_songs)
+        self._songs_paint()
 
     # ===== 탭: 의견 보내기
     FB_FAIL = "보내지 못했어요. 쓴 글은 그대로 있으니 인터넷 연결을 확인하고 다시 눌러 주세요."
@@ -2455,20 +2456,22 @@ class App(GraphDraw):
                 u.check()
             self._upd_paint()
             self._upd_tell()
+            if self.cfg.get("update_check", True):
+                self._songs_tick()
         except tk.TclError:
             return
         self.root.after(250 if u.busy or u.state == "ready" else 2000, self._upd_tick)
 
     def _upd_tell(self):
         """종에 빨간 점이 있으면 켤 때마다 한 번, 종에 붙은 말풍선으로 알림. 게임 위로 튀어나오지 않게 디맥냥이가 앞에 있을 때만"""
-        if (self._upd_told or not self.upd.dot or self.upd_box is not None or getattr(self, "_helps", {})
+        if (not self.upd.dot or self._upd_told in (True, self.upd.info.get("version")) or self.upd_box is not None or getattr(self, "_helps", {})
                 or self.ses.in_song() or not self.btn_upd.winfo_viewable() or self.root.focus_displayof() is None):
             return
-        self._upd_told = True
+        self._upd_told = self.upd.info.get("version")
         self._help("업데이트가 있습니다", "업데이트가 있습니다", at=self.btn_upd, click=self.on_upd)
 
     def on_upd(self):
-        self._upd_told = True
+        self._upd_told = (self.upd.info or {}).get("version", False)
         self._help_close()
         if self.upd_box is not None:
             return self._upd_close()
@@ -2537,17 +2540,33 @@ class App(GraphDraw):
         b.lift()
 
     def _upd_notes(self):
-        return [x[:300] for x in (self.upd.info or {}).get("notes") or [] if isinstance(x, str) and x.strip()][:12]
+        """[("h", "v0.9.5") / ("t", 글)]: 지금 버전 뒤로 바뀐 것 모두 (최신부터). 한국어가 아니면 영어 글이 있을 때 영어로"""
+        from .update import VERSION, newer
+        i, k = self.upd.info or {}, "ko" if lang.cur == "ko" else "en"
+        log = [x for x in i.get("log") or [] if isinstance(x, dict) and newer(x.get("v"), VERSION)] or [{"v": i.get("version", ""), "ko": i.get("notes")}]
+        out = []
+        for x in log[:30]:
+            ts = [t[:300] for t in x.get(k) or x.get("ko") or [] if isinstance(t, str) and t.strip()][:12]
+            out += [("h", "v%s" % x["v"])] + [("t", "• " + t) for t in ts] if ts else []
+        return out
 
     def on_upd_notes(self):
         """업데이트하기 전에 무엇이 바뀌는지 말풍선으로"""
         t = "새 버전 v%s에서 바뀐 것" % (self.upd.info or {}).get("version", "")
-        self._help(t, "\n\n".join([t] + ["• " + x for x in self._upd_notes()]))
+        ns = self._upd_notes()
+        if sum(k == "h" for k, _ in ns) > 1:              # 여러 버전을 건너뛴 사람: 길어서 말풍선 안에서 내려 봄
+            self._help(t, t, at=look.Btn.last, body=self._scroll_body(ns))
+        else:
+            self._help(t, "\n\n".join([t] + [x for k, x in ns if k == "t"]))
 
     def on_upd_history(self):
         """버전마다 바뀐 점 (README.md에 적힌 그대로)을 버튼에 붙은 말풍선으로. 길어서 말풍선 안에서 내려 봄"""
         from .update import history
+        self._help("업데이트 내역", "업데이트 내역", at=look.Btn.last,
+                   body=self._scroll_body(history() or [("t", "내역을 찾지 못했어요. [깃허브로 가기]에서 볼 수 있어요.")]))
 
+    def _scroll_body(self, rows):
+        """말풍선 안에서 내려 보는 긴 글. rows = [("h", 제목) / ("t", 글)]"""
         def body(box, room):
             f = tk.Frame(box, bg=pal.CARD)
             f.pack(fill="both", expand=True, padx=(16, 8), pady=(4, 0))
@@ -2560,10 +2579,10 @@ class App(GraphDraw):
             tx.configure(yscrollcommand=sb.set)
             tx.tag_configure("h", font=(FONT, 11, "bold"), foreground=pal.OKC, spacing1=10, spacing3=4)
             tx.tag_configure("t", lmargin2=14, spacing3=4)
-            for k, s in history() or [("t", "내역을 찾지 못했어요. [깃허브로 가기]에서 볼 수 있어요.")]:
+            for k, s in rows:
                 tx.insert("end", s + "\n", k)
             tx.configure(state="disabled")
-        self._help("업데이트 내역", "업데이트 내역", at=look.Btn.last, body=body)
+        return body
 
     def on_upd_page(self):
         """직접 보고 받고 싶은 사람: 저장소를 브라우저로"""
@@ -3025,6 +3044,41 @@ class App(GraphDraw):
             return
         self._del_win = DeleteDialog(self)
 
+    _songs_new, _songs_busy, _songs_at = False, False, 0.0
+
+    def _songs_paint(self):
+        """곡 목록에 없는 새 곡이 나왔으면 [곡 목록 갱신]과 왼쪽 메뉴에 빨간 점"""
+        if self._songs_new:
+            self.songs_dot.place(relx=1.0, x=-10, y=2)
+        else:
+            self.songs_dot.place_forget()
+        self.rail.dot(self.TAB_NAMES.index("오답노트·기록"), self._songs_new)
+
+    def _songs_tick(self):
+        """켤 때와 하루마다 곡 목록이 최신인지 봄 (받아서 견주기만 함). 못 봤으면 한 시간 뒤에 다시"""
+        if self._songs_busy or time.time() - self._songs_at < 86400 or self.ses.in_song():
+            return
+        from . import songs
+        self._songs_at, res = time.time(), {}
+
+        def work():
+            try:
+                res["new"] = songs.stale()
+            except Exception:                                  # 인터넷이 안 되거나 서버가 쉼: 조용히 다음에
+                res["new"] = None
+        th = threading.Thread(target=work, daemon=True)
+
+        def wait():
+            if th.is_alive():
+                self.root.after(500, wait)
+            elif res.get("new") is None:
+                self._songs_at = time.time() - 86400 + 3600
+            elif not self._songs_busy:
+                self._songs_new = res["new"]
+                self._songs_paint()
+        th.start()
+        self.root.after(500, wait)
+
     def on_songs(self):
         """[곡 목록 갱신]: 새 팩이 나왔을 때 곡 이름을 제대로 알아보게"""
         from . import songs
@@ -3053,6 +3107,8 @@ class App(GraphDraw):
                 self.set_status(msg=res["err"])
                 return
             new, n = res["r"]
+            self._songs_new, self._songs_at = False, time.time()
+            self._songs_paint()
             self.set_status(msg="새 곡 %d개를 넣었어요: %s%s" % (len(new), ", ".join(new[:5]), " …" if len(new) > 5 else "") if new else
                             "곡 목록이 최신이에요. (%d곡)" % n)
         self.set_status(msg="곡 목록을 받는 중…")
@@ -3523,7 +3579,7 @@ class KeyDialog:
         top.title("키 설정")
         top.configure(bg=pal.BG)
         look.window(top)
-        top.attributes("-topmost", True)
+        top.attributes("-topmost", bool(app.root.attributes("-topmost")))      # [디맥냥이 창을 항상 위에]를 따름
         f = tk.Frame(top, bg=pal.BG)
         f.pack(fill="x", padx=10, pady=8)
         tk.Label(f, text="버튼", bg=pal.BG, fg=pal.FG, font=(FONT, 10)).pack(side="left")
@@ -3680,7 +3736,7 @@ class GameCalibDialog:
         top.title("영점 보정 (결과 화면)")
         top.configure(bg=pal.BG)
         look.window(top)
-        top.attributes("-topmost", True)
+        top.attributes("-topmost", bool(app.root.attributes("-topmost")))      # [디맥냥이 창을 항상 위에]를 따름
         msg = ("곡을 끝까지 치고 결과 화면이 뜨면 디맥냥이가 MAX 100%~BREAK 숫자를 자동으로 읽어 여기에 모아요.\n"
                "3곡 이상 모이면, 곡마다 '게임의 100% 아닌 개수'와 노트마다 뜬 게임 FAST/SLOW 글자에 가장 잘 맞는\n"
                "영점 보정값과 그 범위를 계산해요 (100% 범위 ±41.67 ms, 경계 근처 노트가 많은 어려운 곡일수록 정확).\n"
@@ -3859,7 +3915,7 @@ class DeleteDialog:
         top.title("친 곡 지우기")
         top.configure(bg=pal.BG)
         look.window(top)
-        top.attributes("-topmost", True)
+        top.attributes("-topmost", bool(app.root.attributes("-topmost")))      # [디맥냥이 창을 항상 위에]를 따름
         tk.Label(top, text="지울 곡을 고르세요. 여러 개 고를 수 있어요.", bg=pal.BG, fg=pal.FG, font=(FONT, 10)).pack(
             padx=12, pady=(10, 6), anchor="w")
         b = tk.Frame(top, bg=pal.BG)

@@ -66,7 +66,7 @@ DEFAULTS = {
     "dark_notes": False,         # 어두운/반투명 노트 스킨이면 켜기 (밝기 기준을 낮춤)
     "fade_in": 0,                # 게임 이펙터: 0 안 씀 / 1 FADE IN (켰을 때만 fade.py로 추적)
     "auto_center": False,        # 자동 중점: 인디케이터 가운데를 내가 치는 자리로 옮김 (autocenter.py)
-    "update_check": True,        # 새 버전이 나왔는지 깃허브에서 확인 (켤 때와 6시간마다, 치는 중에는 안 함)
+    "update_check": True,        # 새 버전이 나왔는지 깃허브에서 확인 (켤 때와 5분마다, 치는 중에는 안 함. 곡 목록은 켤 때와 하루마다)
     "wide_rgb": None,            # 게임에서 바꾼 사이드·트리거 색 {"S": [r, g, b], "T": [r, g, b]} (없으면 게임 기본 색)
     "calib_ms": 0.0,             # 영점 보정값 ([게임 결과로 보정]에서 설정)
     "calib_split": {},           # 버튼별 영점 따로 쓰기 {"4B": True, ...}: 켠 버튼은 calib_btn 값, 나머지는 calib_common
@@ -77,7 +77,7 @@ DEFAULTS = {
     "capture_bias_ms": 0.0,      # 캡처 지연 보정(고급)
     "chatter_ms": 25,
     "diag_8b": False,            # [진단용 화면 저장]: 인디케이터가 잘못 본 것 같은 순간의 기어 화면을 dumps 폴더에 저장 (기본 꺼짐)
-    "record_save": False,        # [기록 저장]: 곡이 끝나면 결과 화면 PNG + 그 곡 _raw.csv를 자동 저장
+    "record_save": True,         # [기록 저장]: 곡이 끝나면 결과 화면 PNG + 그 곡 _raw.csv를 자동 저장
     "record_dir": "",            # 비우면 프로그램 폴더의 '기록' 폴더
     "measure": "eye",            # eye(눈판정) / ear(귀판정)
     "focus_only": True,          # 게임 창(DJMAX RESPECT V) 또는 분석기 창이 맨 앞일 때만 키 기록
@@ -317,7 +317,12 @@ def _sane(base, d):
 
 
 def load():
-    data = load_json(config_path(), lambda d: isinstance(d, dict)) or {}
+    data = load_json(config_path(), lambda d: isinstance(d, dict))
+    if data is None and not os.path.exists(config_path()):      # 처음 켬: 윈도우 언어로 시작 (쓰던 사람의 언어는 안 바꿈)
+        from . import lang
+        data = {"ui": {"lang": lang.system()}}
+        return _merge(DEFAULTS, data)
+    data = data or {}
     data = _sane(DEFAULTS, data)
     # v0.3.0의 자동 영점이 바꿔 놓은 보정값은 되돌린다 (기능 제거)
     if "auto_zero" in data:

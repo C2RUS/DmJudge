@@ -94,6 +94,22 @@ def refresh(get=None):
     return [s["name"] for s in new if s["id"] not in ids], len(load())
 
 
+def _pats(songs):
+    return {(s["id"], b, d) for s in songs for b, m in s["p"].items() for d in m}
+
+
+def stale(get=None):
+    """서버의 곡 목록에 지금 목록에 없는 곡이나 난이도가 있는지 (받아서 견주기만 함). 안 되면 예외"""
+    def fetch():
+        import gzip
+        import urllib.request
+        with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "DmJudge-update", "Accept-Encoding": "gzip"}), timeout=12) as r:
+            b = r.read(8 * 1024 * 1024)
+        return gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b
+    new = convert(json.loads((get or fetch)().decode("utf-8")))
+    return bool(_pats(new) - _pats(load()))
+
+
 def _score(q, n):
     if not q or not n:
         return 0.0
