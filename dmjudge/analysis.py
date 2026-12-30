@@ -22,6 +22,7 @@ class Matcher:
         self.center = 0.0
         self.fast_win = 42.0
         self.fs = 42.0                      # FAST/SLOW 범위 (판정 기준 ±ms)
+        self.ev_fs = None                   # 글자를 띄울지 볼 범위 (화면 표시용, 기록에는 안 씀). None = fs와 같음
         self.events = []                    # ("fast"/"slow", ch, 발생 시각, 오차)
         self.chatter_ms = chatter_ms
         self.presses = defaultdict(list)    # ch -> [t, used, chatter]
@@ -122,6 +123,7 @@ class Matcher:
         W = self.W
         WE = self.WE
         fs = self.fs
+        ef = fs if self.ev_fs is None else self.ev_fs
         c = self.center
         for ch in list(self.arrivals.keys()):
             arr = self.arrivals[ch]
@@ -157,9 +159,9 @@ class Matcher:
                     best[1] = True
                     self.hits.append((ta, ch, best[0] - ta, conf, a[4]))
                     if conf >= 1.0:
-                        if dd < -fs:
+                        if dd < -ef:
                             self.events.append(("fast", ch, now, dd, a[4]))
-                        elif dd > fs:
+                        elif dd > ef:
                             self.events.append(("slow", ch, now, dd, a[4]))
                     done = i + 1
                     continue
@@ -173,9 +175,9 @@ class Matcher:
                         dd = p[0] - tc
                         self.hits.append((ta, ach, p[0] - ta, conf, a[4]))
                         if conf >= 1.0:
-                            if dd < -fs:
+                            if dd < -ef:
                                 self.events.append(("fast", ach, now, dd, a[4]))
-                            elif dd > fs:
+                            elif dd > ef:
                                 self.events.append(("slow", ach, now, dd, a[4]))
                         done = i + 1
                         continue

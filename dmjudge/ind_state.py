@@ -16,8 +16,9 @@ DEFAULTS = {"enabled": True, "y_frac": 0.45, "zone_frac": 0.416, "seconds": 3.0,
             "flash_sec": 1.5, "text_scale": 1.0, "swap_colors": False,
             "bar": True}   # 막대 / FAST·SLOW 글자 / 모든 노트 ms
 
-FS_MODES = ("off", "fs", "win")            # FAST/SLOW 글자: 표기 안 함 / 패슬 범위 밖 / 100% 범위 밖
-MS_MODES = ("off", "all", "up", "fs", "win")     # ms 숫자: 표기 안 함 / 모든 노트 / 모든 노트(색은 한 단계 위 판정 기준) / 패슬 범위 밖만 / 100% 범위 밖만
+JUDGE_MODES = ("normal", "hard", "max")     # 설정한 범위와 상관없이 그 판정의 100% 범위 밖
+FS_MODES = ("off", "fs", "win") + JUDGE_MODES            # FAST/SLOW 글자: 표기 안 함 / 패슬 범위 밖 / 100% 범위 밖
+MS_MODES = ("off", "all", "up", "fs", "win") + JUDGE_MODES     # ms 숫자: 표기 안 함 / 모든 노트 / 모든 노트(색은 한 단계 위 판정 기준) / 패슬 범위 밖만 / 100% 범위 밖만
 
 
 def opts_of(cfg):
@@ -39,6 +40,22 @@ def modes_of(o):
     if mm not in MS_MODES:
         mm = "all" if o.get("ms_all") else ("fs" if o.get("fs_text", True) else "off")
     return fm, mm
+
+
+def judge_win(cfg, kind):
+    """노멀·하드·맥스 판정의 100% 범위 (±ms)"""
+    n = 125.0 / 3.0
+    return n if kind == "normal" else float((cfg.get("fs_presets") or {}).get(kind, round(n / {"hard": 2, "max": 4}[kind], 2)))
+
+
+def limits(cfg, fs):
+    """(FAST/SLOW 글자가 뜨는 기준, ms 숫자가 뜨는 기준) ±ms. None = 안 띄움 (모든 노트 ms도 기준이 없어 None)"""
+    def lim(m):
+        if m in JUDGE_MODES:
+            return judge_win(cfg, m)
+        return None if m in ("off", "all", "up") else max(fs, float(cfg.get("window_ms", 42))) if m == "win" else fs
+    fm, mm = modes_of(cfg.get("indicator") or {})
+    return lim(fm), lim(mm)
 
 
 def upper_win(cfg):
@@ -133,8 +150,7 @@ class IndModel:
         fm, mm = modes_of(o)
         if mm == "up":                       # 모든 노트 ms와 같고, 숫자에 색이 붙는 기준만 다름
             mm, o["ms_col"] = "all", upper_win(cfg)
-        lab_lim = None if fm == "off" else (max(fs, win) if fm == "win" else fs)   # FAST/SLOW 글자가 뜨는 기준
-        ms_lim = None if mm in ("off", "all") else (max(fs, win) if mm == "win" else fs)  # ms 숫자가 뜨는 기준
+        lab_lim, ms_lim = limits(cfg, fs)
         items = ses.recent_presses(now - look)
         vis = []                                                # [(오차, 누른 뒤 경과)] 오래된 것부터
         last = lab_new = None                                   # 가장 최근 노트 / 가장 최근의 범위 밖 노트
@@ -203,7 +219,7 @@ class IndModel:
             else:                       # 막대가 없으면 FAST/SLOW를 숫자 옆에 붙여 보여줌
                 fl = []
         # 새 노트가 찍혔는지만 비교 (경과 시간은 넣지 않음 → 흐려지는 효과는 33ms마다만 다시 그림)
-        sig = (len(vis), n_main, newest_t, vis[-1][0] if vis else None, ses.disp_rev, len(fl), js, win, fs, o.get("ms_col"), o["zone_frac"], o["seconds"],
+        sig = (len(vis), n_main, newest_t, vis[-1][0] if vis else None, ses.disp_rev, len(fl), js, win, fs, lab_lim, ms_lim, o.get("ms_col"), o["zone_frac"], o["seconds"],
                last[0] if last else None, last[2] if last else None, o.get("bar", True), fm, mm,
                o.get("fade", "weak"), o.get("text_fade", "end"),
                o.get("text_scale", 1.0), o.get("swap_colors", False))

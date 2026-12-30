@@ -325,8 +325,9 @@ NOTE_H = {"L": 31, "T": 26, "S": 22}                 # 노트 두께: 일반, �
 LINE_H = 24                                          # 판정선 두께
 SIDE_W = 300                                         # 오른쪽 옵션 칸의 폭
 SHAPE_N = ("네모", "동그라미")
-FS_LB = {"off": "끔", "fs": "FAST/SLOW 범위 밖", "win": "100% 범위 밖"}
-MS_LB = {"off": "끔", "all": "모든 노트", "up": "모든 노트 (엄격한 색)", "fs": "FAST/SLOW 범위 밖", "win": "100% 범위 밖"}
+FS_LB = {"off": "끔", "fs": "FAST/SLOW 범위 밖", "win": "100% 범위 밖", "normal": "노멀 100% 밖", "hard": "하드 100% 밖", "max": "맥스 100% 밖"}
+MS_LB = {"off": "끔", "all": "모든 노트", "up": "모든 노트 (엄격한 색)", "fs": "FAST/SLOW 범위 밖", "win": "100% 범위 밖",
+         "normal": "노멀 100% 밖", "hard": "하드 100% 밖", "max": "맥스 100% 밖"}
 TF_LB = {"end": "끝에서만", "mid": "보통", "linear": "뜨자마자 서서히"}
 
 
@@ -1240,7 +1241,7 @@ class ReplayWindow:
         """막대를 끈 인디케이터와 똑같은 FAST/SLOW·ms 글자. 무엇을 띄울지(IndModel)와 그림(render)은 인디케이터 것을 그대로 쓰고,
         기준·크기·색·머무는 시간·자리는 이 창의 옵션(처음에는 인디케이터 설정과 같음)을 따른다. 재생 속도와 상관없이 실제 시간만큼 떠 있음"""
         from .ind_render import base_size, render, to_png
-        from .ind_state import IndModel, opts_of
+        from .ind_state import IndModel, limits, opts_of
         app, live = self.app, self.app.cfg
         fs = self.fsw[self.v_fsw.get()] or self.win
         io, ts = dict(live.get("indicator") or {}), self.n_ts.val / 100.0
@@ -1248,6 +1249,7 @@ class ReplayWindow:
                   flash_sec=self.n_fl.val, text_fade=key_of(TF_LB, self.v_tf.get()), swap_colors=bool(self.v_swap.get()),
                   width_frac=max(float(io.get("width_frac", 0.45)), 0.35 * ts))      # 글자를 키워도 폭에 막히지 않게
         cfg = dict(live, judge_setting_ms=0, calib_ms=0, window_ms=self.win, fs_ms=fs, auto_center=False, indicator=io)
+        lim = min([fs] + [x for x in limits(cfg, fs) if x is not None])
         o = opts_of(cfg)
         now, spd = time.perf_counter() * 1000.0, self.speed()
         look = max(float(o["seconds"]), float(o["flash_sec"])) * spd + 0.3
@@ -1256,7 +1258,7 @@ class ReplayWindow:
             if e is None or at > now:
                 continue
             items.append((at, s * 1000.0, e, None))
-            if abs(e) > fs:
+            if abs(e) > lim:
                 fl.append(("fast" if e < 0 else "slow", at, e, app.ses.flash_side(self.d.mode, ch)))
         items.sort()
         sig = (items[-1][1:3] if items else None, len(items), len(fl))

@@ -175,7 +175,7 @@ If you change your note skin or gear position, do the "play one song" step again
   - <b>[Reset position]</b> and <b>[Reset width]</b> restore the defaults.
   - Clicks normally pass through it, so it does not affect the game.
 - <b>Line duration / Text duration</b>: how long hit lines, the FAST / SLOW text and the ms number stay. <b>[Text size %]</b> changes the text size.
-- <b>[FAST/SLOW text]</b> and <b>[ms number]</b>: when to show them (outside the FAST/SLOW range, outside the 100% range, never, and so on).
+- <b>[FAST/SLOW text]</b> and <b>[ms number]</b>: when to show them (outside the FAST/SLOW range, outside the 100% range, outside Normal, Hard or Max 100%, never, and so on).
 - <b>[Line fade]</b> and <b>[Text fade]</b>: how quickly old lines and text fade.
 - <b>[Swap FAST/SLOW colors]</b>: the default is blue for FAST and red for SLOW.
 - The latest note is a <b>thick line</b>: <b>yellow</b> inside the FAST/SLOW range, <b>orange</b> outside it.
@@ -380,7 +380,7 @@ The status line, button modes and notices at the top are always visible. Switch 
 
 - It uses only two things: <b>screen capture</b>, the same way recording programs do, and <b>key input</b>, meaning which key was pressed and when.
 - It goes online only <b>during setup</b> (Python and components), <b>to check for and download new versions</b>, <b>when you press</b> <b>[Update song list]</b>, and <b>when you send a message</b> in <b>[Feedback]</b>. It only downloads files from this GitHub repository and V-ARCHIVE. Your records and settings are not sent. Feedback sends only what you typed and the DmJudge version (through Google Forms), plus an image if you add one (to a Google Drive folder only the developer can see) (`dmjudge/feedback.py`).
-- It checks for new versions at startup and every 6 hours, never while you play. You can turn this off with <b>[Tell me about new versions]</b> (`dmjudge/update.py`).
+- It checks for new versions at startup and every 5 minutes, never while you play. You can turn this off with <b>[Tell me about new versions]</b> (`dmjudge/update.py`).
 - Windows hands all key input to the program for a moment. Input is dropped right away if the game is not in front (`dmjudge/keys_win.py`), and keys that are not game keys are dropped too (`on_key` in `dmjudge/session.py`). Chat and passwords are not recorded. F5 and Esc are remembered briefly only to notice a restart.
 - To know whether the game is in front, it only checks that the window <b>title</b> is exactly `DJMAX RESPECT V`. It never opens or touches the game process.
 - The OBS indicator uses an address that opens <b>only on your own PC</b> (`127.0.0.1`). Other PCs and the internet can't reach it. It is off by default.

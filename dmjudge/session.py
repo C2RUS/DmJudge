@@ -1775,7 +1775,8 @@ class Session:
         cb = float(self.cfg.get("calib_ms", 0.0))
         fs = self.fs_range()
         key = (len(self.past), len(cur), cur[-1][0] if cur else None, m, js, cb, fs, self.seg_start,
-               getattr(self, "_f5_t", None), getattr(self, "_last_result_t", None), len(self.results))
+               getattr(self, "_f5_t", None), getattr(self, "_last_result_t", None), len(self.results),
+               float(self.cfg.get("window_ms", 125.0 / 3.0)))
         if getattr(self, "_song_fs_key", None) == key:
             return self._song_fs_val
         TAIL = 6000                                  # 한 곡 노트 수보다 넉넉히
@@ -1792,8 +1793,11 @@ class Session:
                 r = self.results[-1] if self.results else None
                 if (r and r.get("game") and r.get("start") is not None and getattr(self, "_last_result_t", -1e18) >= g[-1][0]
                         and g[0][0] - 3000.0 <= r["start"] <= g[-1][0]):       # 결과 화면을 읽었으면 짐작(BREAK를 모름) 대신 게임 숫자로
-                    real = score_from_counts(r["game"])
-                    sc = dict(real, real=True) if real else sc
+                    if abs(self._rec_win(r) - key[-1]) < 0.05:
+                        real = score_from_counts(r["game"])
+                        sc = dict(real, real=True) if real else sc
+                    else:                    # 게임에서 친 판정과 다른 판정을 골라 봄 (노멀로 치고 하드를 누름): 그 판정이었다면 몇 %일지. BREAK 수는 게임 것
+                        sc = judge_score(j, key[-1], int(r["game"][-1]))
                 val = (int((j < -fs).sum()), int((j > fs).sum()), len(j), sc)
         self._song_fs_key, self._song_fs_val = key, val
         return val
@@ -2002,7 +2006,7 @@ class Session:
             a[4] == best and a[2] for a in mt.arrivals.get(nch, []))
         j0 = t - (ta + c)
         j = j0 + self.auto_off()
-        fs = self.fs_range()
+        fs = self.flash_range()
         from_arrival = any(a[4] == best and a[1] >= 1.0 for a in mt.arrivals.get(nch, []))
         reliable = from_arrival or best in self.pred_ok.get(lanes, ())
         self.log("inst", ch, best, round(j0, 1), int(from_arrival), int(reliable))
@@ -2274,12 +2278,12 @@ class Session:
             self.out_hist.append((now, o_))
         c = self._center()
         fw = float(self.cfg.get("window_ms", 42))
-        fs = self.fs_range()
+        fs, frs = self.flash_range(), self.fs_range()
         mw, mwe = self.match_windows()
         for mt in self.matchers.values():
             mt.center = c
             mt.fast_win = fw
-            mt.fs = fs
+            mt.fs, mt.ev_fs = frs, fs
             mt.W, mt.WE = mw, mwe
             mt.resolve(now)
         # 6B·8B 가리기: 확실하게 잡힌 트리거를 트리거 키로 쳤으면 8B 쪽, 사이드를 6B 사이드 키로 쳤으면 6B 쪽 증거.
@@ -2395,6 +2399,12 @@ class Session:
             self._flashed = _newest(self._flashed, 500)
         if len(self._suspect) > 2000:
             self._suspect = _newest(self._suspect, 500)
+
+    def flash_range(self):
+        """글자를 띄울지 볼 가장 좁은 범위: FAST/SLOW 범위보다 좁은 판정(하드·맥스)을 고른 글자·숫자도 놓치지 않게. 무엇을 띄울지는 IndModel이 고름"""
+        from .ind_state import limits
+        fs = self.fs_range()
+        return min([fs] + [x for x in limits(self.cfg, fs) if x is not None])
 
     def fs_range(self):
         v = self.cfg.get("fs_ms")

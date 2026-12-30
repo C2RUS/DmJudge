@@ -5,7 +5,7 @@ import os
 import threading
 import time
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 from . import config as C
 from . import coach_lang, lang, look
@@ -968,7 +968,9 @@ class App(GraphDraw):
 
     MS_LABELS = {"off": "표기 안 함", "all": "모든 노트 (FAST/SLOW 범위 밖 색 표시)",
                  "up": "모든 노트 (더 엄격한 판정 기준 색 표시)",
-                 "fs": "FAST/SLOW 범위를 벗어났을 때만", "win": "100% 범위를 벗어났을 때만"}
+                 "fs": "FAST/SLOW 범위를 벗어났을 때만", "win": "100% 범위를 벗어났을 때만",
+                 "normal": "노멀 판정 100%를 벗어났을 때만", "hard": "하드 판정 100%를 벗어났을 때만",
+                 "max": "맥스 판정 100%를 벗어났을 때만"}
 
     def _vars(self):
         """여러 탭에서 같이 쓰는 설정 값 (한 곳에서 바꾸면 다른 곳도 같이 바뀜)"""
@@ -1088,11 +1090,15 @@ class App(GraphDraw):
             g.columnconfigure(i, weight=1, uniform="b")
             c = tk.Frame(g, bg=pal.CARD)
             c.grid(row=0, column=i, sticky="w")
-            v = self._lbl(c, "-", 18, True, pal.OKC, anchor="w")
-            v.pack(anchor="w")
+            r = tk.Frame(c, bg=pal.CARD)
+            r.pack(anchor="w")
+            v = self._lbl(r, "-", 18, True, pal.OKC, anchor="w")
+            v.pack(side="left")
+            e = self._lbl(r, "", 14, True, pal.FG, anchor="w")      # 그 값으로 바꾸면 나올 예상 정확도
+            e.pack(side="left", padx=(8, 0))
             n = self._lbl(c, name, 9, fg=pal.DIM, anchor="w")
             n.pack(anchor="w")
-            self.lbl_big["rec_" + k], self.lbl_big["rec_%s_n" % k] = v, n
+            self.lbl_big["rec_" + k], self.lbl_big["rec_%s_n" % k], self.lbl_big["rec_%s_r" % k] = v, n, e
         self.lbl_rec = self._para(b, "", 9, fg=pal.FG)
         self.lbl_rec.pack(fill="x", pady=(4, 0))
         self._ear = tk.Frame(b, bg=pal.CARD)             # 귀판정으로 재는 중일 때만
@@ -1429,7 +1435,9 @@ class App(GraphDraw):
         # 모양
         from .ind_state import modes_of
         fm = modes_of(io)[0]
-        self.FS_LABELS = {"off": "표기 안 함", "fs": "FAST/SLOW 범위를 벗어났을 때", "win": "100% 범위를 벗어났을 때"}
+        self.FS_LABELS = {"off": "표기 안 함", "fs": "FAST/SLOW 범위를 벗어났을 때", "win": "100% 범위를 벗어났을 때",
+                          "normal": "노멀 판정 100%를 벗어났을 때", "hard": "하드 판정 100%를 벗어났을 때",
+                          "max": "맥스 판정 100%를 벗어났을 때"}
         self.FADE_LABELS = {"weak": "약하게", "mid": "보통", "strong": "강하게 (최근 것만 진하게)"}
         self.TFADE_LABELS = {"end": "끝에서만 (마지막 30%)", "mid": "보통 (40%부터 서서히)", "linear": "뜨자마자 서서히"}
         self.var_ifm = tk.StringVar(value=self.FS_LABELS[fm])
@@ -2435,15 +2443,15 @@ class App(GraphDraw):
             self._upd_open()
 
     def _upd_tick(self):
-        """켜고 4초 뒤와 6시간마다 새 버전 확인. 치는 중에는 안 함. 일하는 동안만 자주 봄"""
+        """켜고 4초 뒤와 5분마다 새 버전 확인 (깃허브가 5분 동안 같은 답을 주어 더 자주 봐도 소용없음). 치는 중이거나 알림 상자를 보는 중에는 안 함. 일하는 동안만 자주 봄"""
         u = self.upd
         try:
             if u.state == "ready" and not self.ses.in_song():
                 self.on_close()                                # 끝내면서 파일을 바꾸고 다시 켬 (main)
                 return
             self._upd_wait = u.state == "ready"
-            if (self.cfg.get("update_check", True) and not u.busy and u.state != "ready" and time.time() - u.at > 6 * 3600
-                    and not self.ses.in_song()):
+            if (self.cfg.get("update_check", True) and not u.busy and u.state != "ready" and time.time() - u.at > 300
+                    and self.upd_box is None and not self.ses.in_song()):
                 u.check()
             self._upd_paint()
             self._upd_tell()
@@ -2537,11 +2545,25 @@ class App(GraphDraw):
         self._help(t, "\n\n".join([t] + ["• " + x for x in self._upd_notes()]))
 
     def on_upd_history(self):
-        d = getattr(self, "_hist", None)
-        if d is not None and d.top.winfo_exists():
-            d.top.lift()
-            return
-        self._hist = HistoryDialog(self)
+        """버전마다 바뀐 점 (README.md에 적힌 그대로)을 버튼에 붙은 말풍선으로. 길어서 말풍선 안에서 내려 봄"""
+        from .update import history
+
+        def body(box, room):
+            f = tk.Frame(box, bg=pal.CARD)
+            f.pack(fill="both", expand=True, padx=(16, 8), pady=(4, 0))
+            n = max(6, min(18, room // (tkfont.Font(font=(FONT, 10)).metrics("linespace") + 4)))
+            tx = tk.Text(f, width=52, height=n, wrap="word", bg=pal.CARD, fg=pal.FG, relief="flat", font=(FONT, 10), bd=0,
+                         padx=0, pady=0, highlightthickness=0, cursor="arrow")
+            sb = ttk.Scrollbar(f, orient="vertical", command=tx.yview, style="Dm.Vertical.TScrollbar")
+            sb.pack(side="right", fill="y")
+            tx.pack(side="left", fill="both", expand=True, padx=(0, 8))
+            tx.configure(yscrollcommand=sb.set)
+            tx.tag_configure("h", font=(FONT, 11, "bold"), foreground=pal.OKC, spacing1=10, spacing3=4)
+            tx.tag_configure("t", lmargin2=14, spacing3=4)
+            for k, s in history() or [("t", "내역을 찾지 못했어요. [깃허브로 가기]에서 볼 수 있어요.")]:
+                tx.insert("end", s + "\n", k)
+            tx.configure(state="disabled")
+        self._help("업데이트 내역", "업데이트 내역", at=look.Btn.last, body=body)
 
     def on_upd_page(self):
         """직접 보고 받고 싶은 사람: 저장소를 브라우저로"""
@@ -2740,10 +2762,11 @@ class App(GraphDraw):
     def on_zero_help(self):
         self._help("영점이란?", self.ZERO_HELP)
 
-    def _help(self, title, text, go=None, at=None, click=None):
+    def _help(self, title, text, go=None, at=None, click=None, body=None):
         """설명을 누른 버튼에서 나온 말풍선으로 (탭 안에 펼치면 화면을 밀어내서). 디맥냥이의 아무 곳이나 누르면 닫힘. "# "로 시작하는 문단은 작은 제목.
         go = (몇 번째 문단 뒤에, 글, 할 일): 누르면 말풍선을 닫고 그 일을 하는 버튼
-        at = 누른 버튼 대신 붙을 자리, click = 말풍선을 눌렀을 때 할 일"""
+        at = 누른 버튼 대신 붙을 자리, click = 말풍선을 눌렀을 때 할 일,
+        body = 글 아래에 더 넣는 함수(상자, 쓸 수 있는 높이). 안에서 내려 보는 것이라 말풍선을 눌러도 안 닫힘"""
         was, self._pop_was = getattr(self, "_pop_was", None), None
         if was == title:                                  # 떠 있는 말풍선의 버튼을 또 누름 → 닫기만
             return
@@ -2768,8 +2791,12 @@ class App(GraphDraw):
             if go and i == go[0]:
                 # 누르는 처리가 다 끝난 뒤에 닫고 이동 (처리 도중에 없애면 남은 연결이 엉뚱한 것을 부름)
                 self._btn(box, go[1], lambda: self.root.after(1, lambda: (self._help_close(), go[2]())), primary=True).pack(anchor="w", padx=16, pady=(8, 4))
+        if body:
+            m = look.work_area(b.winfo_rootx(), b.winfo_rooty())
+            body(box, max(m[3] - b.winfo_rooty() - b.winfo_height(), b.winfo_rooty() - m[1]) - 90 if m else 500)
         tk.Frame(box, bg=pal.CARD, height=12).pack()
-        top.bind("<ButtonRelease-1>", lambda e: self.root.after(1, click) if click else self._help_close())      # 말풍선을 눌러도 닫힘
+        if not body:
+            top.bind("<ButtonRelease-1>", lambda e: self.root.after(1, click) if click else self._help_close())      # 말풍선을 눌러도 닫힘
         look.round_card(box, key)
         box.update_idletasks()
         w, h, a = box.winfo_reqwidth(), box.winfo_reqheight(), 9               # a = 꼬리 높이
@@ -3251,6 +3278,7 @@ class App(GraphDraw):
         if playing:
             for k in ("song", "all"):
                 self._cfg(big["rec_" + k], text="-")
+                self._cfg(big["rec_%s_r" % k], text="")
             self._cfg(self.lbl_rec, text="치는 중이에요. 결과 화면이 나오면 계산해요.")
             self._show_rec(None)
             return
@@ -3271,6 +3299,7 @@ class App(GraphDraw):
                 self._cfg(w, text="")
             for k in ("song", "all"):
                 self._cfg(big["rec_" + k], text="-")
+                self._cfg(big["rec_%s_r" % k], text="")
                 self._cfg(big["rec_%s_n" % k], text="이 곡만 보면" if k == "song" else "이번에 모은 기록")
             self._cfg(self.lbl_rec, text="곡을 결과 화면까지 치면 여기에 나와요.")
             self._show_rec(None)
@@ -3302,7 +3331,8 @@ class App(GraphDraw):
         for k, oo, nm in (("song", so, "이 곡만 보면"), ("all", o, "이번에 모은 기록" if o["n"] <= 3000 else "최근 3,000노트")):
             oo = oo if known else None
             self._cfg(big["rec_" + k], text="%+d" % rec_of(oo)[0] if oo else "-")
-            self._cfg(big["rec_%s_n" % k], text=nm + (" · 예상 %.2f%%" % oo.get("rate_best", 0.0) if oo else ""))
+            self._cfg(big["rec_%s_n" % k], text=nm)
+            self._cfg(big["rec_%s_r" % k], text="→ 예상 %.2f%%" % oo.get("rate_best", 0.0) if oo else "")
         v, d = rec_of(o)
         near = abs(d) <= 2                 # 판정선의 '딱 맞아요'와 같은 기준
         self._show_rec(None if near or not known else ("judge" if eye else "out", v))
@@ -3818,33 +3848,6 @@ class GameCalibDialog:
         self.app.ctrl.save_cfg()
         self.app.refresh()
         self._show("보정을 해제했어요.")
-
-
-class HistoryDialog:
-    """업데이트 내역 (README.md에 적힌 그대로)"""
-
-    def __init__(self, app: App):
-        from .update import history
-        top = self.top = tk.Toplevel(app.root)
-        top.title("업데이트 내역")
-        top.configure(bg=pal.BG)
-        look.window(top)
-        top.attributes("-topmost", True)
-        Btn(top, text="닫기", command=top.destroy, bg=pal.BTN, fg=pal.FG, relief="flat", font=(FONT, 9), padx=8).pack(
-            side="bottom", anchor="e", padx=12, pady=(4, 10))
-        f = tk.Frame(top, bg=pal.BG)
-        f.pack(fill="both", expand=True, padx=12, pady=(12, 4))
-        tx = self.tx = tk.Text(f, width=64, height=26, wrap="word", bg=pal.FIELD, fg=pal.FG, relief="flat", font=(FONT, 10),
-                               padx=14, pady=10, highlightthickness=0, cursor="arrow")
-        sb = ttk.Scrollbar(f, orient="vertical", command=tx.yview, style="Dm.Vertical.TScrollbar")
-        sb.pack(side="right", fill="y")
-        tx.pack(side="left", fill="both", expand=True)
-        tx.configure(yscrollcommand=sb.set)
-        tx.tag_configure("h", font=(FONT, 12, "bold"), foreground=pal.OKC, spacing1=12, spacing3=4)
-        tx.tag_configure("t", lmargin2=14, spacing3=4)
-        for k, s in history() or [("t", "내역을 찾지 못했어요. [깃허브로 가기]에서 볼 수 있어요.")]:
-            tx.insert("end", s + "\n", k)
-        tx.configure(state="disabled")
 
 
 class DeleteDialog:
