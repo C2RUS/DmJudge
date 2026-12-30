@@ -921,8 +921,8 @@ class App(GraphDraw):
         self._kfix_btn = self._bar_lbls[-1][1].winfo_children()[-1]      # 무슨 키인지 알 때만 보임
         self._kbar_on = False
         self.zbar, self.lbl_zbar = self._mkbar(ab, pal.INFO_BG, pal.INFO_BTN,
-                                               (("보정 적용", self.on_zero_apply), ("그만두기", self.on_zero_run)), True)
-        self._zapply_btn, self._zstop_btn = self._bar_lbls[-1][1].winfo_children()
+                                               (("보정 적용", self.on_zero_apply), ("다시 재기", self.on_zero_again), ("그만두기", self.on_zero_run)), True)
+        self._zapply_btn, self._zagain_btn, self._zstop_btn = self._bar_lbls[-1][1].winfo_children()
         self._zbar_on = False
         self.banner, self.lbl_banner = self._mkbar(ab, pal.WARN_BG, pal.WARN_BTN,
                                                    (("보정 적용", self.on_apply_suggest), ("무시", self.on_dismiss)), True)
@@ -1100,11 +1100,11 @@ class App(GraphDraw):
             n = self._lbl(c, name, 9, fg=pal.DIM, anchor="w")
             n.pack(anchor="w")
             self.lbl_big["rec_" + k], self.lbl_big["rec_%s_n" % k], self.lbl_big["rec_%s_r" % k] = v, n, e
-        self.lbl_rec = self._para(b, "", 9, fg=pal.FG)
+        self.lbl_rec = self._para(b, "", 10, fg=pal.FG)
         self.lbl_rec.pack(fill="x", pady=(4, 0))
         self._ear = tk.Frame(b, bg=pal.CARD)             # 귀판정으로 재는 중일 때만
-        self._para(self._ear, "지금은 귀판정으로 재고 있어요. 노트를 보지 않고 소리에만 맞춰 친 판만 맞아요. "
-                              "평소처럼 노트를 보고 쳤다면 아래에서 '눈판정 측정'을 골라 주세요.", fg=pal.WARN).pack(side="left", fill="x", expand=True)
+        self._para(self._ear, "게임 키음을 꺼 주세요. 노트를 보지 말고 노래에만 맞춰 쳐요.", 10, True, pal.FG).pack(fill="x")
+        self._para(self._ear, "노래와 키보드 타건음이 완전히 일치하면 좋아요. 평소처럼 노트를 보고 쳤다면 아래에서 '눈판정 측정'을 골라 주세요.").pack(fill="x")
         self._ear_on = False
         self._adj = tk.Frame(b, bg=pal.CARD)
         self._adj.pack(fill="x", pady=(6, 0))
@@ -1112,6 +1112,8 @@ class App(GraphDraw):
         self.btn_rec = self._btn(b, "추천값 넣기", self.on_apply_rec, primary=True)
         self._rec_v = None                                # (칸, 추천값): 바꿀 것이 있을 때만
         self._rec_row, self._rec_in = {}, {}              # 줄 전체(튜토리얼이 짚음) / 추천 버튼이 들어갈 곳
+        self._notes = [self._para(self._adj, self.SAME_AS_GAME, 10, True, pal.WARN)]      # 숫자 칸 바로 위: 다르면 재는 값이 다 틀림
+        self._notes[0].pack(fill="x", pady=(0, 4))
         rows = tk.Frame(self._adj, bg=pal.CARD)
         rows.pack(fill="x")
         for k, name, var in (("judge", "판정 타이밍", self.var_judge), ("out", "출력 타이밍", self.var_out)):
@@ -1127,7 +1129,7 @@ class App(GraphDraw):
             tk.Radiobutton(r, text=txt, value=val, variable=self.var_measure, command=self.on_settings,
                            **look.toggle_kw(r, True)).pack(side="left", padx=(0, 10))
         self._keeps = []                                  # [(버튼, 글)]: 귀판정 유지 (두 탭에 같은 것)
-        self._r_keep2 = self._keep_row(rows)
+        self._r_keep2 = self._keep_row(rows, True)
         self._r_auto2 = self._auto_row(rows)
         r = self._row(rows, "영점 보정 ms")
         self._r_cal2 = r.row
@@ -1137,7 +1139,6 @@ class App(GraphDraw):
         self.btn_zrun2.configure(width=16)
         self.btn_zrun2.pack(side="left", padx=(8, 0))
         Btn(r, "?", self.on_zrun_help, padx=8, pady=5).pack(side="left", padx=(6, 0))
-        self._para(self._adj, "판정·출력 타이밍은 게임 설정 화면의 숫자와 늘 같아야 해요.").pack(fill="x", pady=(4, 0))
 
     # ---- 귀판정 유지: 출력 타이밍 = 판정 타이밍 + n 으로 묶어 둠 (n = 귀로 맞춘 내 싱크)
     KEEP_HELP = ("켜 두면 판정 타이밍을 바꿀 때 출력 타이밍도 같은 만큼 움직여서, 귀로 맞춘 박자가 그대로예요.\n\n"
@@ -1157,8 +1158,8 @@ class App(GraphDraw):
         return r.row
 
     def _paint_onoff(self, bt, name, on):
-        """켜고 끄는 버튼: 꺼져 있으면 색(누르라는 뜻), 켜져 있으면 회색 '끄기'"""
-        self._cfg(bt, text=name + (" 끄기" if on else " 켜기"), bg=pal.BTN if on else pal.OKC, fg=pal.FG if on else pal.INK)
+        """켜고 끄는 버튼: 꺼져 있으면 회색, 켜져 있으면 노란 글씨 (칠한 노란 버튼은 지금 누를 것에만)"""
+        self._cfg(bt, text=name + (" 끄기" if on else " 켜기"), bg=pal.BTN, fg=pal.OKC if on else pal.FG)
 
     def _auto_row(self, parent):
         """[판정선]의 자동 중점: [켜고 끄기] [?] 지금 상태"""
@@ -1193,6 +1194,8 @@ class App(GraphDraw):
                 self.on_settings()
             js, out = int(cfg.get("judge_setting_ms", 0)), int(cfg.get("output_setting_ms", 0))
             cfg["ear_keep"] = out - js
+            if v is not None:
+                self._need_game()
             self.set_status(msg="귀판정 유지를 켰어요 (출력 = 판정 %+d)." % (out - js)
                             + (" 게임의 출력 타이밍도 %s 바꿔 주세요." % self._ro(out) if v is not None else ""))
         self.ctrl.save_cfg()
@@ -1236,7 +1239,9 @@ class App(GraphDraw):
         k, v = self._rec_v
         (self.var_judge if k == "judge" else self.var_out).set(v)
         self.on_settings()
-        self.set_status(msg="디맥냥이의 %s 바꿨어요. 게임 설정에서도 똑같이 바꿔 주세요." % self._pair(k, v))
+        self._need_game()
+        self.set_status(msg="")           # 게임에서도 바꾸라는 말은 숫자 칸 위에 (_show_note)
+        self.refresh()
 
     def _show_rec(self, rec):
         """추천을 넣는 버튼과 귀판정 알림 (바뀔 때만 다시 놓음)"""
@@ -1341,10 +1346,35 @@ class App(GraphDraw):
         if self.gview is not None:                        # 화면 색·언어를 바꿔 다시 만든 뒤에도 보던 곡 그대로
             self._paint_view()
 
+    _zero_first = False # 영점을 안 맞춰서 추천 자리에 '영점부터'가 나와 있음
+    _todo = None        # 디맥냥이 칸만 바꿔서 게임에서도 바꿔야 하는 (판정, 출력). 새 곡을 치기 시작하면 지움
+    _mix = None         # 눈판정·귀판정 기록이 섞임: (모을 때의 재는 방법, 그때 노트 수). 초기화하면 지움
+    TODO_GAME = "게임 설정도 바꿔 주세요: 판정 %+d · 출력 %+d"
+    MIXED = "새로 잴 때는 위의 [초기화]부터 누르세요. 눈·귀 기록이 섞이면 틀려요."
+
+    def _show_note(self, playing):
+        """숫자 칸 위의 한 줄: 지금 꼭 해야 할 것이 있으면 그것을, 없으면 '게임과 똑같이'"""
+        now = int(self.cfg.get("judge_setting_ms", 0)), int(self.cfg.get("output_setting_ms", 0))
+        if playing or self._todo != now:
+            self._todo = None
+        if self._mix is not None and not playing and not self.ses.all_hits():
+            self._mix = None
+        tx = self.MIXED if self._mix is not None else self.TODO_GAME % now if self._todo else self.SAME_AS_GAME
+        for lb in self._notes:
+            self._cfg(lb, text=tx, fg=pal.FG if self._zero_first else pal.WARN)      # 노란 글은 한 화면에 하나: 영점이 먼저면 그쪽만
+            self._hold(lb, self.SAME_AS_GAME, self.MIXED, self.TODO_GAME % (-100, -100))
+
+    def _need_game(self):
+        self._todo = int(self.cfg.get("judge_setting_ms", 0)), int(self.cfg.get("output_setting_ms", 0))
+
+    SAME_AS_GAME = "게임 설정 화면의 숫자를 그대로 적으세요. 다르면 그 차이만큼 틀린 값이 나와요."
+
     # ===== 탭: 판정·영점
     def _build_judge(self, t):
         from .session import GAME_MODES
         b = self._card(t, "게임 설정과 똑같이", tip="게임 설정 화면의 숫자를 그대로 넣어요. 게임에서 바꾸면 여기도 같이 바꿔 주세요.")
+        self._notes.append(self._para(b, self.SAME_AS_GAME, 10, True, pal.WARN))
+        self._notes[1].pack(fill="x", pady=(0, 6))
         r = self._row(b, "판정 타이밍")
         self._spin(r, self.var_judge, -150, 150, 1, "%.0f", self.on_settings).pack(side="left")
         r = self._row(b, "출력 타이밍")
@@ -1365,7 +1395,7 @@ class App(GraphDraw):
             self._ms_box(self._row(b, "ms 숫자"))
 
         b = self._card(t, "영점")          # 설명은 [영점이란?]에 있음
-        self._para(b, self.ZERO_ONLY, 10, fg=pal.WARN).pack(fill="x", pady=(0, 6))
+        self._para(b, self.ZERO_ONLY, 10, fg=pal.FG).pack(fill="x", pady=(0, 6))
         r = self._row(b, "영점 보정 ms", " ")
         self.sp_calib = self._spin(r, self.var_calib, -40, 40, 0.5, "%.1f", self.on_calib_manual)
         self.sp_calib.pack(side="left")
@@ -1862,8 +1892,8 @@ class App(GraphDraw):
                 elif js_ != old[0]:
                     os_ = self._keep_out(js_)
                     self.var_out.set(os_)
-                    self.set_status(msg="귀판정 유지: 출력 타이밍도 %s 같이 옮겼어요. 게임에서도 %s 바꿔 주세요." % (
-                        self._ro(os_), self._pair("judge", js_)))
+            if self.cfg.get("ear_keep") is not None and js_ != old[0] and os_ != old[1]:
+                self._todo = js_, os_                  # 출력이 저절로 같이 움직임: 게임에서도 둘 다 바꿔야 함
             if (js_, os_) != old:
                 self.cfg["timing_set"] = True          # 체크리스트 ④: 게임 판정·출력 타이밍을 넣어 봄
             self.cfg["judge_setting_ms"] = js_
@@ -1880,9 +1910,14 @@ class App(GraphDraw):
             self.var_winp.set(self._fs_preset_name(self.cfg["window_ms"]))
         except Exception:
             pass
+        if self.var_measure.get() != self.cfg.get("measure", "eye"):
+            n_ = len(self.ses.all_hits())
+            if self._mix == (self.var_measure.get(), n_):
+                self._mix = None                       # 새로 치기 전에 되돌림: 안 섞였음
+            elif n_ and self._mix is None:
+                self._mix = self.cfg.get("measure", "eye"), n_
         if self.var_measure.get() != self.cfg.get("measure", "eye") and (self.ses.past or self.ses.results):
-            self.set_status(msg="측정 방식을 바꿨어요. 눈판정·귀판정 기록이 섞이면 추천이 둘 다 틀어지니, "
-                                "위의 [초기화]를 누르고 새로 시작해 주세요.")
+            self.set_status(msg="")       # 섞이지 않게 [초기화]하라는 말은 숫자 칸 위에 (_show_note)
         self.cfg["measure"] = self.var_measure.get()
         # 값은 바로 적용(인디케이터), 저장·다시그리기는 연달아 바꿀 때 한 번만
         if getattr(self, "_set_job", None):
@@ -2192,6 +2227,7 @@ class App(GraphDraw):
         k, v = self._auto_v
         (self.var_judge if k == "judge" else self.var_out).set(v)
         self.on_settings()
+        self._todo = None                 # 게임에서 이미 바꾸고 누른 버튼
         self.set_status(msg="디맥냥이도 %s 맞췄어요. 이제 자동 중점을 꺼도 돼요." % self._pair(k, v))
         self._show_auto()
 
@@ -2911,6 +2947,19 @@ class App(GraphDraw):
         self.ctrl.save_cfg()
         self.refresh()
 
+    def on_zero_again(self):
+        """[다시 재기]: 모은 판을 빼고 영점을 처음부터. 실수로 누르면 몇 판을 잃으니 한 번 물음"""
+        n = int(self.ses.zero_run_state().get("n") or 0) if self.ses.zero_run_on() else 0
+        if n and not messagebox.askokcancel("다시 재기", "모은 %d판을 빼고 처음부터 다시 잴까요?\n\n지금 영점과 저장한 기록은 그대로예요." % n, parent=self.root):
+            return False
+        if self.ses.zero_run_on():
+            self.ses.stop_zero_run()
+        self.ses.start_zero_run()
+        self.set_status(msg="영점 조절을 시작해요. 일부러 빠르게 한 판, 늦게 한 판 쳐 주세요. 곡이 끝날 때마다 추천이 떠요")
+        self.ctrl.save_cfg()
+        self.refresh()
+        return True
+
     def on_zero_apply(self):
         """영점 조절 중 [보정 적용]: 추천값으로 (범위가 충분히 좁으면 맞춤 완료)"""
         st = self.ses.apply_zero_run()
@@ -2943,11 +2992,9 @@ class App(GraphDraw):
             z["cur"], z["n"], z["best"], z["half"])) if ok else self.ses.zero_run_text(z))
         self._cfg(self._zstop_btn, text="끝내기" if ok else "그만두기")
         can = "best" in z and not z.get("amb") and not z.get("at_end") and not z.get("inside")      # 적용할 추천이 있을 때만 [보정 적용]
-        if can != bool(self._zapply_btn.winfo_manager()):
-            if can:
-                self._zapply_btn.pack(side="left", padx=2, before=self._zstop_btn)
-            else:
-                self._zapply_btn.pack_forget()
+        for bt, show in ((self._zapply_btn, can), (self._zagain_btn, bool(z.get("n")))):      # 추천을 넣지 않고도 다시 잴 수 있게
+            if show != bool(bt.winfo_manager()):
+                bt.pack(side="left", padx=2, before=self._zagain_btn if bt is self._zapply_btn and self._zagain_btn.winfo_manager() else self._zstop_btn) if show else bt.pack_forget()
         if not self._zbar_on:
             self.zbar.pack(fill="x", padx=16, pady=3)
             self._zbar_on = True
@@ -3392,6 +3439,10 @@ class App(GraphDraw):
             self._was_play = True
             self.on_view_close()
         self._was_play = playing
+        try:
+            self._show_note(playing)
+        except Exception:
+            pass
         s = {"mode": self.ses.active_mode(), "overall": {}} if playing else self.ses.stats()
         o = s["overall"]
         win = float(self.cfg.get("window_ms", 41.6))
@@ -3420,7 +3471,7 @@ class App(GraphDraw):
             for k in ("song", "all"):
                 self._cfg(big["rec_" + k], text="-")
                 self._cfg(big["rec_%s_r" % k], text="")
-            self._cfg(self.lbl_rec, text="치는 중이에요. 결과 화면이 나오면 계산해요.")
+            self._cfg(self.lbl_rec, text="치는 중이에요. 결과 화면이 나오면 계산해요.", fg=pal.FG)
             self._show_rec(None)
             return
         cb = float(self.cfg.get("calib_ms", 0.0))
@@ -3442,7 +3493,7 @@ class App(GraphDraw):
                 self._cfg(big["rec_" + k], text="-")
                 self._cfg(big["rec_%s_r" % k], text="")
                 self._cfg(big["rec_%s_n" % k], text="이 곡만 보면" if k == "song" else "이번에 모은 기록")
-            self._cfg(self.lbl_rec, text="곡을 결과 화면까지 치면 여기에 나와요.")
+            self._cfg(self.lbl_rec, text="곡을 결과 화면까지 치면 여기에 나와요.", fg=pal.FG)
             self._show_rec(None)
             if self._line_v is not None:
                 self._line_v = None
@@ -3453,6 +3504,7 @@ class App(GraphDraw):
         mj = o["median_j"]                 # 판정 기준 중심 (보정값 포함)
         self._cfg(self.lbl_line, text="%s ms" % fmt_ms(mj), font=(FONT, 30, "bold"),
                   fg=pal.EARLY if mj < -2 else pal.LATE if mj > 2 else pal.FG)
+        self._zero_first = not self.ses.zero_known() and not self.ses.zero_busy()
         busy = self.ses.zero_busy()        # 영점을 맞추느라 일부러 어긋나게 치는 중
         known = self.ses.zero_known() and not busy      # 영점을 모르면 이 숫자가 내 버릇인지 PC 지연인지 가를 수 없음
         self._cfg(self.lbl_side, text="영점 맞추는 중" if busy else "영점 맞추기 전" if not known else "빠르게 쳐요" if mj < -2 else "늦게 쳐요" if mj > 2 else "딱 맞아요",
@@ -3478,6 +3530,7 @@ class App(GraphDraw):
         near = abs(d) <= 2                 # 판정선의 '딱 맞아요'와 같은 기준
         self._show_rec(None if near or not known else ("judge" if eye else "out", v))
         good = "지금 설정이 잘 맞아요. 그대로 두면 돼요."
+        put = "디맥냥이에는 넣었어요. 게임에서도 똑같이 바꿔야 맞아요."
         def way(v, js):
             o_ = self._keep_out(v) if eye else None
             return ("게임과 디맥냥이의 판정 타이밍을 둘 다 %+d로 바꾸면 내 평균이 가운데로 와요" % v
@@ -3487,7 +3540,7 @@ class App(GraphDraw):
         more = "\n흔들림이 큰 편이라 설정만으로는 다 못 줄여요. 오답노트도 같이 봐 주세요." if o["robust_std"] > win / 2 else ""
         self._cfg(self.lbl_rec, text="영점을 맞추는 중이에요. 끝나면 판정 타이밍을 얼마로 바꿀지 알려드려요." if busy else
                   "영점부터 맞춰 주세요. 그래야 얼마로 바꿀지 정확히 알려드려요.\n[튜토리얼 보기]의 영점 단계에서 할 수 있어요." if not known else
-                  (good if near else way(v, js)) + more)
+                  (put if near and self._todo else good if near else way(v, js)) + more, fg=pal.WARN if not known and not busy else pal.FG)
         self._hold(self.lbl_rec, good + more, way(-100, 100) + more)      # 화살표를 누르는 동안 줄 수가 바뀌지 않게
         lat = self.ses.lat[-50:]
         self._cfg(self.lbl_margin, text="이번에 모은 %d노트 · 지금 설정 예상 %.2f%% · 추천값일 때 여유: 빠른 쪽 %.0f / 느린 쪽 %.0f ms" % (

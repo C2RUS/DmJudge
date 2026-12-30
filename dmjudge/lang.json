@@ -1757,17 +1757,35 @@
 "本次收集的记录",
 "本次收集的記錄"
 ],
-"지금은 귀판정으로 재고 있어요. 노트를 보지 않고 소리에만 맞춰 친 판만 맞아요. 평소처럼 노트를 보고 쳤다면 아래에서 '눈판정 측정'을 골라 주세요.": [
-"Measuring by ear now. This only works for songs played to the sound without watching notes. If you watched the notes as usual, choose 'Measure by eye' below.",
-"今は音合わせで測っています。ノーツを見ず音だけに合わせた回だけが正しい値です。普段どおりノーツを見て叩いたなら、下で「目押し測定」を選んでください。",
-"当前按音押测量。只有不看音符、只跟着声音打的局才准确。如果像平时一样看着音符打，请在下方选择“目押测量”。",
-"目前按音押測量。只有不看音符、只跟著聲音打的局才準確。如果像平時一樣看著音符打，請在下方選擇「目押測量」。"
+"게임 설정 화면의 숫자를 그대로 적으세요. 다르면 그 차이만큼 틀린 값이 나와요.": [
+"Enter the exact numbers from the game's settings screen. If they differ, your results will be off by that much.",
+"ゲーム設定画面の数字をそのまま入力してください。違うと、その差だけ結果がずれます。",
+"请照抄游戏设置画面的数字。如果不一致，结果就会差出同样多。",
+"請照抄遊戲設定畫面的數字。如果不一致，結果就會差出同樣多。"
 ],
-"판정·출력 타이밍은 게임 설정 화면의 숫자와 늘 같아야 해요.": [
-"Judgement time and note output time must always match the numbers on the game's settings screen.",
-"判定·ノーツ出力タイミングはゲーム設定画面の数字といつも同じにしてください。",
-"判定时机·音符显示时机必须始终与游戏设置画面的数字一致。",
-"判定時機·音符顯示時機必須始終與遊戲設定畫面的數字一致。"
+"게임 설정도 바꿔 주세요: 판정 %+d · 출력 %+d": [
+"Change the game's settings too: judgement %s · note output %s",
+"ゲームの設定も変えてください: 判定 %s · 出力 %s",
+"游戏设置也请更改: 判定 %s · 显示 %s",
+"遊戲設定也請變更: 判定 %s · 顯示 %s"
+],
+"새로 잴 때는 위의 [초기화]부터 누르세요. 눈·귀 기록이 섞이면 틀려요.": [
+"Before measuring again, press [Reset] above. Mixed eye and ear records give wrong results.",
+"測り直すときは、先に上の[リセット]を押してください。目押しと音合わせの記録が混ざると結果がずれます。",
+"重新测量前请先按上方的 [重置]。目押和音押记录混在一起会不准。",
+"重新測量前請先按上方的 [重置]。目押和音押記錄混在一起會不準。"
+],
+"모은 %d판을 빼고 처음부터 다시 잴까요?\n\n지금 영점과 저장한 기록은 그대로예요.": [
+"Drop the %s songs collected and measure again from the start?\n\nThe current offset and your saved records stay as they are.",
+"集めた%s回分を除いて、最初から測り直しますか?\n\n今のズレ補正と保存した記録はそのままです。",
+"要去掉已收集的 %s 局，从头重新测量吗?\n\n当前的同步值和已保存的记录不变。",
+"要去掉已收集的 %s 局，從頭重新測量嗎?\n\n目前的同步值和已儲存的記錄不變。"
+],
+"디맥냥이에는 넣었어요. 게임에서도 똑같이 바꿔야 맞아요.": [
+"Entered in DmJudge. Change the game to the same numbers too.",
+"DmJudgeには入れました。ゲームも同じ数字に変えてください。",
+"已填入 DmJudge。游戏里也要改成相同的数字。",
+"已填入 DmJudge。遊戲裡也要改成相同的數字。"
 ],
 "귀판정 유지를 껐어요. 이제 두 숫자가 따로 움직여요.": [
 "Ear timing lock is off. The two numbers now move separately.",
@@ -1798,12 +1816,6 @@
 "ノーツ出力",
 "音符显示",
 "音符顯示"
-],
-"디맥냥이의 %s 바꿨어요. 게임 설정에서도 똑같이 바꿔 주세요.": [
-"DmJudge changed: %s. Change the game's settings to match.",
-"DmJudgeの%s変えました。ゲーム設定も同じように変えてください。",
-"DmJudge 已将%s。游戏设置也请同样修改。",
-"DmJudge 已將%s。遊戲設定也請同樣變更。"
 ],
 "CSV 저장": [
 "Save CSV",
@@ -1864,12 +1876,6 @@
 "すべて最初の色に",
 "全部恢复初始颜色",
 "全部恢復初始顏色"
-],
-"측정 방식을 바꿨어요. 눈판정·귀판정 기록이 섞이면 추천이 둘 다 틀어지니, 위의 [초기화]를 누르고 새로 시작해 주세요.": [
-"Measuring method changed. Mixing eye and ear records throws off both recommendations, so press [Reset] above and start fresh.",
-"測定方法を変えました。目押しと音合わせの記録が混ざると両方のおすすめがずれるので、上の[リセット]を押して新しく始めてください。",
-"已更改测量方式。目押和音押记录混在一起会让两种推荐都不准，请按上方的 [重置] 重新开始。",
-"已變更測量方式。目押和音押記錄混在一起會讓兩種推薦都不準，請按上方的 [重置] 重新開始。"
 ],
 "OBS 인디케이터를 먼저 켜 주세요.": [
 "Turn on the OBS indicator first.",
@@ -2939,12 +2945,6 @@
 "已更新到 v%s。",
 "已更新到 v%s。"
 ],
-"귀판정 유지: 출력 타이밍도 %s 같이 옮겼어요. 게임에서도 %s 바꿔 주세요.": [
-"Ear timing lock: note output time also moved to %s. In the game, change %s as well.",
-"音合わせ維持: ノーツ出力タイミングも%s一緒に動かしました。ゲームでも%s変えてください。",
-"保持音押: 音符显示时机也已一起移到 %s。游戏里也请把%s。",
-"保持音押: 音符顯示時機也已一起移到 %s。遊戲裡也請把%s。"
-],
 "치는 자리가 많이 흔들려서 아직 정하지 못했어요. 쉬운 곡으로 더 쳐 보세요. (판정선 %s ms 옮김 · %d노트)": [
 "Your timing varies a lot, so it isn't settled yet. Play more on easy songs. (judgement line moved %s ms · %s notes)",
 "叩く位置のばらつきが大きく、まだ決められません。簡単な曲でもう少し叩いてください。(判定ライン %s ms 移動 · %sノーツ)",
@@ -3107,18 +3107,6 @@
 "正在同步 · 请故意打快一局、打慢一局，并看到结算画面",
 "正在同步 · 請故意打快一局、打慢一局，並看到結算畫面"
 ],
-"영점 조절 중 · %d판째 · 추천 %+.1f ms (맞는 범위 ±%.1f)": [
-"Syncing · song %s · recommended %s ms (matching range ±%s)",
-"ズレを合わせ中 · %s回目 · おすすめ %s ms (合う範囲 ±%s)",
-"正在同步 · 第 %s 局 · 推荐 %s ms (匹配范围 ±%s)",
-"正在同步 · 第 %s 局 · 推薦 %s ms (符合範圍 ±%s)"
-],
-"범위가 충분히 좁아졌어요. [보정 적용]을 누르면 끝": [
-"The range is narrow enough. Press [Apply offset] to finish",
-"範囲が十分に狭まりました。[補正を適用]を押せば完了です",
-"范围已足够窄。按 [应用补正] 即完成",
-"範圍已足夠窄。按 [套用補正] 即完成"
-],
 "영점 다시 맞추기 (화면이 바뀜)": [
 "Sync again (display changed)",
 "ズレを合わせ直す (画面が変わった)",
@@ -3227,12 +3215,6 @@
 "\nFAST 侧和 SLOW 侧的值吻合程度相近，尚未确定。请再打一两局",
 "\nFAST 側和 SLOW 側的值吻合程度相近，尚未確定。請再打一兩局"
 ],
-"지금 영점 %+.1f와 거의 같아요": [
-"Almost the same as the current sync offset %s",
-"今のズレ補正 %s とほぼ同じです",
-"与当前同步值 %s 几乎相同",
-"與目前同步值 %s 幾乎相同"
-],
 "범위가 ±%.0f ms 안으로 좁아지면 끝나요": [
 "Done when the range narrows to ±%s ms",
 "範囲が±%s ms以内に狭まれば完了です",
@@ -3310,18 +3292,6 @@
 "\n今のズレ補正 %s も合う範囲内なので、まだ変えなくて大丈夫です。もっと叩くと範囲が狭まります",
 "\n当前同步值 %s 也在匹配范围内，暂时不必修改。多打几局范围会缩小",
 "\n目前同步值 %s 也在符合範圍內，暫時不必變更。多打幾局範圍會縮小"
-],
-"디맥냥이가 게임보다 %.1f ms 빠르게(FAST 쪽으로) 재요 → 영점 %+.1f → %+.1f로 올리면 맞아요": [
-"DmJudge measures %s ms earlier than the game (toward FAST) → raise the offset from %s to %s",
-"DmJudgeがゲームより %s ms 早く(FAST側に)測っています → ズレ補正を %s → %s に上げると合います",
-"DmJudge 比游戏测得快 %s ms (偏 FAST) → 把同步值从 %s 调高到 %s 即可",
-"DmJudge 比遊戲測得快 %s ms (偏 FAST) → 把同步值從 %s 調高到 %s 即可"
-],
-"디맥냥이가 게임보다 %.1f ms 느리게(SLOW 쪽으로) 재요 → 영점 %+.1f → %+.1f로 내리면 맞아요": [
-"DmJudge measures %s ms later than the game (toward SLOW) → lower the offset from %s to %s",
-"DmJudgeがゲームより %s ms 遅く(SLOW側に)測っています → ズレ補正を %s → %s に下げると合います",
-"DmJudge 比游戏测得慢 %s ms (偏 SLOW) → 把同步值从 %s 调低到 %s 即可",
-"DmJudge 比遊戲測得慢 %s ms (偏 SLOW) → 把同步值從 %s 調低到 %s 即可"
 ],
 " · 흔들림이 ±%.0f ms로 작은 편이라 하드 판정으로 치면 더 빨리 모여요": [
 " · your spread is small at ±%s ms, so Hard judgement gets there faster",
@@ -4769,12 +4739,6 @@
 "尚未同步，推荐可能略有偏差。建议先同步。",
 "尚未同步，推薦可能略有偏差。建議先同步。"
 ],
-"2. 노트를 보지 말고 소리에만 맞춰 한 판 쳐요.": [
-"2. Play one song by sound only, without watching the notes.",
-"2. ノーツを見ずに音だけに合わせて1回叩きます。",
-"2. 不看音符，只跟着声音打一局。",
-"2. 不看音符，只跟著聲音打一局。"
-],
 "3. 여기 나온 숫자로 게임 설정의 출력 타이밍을 바꿔요.": [
 "3. Change the game's note output time to the number shown here.",
 "3. ここに出た数字にゲーム設定のノーツ出力タイミングを変えます。",
@@ -5200,12 +5164,6 @@
 "終わりました。ノーツ出力タイミング %s、音合わせ維持 %s。",
 "已完成。音符显示时机 %s，保持音押%s。",
 "已完成。音符顯示時機 %s，保持音押%s。"
-],
-"1. 게임 소리를 켜고 아주 쉬운 곡을 골라요 (추천: %s).": [
-"1. Turn the game's sound on and choose a very easy song (recommended: %s).",
-"1. ゲームの音をオンにして、とても簡単な曲を選びます (おすすめ: %s)。",
-"1. 打开游戏声音，选择非常简单的歌曲 (推荐: %s)。",
-"1. 開啟遊戲聲音，選擇非常簡單的歌曲 (推薦: %s)。"
 ],
 "소리 싱크는 이미 맞아요": [
 "The sound is already in sync",
@@ -7354,5 +7312,41 @@
 "設定や統計を保存できませんでした。30秒ごとに再試行します。ディスクの空き容量と、DmJudgeのフォルダーに書き込めるかを確認してください。",
 "无法保存设置或统计。每 30 秒会重试一次。请检查磁盘是否有剩余空间，以及 DmJudge 文件夹是否可写入。",
 "無法儲存設定或統計。每 30 秒會重試一次。請檢查磁碟是否有剩餘空間，以及 DmJudge 資料夾是否可寫入。"
+],
+"1. 게임 소리를 켜고 아주 쉬운 곡을 골라요 (추천: %s).": [
+"1. Turn the game's sound on and choose a very easy song (recommended: %s).",
+"1. ゲームの音をオンにして、とても簡単な曲を選びます (おすすめ: %s)。",
+"1. 打开游戏声音，选择非常简单的歌曲 (推荐: %s)。",
+"1. 開啟遊戲聲音，選擇非常簡單的歌曲 (推薦: %s)。"
+],
+"2. 소리에만 맞춰 한 판 쳐요. 노래와 키보드 타건음이 완전히 일치하면 좋아요.": [
+"2. Play one song by sound only. Ideally, your keyboard's tapping sound lines up exactly with the song.",
+"2. 音だけに合わせて1回叩きます。曲とキーボードの打鍵音がぴったり重なるのが理想です。",
+"2. 只跟着声音打一局。歌曲与键盘敲击声完全重合最理想。",
+"2. 只跟著聲音打一局。歌曲與鍵盤敲擊聲完全重合最理想。"
+],
+"게임 키음을 꺼 주세요. 노트를 보지 말고 노래에만 맞춰 쳐요.": [
+"Turn the game's key sounds off. Don't watch the notes, play only to the song.",
+"ゲームのキー音をオフにしてください。ノーツを見ずに、曲だけに合わせて叩きます。",
+"请关闭游戏的键音。不要看音符，只跟着歌曲打。",
+"請關閉遊戲的鍵音。不要看音符，只跟著歌曲打。"
+],
+"노래와 키보드 타건음이 완전히 일치하면 좋아요. 평소처럼 노트를 보고 쳤다면 아래에서 '눈판정 측정'을 골라 주세요.": [
+"Ideally, your keyboard's tapping sound lines up exactly with the song. If you watched the notes as usual, choose 'Measure by eye' below.",
+"曲とキーボードの打鍵音がぴったり重なるのが理想です。普段どおりノーツを見て叩いたなら、下で「目押し測定」を選んでください。",
+"歌曲与键盘敲击声完全重合最理想。如果像平时一样看着音符打，请在下方选择“目押测量”。",
+"歌曲與鍵盤敲擊聲完全重合最理想。如果像平時一樣看著音符打，請在下方選擇「目押測量」。"
+],
+"영점 조절 %d판째 · 지금 %+.1f → 추천 %+.1f (±%.1f)": [
+"Syncing, song %s · now %s → suggested %s (±%s)",
+"ズレ補正中 %s回目 · 今 %s → おすすめ %s (±%s)",
+"同步中 第 %s 局 · 当前 %s → 推荐 %s (±%s)",
+"同步中 第 %s 局 · 目前 %s → 推薦 %s (±%s)"
+],
+"[보정 적용]을 누르면 끝나요": [
+"Press [Apply offset] to finish",
+"[補正を適用]を押せば完了です",
+"按 [应用补正] 即可完成",
+"按 [套用補正] 即可完成"
 ]
 }

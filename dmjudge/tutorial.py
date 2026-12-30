@@ -559,6 +559,7 @@ class Tutorial:
         a._btn(f, "바꾼 적 없어요 (둘 다 0)", lambda: self.v_pick("zero"), primary=self.v_sel == "zero").pack(side="left")
         a._btn(f, "숫자가 있어요, 직접 넣을게요", lambda: self.v_pick("own"), primary=self.v_sel == "own").pack(side="left", padx=8)
         if self.v_sel == "own":
+            self.text(c, a.SAME_AS_GAME, 11, pal.WARN)
             r = a._row(c, "판정 타이밍")
             a._spin(r, a.var_judge, -150, 150, 1, "%.0f", a.on_settings).pack(side="left")
             r = a._row(c, "출력 타이밍")
@@ -1197,7 +1198,9 @@ class Tutorial:
         q.configure(font=("Malgun Gothic", 10), padx=10, pady=7)
         q.pack(side="right", padx=(6, 0))
         self.z_btn.pack(side="right")
-        self.text(c, a.ZERO_ONLY, 10, pal.WARN)
+        self.z_re = a._btn(h, "다시 재기", self.z_again)            # 추천값을 넣지 않고도 처음부터 다시
+        self.z_re.configure(font=("Malgun Gothic", 10), padx=10, pady=7)
+        self.text(c, a.ZERO_ONLY, 10)
         self.z_cv = tk.Canvas(c, height=12, width=200, bg=self.CARD, highlightthickness=0)
         self.z_cv.pack(fill="x", pady=(10, 4))
         self.z_txt = self.text(c, "", 10)
@@ -1298,6 +1301,10 @@ class Tutorial:
             self.cfg["zero_run"]["start"] = float(self.rec["ts"]) - 1.0
         self.ctrl.save_cfg()
 
+    def z_again(self):
+        if self.app.on_zero_again():
+            self.go("zero")
+
     def z_click(self):
         a, z = self.app, self.zs
         if not self.ses.zero_run_on():
@@ -1361,6 +1368,9 @@ class Tutorial:
             elif z.get("skip"):
                 t = z["skip"] + "\n" + t
         busy = on and (put or not can)
+        re_ = on and bool(z.get("n"))
+        if re_ != bool(self.z_re.winfo_manager()):
+            self.z_re.pack(side="right", padx=(0, 6)) if re_ else self.z_re.pack_forget()
         self.z_btn.configure(bg=pal.BTN if busy or fin else pal.OKC, fg=pal.FG if busy or fin else pal.INK)
         self.set_ready(fin, skip="나중에 이어서")
         a._cfg(self.z_txt, text=t)
@@ -1422,7 +1432,8 @@ class Tutorial:
             a._btn(c, "다시 재기", self.m_ear).pack(anchor="w", pady=(6, 0))
         else:
             self.text(c, "1. 게임 소리를 켜고 아주 쉬운 곡을 골라요 (추천: %s)." % EASY)
-            self.text(c, "2. 노트를 보지 말고 소리에만 맞춰 한 판 쳐요.")
+            self.text(c, "게임 키음을 꺼 주세요. 노트를 보지 말고 노래에만 맞춰 쳐요.", 11, pal.WARN)
+            self.text(c, "2. 소리에만 맞춰 한 판 쳐요. 노래와 키보드 타건음이 완전히 일치하면 좋아요.")
             self.text(c, "3. 여기 나온 숫자로 게임 설정의 출력 타이밍을 바꿔요.")
             self.m_ui(c)
             if at is None:
@@ -1446,8 +1457,14 @@ class Tutorial:
         self.m_big = self.app._lbl(c, "", 22, True, anchor="w")
         self.m_big.pack(fill="x", pady=(8, 0))
         self.m_txt = self.text(c, "", 10)
-        self.m_btn = self.app._btn(c, "", self.m_click, primary=True)
-        self.m_btn.pack(anchor="w", pady=(8, 0))
+        f = tk.Frame(c, bg=self.CARD, height=1)
+        f.pack(fill="x", pady=(8, 0))
+        self.m_btn = self.app._btn(f, "", self.m_click, primary=True)
+        self.m_btn.pack(side="left")
+        self.m_re = self.app._btn(f, "다시 재기", self.m_again)      # 추천값을 넣지 않고도 다시 잴 수 있게 바로 옆에
+
+    def m_again(self):
+        (self.m_ear if self.m_at() == "ear" else self.m_auto_go)()
 
     def m_ear(self):
         self.m_auto(False)                       # 자동 중점이 켜져 있으면 움직이는 선을 보고 치게 되므로 끄고 잼
@@ -1471,7 +1488,7 @@ class Tutorial:
         self.set_ready(at == "done")
         if self.m_btn is None or self.ses.in_song():
             return
-        self.m_v, fg = None, pal.DIM
+        self.m_v, fg, fit_ = None, pal.DIM, False
         if at is None:
             big, t, bt = "", "버튼을 누르고 치세요. 이번에 모은 기록은 비우고 새로 재요 (영점과 저장한 기록은 그대로예요).", "귀판정 재기 시작"
         elif at == "ear":
@@ -1503,6 +1520,7 @@ class Tutorial:
             v, t = a._auto_v, a.lbl_auto.cget("text").replace("[게임에서 바꿨어요]를 누르세요", "아래 버튼을 누르세요")
             fit = v is None and "딱 맞아요" in t
             lost = not self.ses.zero_known()
+            fit_ = not lost and bool(v or fit)
             big, fg = ("추천 판정 타이밍 %+d" % v[1], pal.OKC) if v else ("딱 맞아요", pal.GREEN) if fit else ("재는 중", pal.DIM)
             bt = "게임에서 바꿨어요" if v else "자동 중점 끄고 끝내기" if fit else "영점 맞추러 가기" if lost else None
             if lost:
@@ -1514,7 +1532,10 @@ class Tutorial:
         if bt:
             a._cfg(self.m_btn, text=bt)
         if bool(bt) != bool(self.m_btn.winfo_manager()):
-            self.m_btn.pack(anchor="w", pady=(8, 0)) if bt else self.m_btn.pack_forget()
+            self.m_btn.pack(side="left") if bt else self.m_btn.pack_forget()
+        re_ = at == "ear" and self.m_v is not None or at == "auto" and fit_
+        if re_ != bool(self.m_re.winfo_manager()):
+            self.m_re.pack(side="left", padx=(8, 0)) if re_ else self.m_re.pack_forget()
 
     def m_click(self):
         a, at = self.app, self.m_at()

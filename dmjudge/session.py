@@ -1692,7 +1692,7 @@ class Session:
 
     @staticmethod
     def zero_run_text(st):
-        """영점 조절 중 안내 (짧게 2~3줄, 부호 대신 방향을 말로). 게임 오차 = 분석기 오차(영점 전) + 영점 이므로
+        """영점 조절 중 안내 (짧게 두 줄: 길면 막대가 아래 핵심 숫자를 밀어냄). 게임 오차 = 분석기 오차(영점 전) + 영점 이므로
         추천 영점이 지금보다 크면 분석기가 게임보다 FAST 쪽으로 재고 있는 것 → 영점을 올림"""
         n = st.get("n", 0)
         if st.get("skip"):
@@ -1705,27 +1705,21 @@ class Session:
             return ("영점 조절 중 · %d판째 · 맞는 값이 %+.0f ms보다 더 %s에 있을 수 있어요\n"
                     "게임의 판정 종류(노멀·하드)와 판정 타이밍을 디맥냥이에도 똑같이 넣었는지 확인해 주세요. 맞는데도 그러면 게임의 초당 프레임 제한을 V Sync에서 Unlimit로 바꾸고 다시 해 보세요") % (
                         n, st["best"], "위" if st["best"] > 0 else "아래")
-        head = "영점 조절 중 · %d판째 · 추천 %+.1f ms (맞는 범위 ±%.1f)" % (n, st["best"], st["half"])
+        head = "영점 조절 %d판째 · 지금 %+.1f → 추천 %+.1f (±%.1f)" % (n, st["cur"], st["best"], st["half"])
         if st.get("amb"):
             return head + "\nFAST 쪽·SLOW 쪽 값이 비슷하게 맞아서 아직 못 정했어요. 한두 판 더 쳐 주세요"
-        cur, d = st["cur"], st["best"] - st["cur"]
+        cur = st["cur"]
         if st["done"] and st["inside"]:
             return head + "\n지금 영점 %+.1f도 맞는 범위 안이에요. 이제 안 바꿔도 돼요 ([그만두기] = 지금 값으로 끝)" % cur
         if st["inside"]:
             return head + "\n지금 영점 %+.1f도 맞는 범위 안이라 아직 안 바꿔도 돼요. 더 치면 범위가 좁아져요" % cur
-        if abs(d) < 0.5:
-            dir_ = "지금 영점 %+.1f와 거의 같아요" % cur
-        elif d > 0:
-            dir_ = "디맥냥이가 게임보다 %.1f ms 빠르게(FAST 쪽으로) 재요 → 영점 %+.1f → %+.1f로 올리면 맞아요" % (d, cur, st["best"])
-        else:
-            dir_ = "디맥냥이가 게임보다 %.1f ms 느리게(SLOW 쪽으로) 재요 → 영점 %+.1f → %+.1f로 내리면 맞아요" % (-d, cur, st["best"])
         if st["done"]:
-            tail = "범위가 충분히 좁아졌어요. [보정 적용]을 누르면 끝"
+            tail = "[보정 적용]을 누르면 끝나요"
         else:
             tail = "범위가 ±%.0f ms 안으로 좁아지면 끝나요" % Session.ZERO_DONE_HALF
             if st.get("hard_tip"):
                 tail += " · 흔들림이 ±%.0f ms로 작은 편이라 하드 판정으로 치면 더 빨리 모여요" % st["sd"]
-        return head + "\n" + dir_ + "\n" + tail
+        return head + "\n" + tail
 
     def apply_zero_run(self):
         """[보정 적용]: 추천값을 지금 영점으로. 범위가 충분히 좁으면 '맞춤'으로 기록하고 조절을 끝냄. 반환: 상태 dict"""

@@ -399,7 +399,16 @@ class FrameDump:
         self.geom = dict(geom)
 
     def feed(self, frame, t):
-        self.buf.append((t, frame[self.top:self.bot, ::3].copy()))
+        if self.left <= 0 and not self.pending:           # 더 저장할 수 없음: 매 장 복사할 까닭도 없음
+            if self.buf:
+                self.buf.clear()
+            return
+        f = frame[self.top:self.bot]
+        w = f.shape[1] // 3
+        if w:                                             # f[:, ::3]와 같은 세로줄인데 여섯 배쯤 빠름
+            import cv2
+            f = cv2.resize(f[:, :w * 3], (w, f.shape[0]), interpolation=cv2.INTER_NEAREST)
+        self.buf.append((t, f))
         while self.buf and t - self.buf[0][0] > self.keep:
             self.buf.popleft()
         if self.pending and t > self.pending[0][0] + self.pending[0][2]:
@@ -417,17 +426,29 @@ class FrameDump:
     def _save(self, tr, sel, tag=""):
         import os
         import threading
+        import zipfile
         import numpy as np
         os.makedirs(self.out_dir, exist_ok=True)
         path = os.path.join(self.out_dir, "dump_%d%s.npz" % (int(tr), ("_" + tag) if tag else ""))
         ts = np.array([x[0] for x in sel])
-        fr = np.stack([x[1] for x in sel])
         g = self.geom
 
         def w():
             try:
-                np.savez_compressed(path, t=ts, frames=fr, t_req=tr, step=3, top=self.top,
-                                    geom=np.array([g["x0"], g["x1"], g["top"], g["occl_y"], g["judge_y"]]))
+                # 한 장씩 씀: 1.2초치(60MB 넘음)를 한 덩어리로 묶으면 그동안 화면 읽기가 26ms 멈췄음 (2026-12-30, 치는 중 간헐적인 렉)
+                rest = dict(t=ts, t_req=tr, step=3, top=self.top,
+                            geom=np.array([g["x0"], g["x1"], g["top"], g["occl_y"], g["judge_y"]]))
+                f0 = sel[0][1]
+                with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+                    with z.open("frames.npy", "w", force_zip64=True) as o:
+                        np.lib.format.write_array_header_1_0(o, {"descr": np.lib.format.dtype_to_descr(f0.dtype), "fortran_order": False,
+                                                                 "shape": (len(sel),) + f0.shape})
+                        for _, f in sel:
+                            o.write(f.tobytes())
+                            time.sleep(0.002)
+                    for k, v in rest.items():
+                        with z.open(k + ".npy", "w") as o:
+                            np.lib.format.write_array(o, np.asanyarray(v))
             except Exception:
                 pass
         threading.Thread(target=w, daemon=True).start()

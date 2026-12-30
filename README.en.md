@@ -223,7 +223,7 @@ If you change your note skin or gear position, do the "play one song" step again
 <img src="images/en/judge.png" width="640" alt="Timing and sync page">
 
 - <b>Judgement timing (by eye)</b>: play comfortably with auto center on, or play with the game's <b>sound off</b> (<b>[Measure by eye]</b>), then use the recommended number.
-- <b>Note output time (by ear)</b>: choose <b>[Measure by ear]</b> and play <b>a very easy song (AURORA 4B NORMAL) by sound only</b>. Set this first and turn on <b>[Ear timing lock]</b>, and you won't have to measure it again when the judgement timing changes.
+- <b>Note output time (by ear)</b>: choose <b>[Measure by ear]</b> and play <b>a very easy song (AURORA 4B NORMAL) by sound only</b>. Turning key sounds off is recommended. Ideally, your keyboard's tapping sound lines up exactly with the song. Set this first and turn on <b>[Ear timing lock]</b>, and you won't have to measure it again when the judgement timing changes.
 - The judgement timing and note output time in DmJudge <b>must always be the same as in the game</b>.
 - <b>[100% range]</b>: the range where the game gives MAX 100%. The game decides it, so change it only when you play with Hard or Max judgement (Normal ±41.67 / Hard ±20.83 / Max ±10.42). In Ladder and Versus it is set automatically from the judgement label on the play screen.
 - <b>[FAST/SLOW range]</b>: set it however you like. A narrower range is stricter practice. DmJudge never changes it by itself.
