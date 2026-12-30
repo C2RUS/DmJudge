@@ -328,6 +328,22 @@ class Session:
     def on_fstext(self, kind, t):
         self.log("text", kind, round(t, 2))
         self.fs_events.append((kind, t))
+        self._fs_t = max(self._fs_t, t)
+
+    FS_LOST = 8                         # 게임이 글자를 띄웠을 노트가 이만큼 이어졌는데 글자가 하나도 안 보이면 자리를 다시 찾음
+    _fs_t = -1e18                       # 글자를 마지막으로 읽은 때, 또는 다시 찾게 한 때
+
+    def text_lost(self, now):
+        """저장해 둔 자리에서 게임 글자가 안 보이는가 (게임 설정에서 글자를 옮겼을 때, 12-30). 1초마다 불리므로 끝부분만 봄"""
+        mt = self.matchers.get(self.active_mode())
+        if mt is None:
+            return False
+        a, w = float(self.cfg.get("judge_setting_ms", 0)) + float(self.cfg.get("calib_ms", 0.0)), self.fs_range()
+        t0 = max(self._fs_t, self.seg_start)
+        if sum(1 for h in mt.hits[-200:] if h[0] > t0 and h[3] >= 1.0 and abs(h[2] + a) > w) < self.FS_LOST:
+            return False
+        self._fs_t = now
+        return True
 
     def _link_fstext(self, now):
         """게임이 FAST/SLOW 글자를 띄운 순간 → 그 직전에 누른 노트와 연결 (롱노트를 뗄 때 뜬 글자는 제외)"""

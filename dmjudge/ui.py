@@ -877,6 +877,7 @@ class App(GraphDraw):
         self.btn_tut = self._btn(top, "튜토리얼 보기", self.on_tutorial, primary=not self.started())
         self.btn_tut.pack(side="right")
         self._upd_seen = None
+        self._upd_told = getattr(self, "_upd_told", False)              # 켠 뒤 한 번만 (화면을 다시 만들어도)
         self._upd_paint()
         ln = tk.Frame(r, bg=pal.BG)
         ln.pack(fill="x", padx=16, pady=(1, 8))
@@ -1498,14 +1499,26 @@ class App(GraphDraw):
     # ===== 탭: 의견 보내기
     FB_FAIL = "보내지 못했어요. 쓴 글은 그대로 있으니 인터넷 연결을 확인하고 다시 눌러 주세요."
     _fb_text, _fb_who, _fb_msg, _fb_busy = "", "", ("", False), False      # 쓰던 글: 화면 색·언어를 바꿔 창을 다시 만들어도 남게
+    _fb_pic = None                          # 넣은 사진 {"jpg": 보낼 파일, "ppm": 작은 그림, "url": 이미 보냈으면 그 주소}
 
     def _build_feedback(self, t):
+        from . import feedback as F
         b = self._card(t, "의견 보내기", "불편한 점, 오류, 있으면 좋을 기능을 적어 주세요. 이름 없이 보낼 수 있어요.")
         kw = dict(bg=pal.BG, fg=pal.FG, insertbackground=pal.FG, relief="flat", bd=0, highlightthickness=1,
                   highlightbackground=pal.LINE, highlightcolor=pal.OKC, font=(FONT, 10))
         tx = self.tx_fb = tk.Text(b, height=11, width=1, wrap="word", undo=True, padx=10, pady=8, **kw)
         tx.pack(fill="x")
         tx.insert("1.0", self._fb_text)
+        if F.PIC_URL:
+            q = tk.Frame(b, bg=pal.CARD, height=66)          # 사진을 넣어도 아래가 밀리지 않게 높이를 정해 둠
+            q.pack(fill="x", pady=(10, 0))
+            q.pack_propagate(False)
+            self._btn(q, "사진 넣기", self.on_fb_pic).pack(side="left")
+            self.btn_fbx = self._btn(q, "빼기", lambda: self._set_fb_pic(None))
+            self.lbl_fbp = tk.Label(q, bg=pal.CARD, bd=0)
+            self.lbl_fbh = self._lbl(q, "캡처한 화면은 글 칸에 Ctrl+V로 붙여도 돼요.", 9, fg=pal.DIM)
+            tx.bind("<<Paste>>", self.on_fb_paste)
+            self._show_fb_pic()
         self._lbl(b, "답장받을 곳 (안 써도 돼요)", 10, anchor="w").pack(anchor="w", pady=(10, 3))
         v = self.var_who = tk.StringVar(value=self._fb_who)
         v.trace_add("write", lambda *a: setattr(self, "_fb_who", v.get()))
@@ -1517,12 +1530,66 @@ class App(GraphDraw):
         self.lbl_fb = self._para(r)
         self.lbl_fb.pack(side="left", fill="x", expand=True, padx=(12, 0))
         self._hold(self.lbl_fb, self.FB_FAIL)
-        self._para(b, "위에 쓴 글과 디맥냥이 버전만 보내요. 기록, 설정, 키 입력은 보내지 않아요.").pack(fill="x", pady=(10, 0))
+        self._para(b, "위에 쓴 글과 넣은 사진, 디맥냥이 버전만 보내요. 기록, 설정, 키 입력은 보내지 않아요." if F.PIC_URL else
+                   "위에 쓴 글과 디맥냥이 버전만 보내요. 기록, 설정, 키 입력은 보내지 않아요.").pack(fill="x", pady=(10, 0))
         self._say_fb(*self._fb_msg)
 
     def _say_fb(self, text, bad=False):
         self._fb_msg = (text, bad)
         self.lbl_fb.configure(text=text, fg=pal.WARN if bad else pal.DIM)
+
+    def on_fb_pic(self):
+        p = filedialog.askopenfilename(title="보낼 사진 고르기", filetypes=[("사진", "*.png *.jpg *.jpeg *.webp *.bmp")])
+        if p:
+            self._set_fb_pic(p)
+
+    def on_fb_paste(self, _e=None):
+        """글 칸에서 Ctrl+V: 복사해 둔 것이 그림이면 사진으로 넣고, 글이면 보통대로 붙임"""
+        from PIL import ImageGrab
+        try:
+            im = ImageGrab.grabclipboard()
+        except Exception:
+            return None
+        if isinstance(im, list):                             # 탐색기에서 복사한 파일
+            im = next((p for p in im if p.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp"))), None)
+        if im is None:
+            return None
+        self._set_fb_pic(im)
+        return "break"
+
+    def _set_fb_pic(self, src):
+        """src = 파일 이름, PIL 그림, None(빼기)"""
+        if self._fb_busy:
+            return
+        if src is None:
+            self._fb_pic = None
+        else:
+            import io
+            from PIL import Image
+            from . import feedback as F
+            try:
+                jpg = F.pack(Image.open(src) if isinstance(src, str) else src)
+                th = Image.open(io.BytesIO(jpg))             # 실제로 보낼 것을 그대로 작게 보여 줌
+                th.thumbnail((200, 64))
+                self._fb_pic = {"jpg": jpg, "ppm": b"P6 %d %d 255 " % th.size + th.convert("RGB").tobytes(), "url": ""}
+            except Exception:
+                self._say_fb("이 사진은 열 수 없어요. PNG나 JPG 파일로 넣어 주세요.", True)
+                return
+        self._say_fb("")
+        self._show_fb_pic()
+
+    def _show_fb_pic(self):
+        for w in (self.lbl_fbp, self.btn_fbx, self.lbl_fbh):
+            w.pack_forget()
+        if self._fb_pic is None:
+            self._fb_img = None
+            self.lbl_fbp.configure(image="")
+            self.lbl_fbh.pack(side="left", padx=(12, 0))
+            return
+        self._fb_img = tk.PhotoImage(master=self.root, data=self._fb_pic["ppm"], format="PPM")
+        self.lbl_fbp.configure(image=self._fb_img)
+        self.lbl_fbp.pack(side="left", padx=(12, 8))
+        self.btn_fbx.pack(side="left")
 
     def on_feedback(self):
         from . import feedback as F
@@ -1535,11 +1602,17 @@ class App(GraphDraw):
         if len(text) > F.MAX:
             self._say_fb("글이 너무 길어요. 3,000자까지 보낼 수 있어요.", True)
             return
-        self._fb_busy, res = True, {}
+        self._fb_busy, res, pic = True, {}, self._fb_pic
 
         def work():
             try:
-                F.send(text, who)
+                if pic and not pic["url"]:                   # 사진은 갔는데 글이 못 갔으면 다시 누를 때 사진을 또 보내지 않음
+                    try:
+                        pic["url"] = F.send_pic(pic["jpg"])
+                    except OSError:
+                        res["err"] = "사진을 보내지 못했어요. 조금 뒤에 다시 누르거나, 사진을 빼고 보내 주세요."
+                        return
+                F.send(text, who, pic["url"] if pic else "")
             except OSError:
                 res["err"] = self.FB_FAIL
             except Exception:
@@ -1552,6 +1625,8 @@ class App(GraphDraw):
                 self.root.after(50, wait)
                 return
             self._fb_busy = False
+            if "err" not in res and pic:
+                self._set_fb_pic(None)
             if "err" not in res and self.tx_fb.get("1.0", "end-1c").strip() == text:      # 보내는 동안 더 쓴 글은 지우지 않음
                 self.tx_fb.delete("1.0", "end")
             self._say_fb(res.get("err") or "보냈어요. 고마워요!", "err" in res)
@@ -2371,18 +2446,29 @@ class App(GraphDraw):
                     and not self.ses.in_song()):
                 u.check()
             self._upd_paint()
+            self._upd_tell()
         except tk.TclError:
             return
         self.root.after(250 if u.busy or u.state == "ready" else 2000, self._upd_tick)
 
+    def _upd_tell(self):
+        """종에 빨간 점이 있으면 켤 때마다 한 번, 종에 붙은 말풍선으로 알림. 게임 위로 튀어나오지 않게 디맥냥이가 앞에 있을 때만"""
+        if (self._upd_told or not self.upd.dot or self.upd_box is not None or getattr(self, "_helps", {})
+                or self.ses.in_song() or not self.btn_upd.winfo_viewable() or self.root.focus_displayof() is None):
+            return
+        self._upd_told = True
+        self._help("업데이트가 있습니다", "업데이트가 있습니다", at=self.btn_upd, click=self.on_upd)
+
     def on_upd(self):
+        self._upd_told = True
+        self._help_close()
         if self.upd_box is not None:
             return self._upd_close()
         u = self.upd
         if not u.busy and u.state in ("idle", "latest", "error") and time.time() - u.at > 60.0 and not self.ses.in_song():
             u.check()
+        self._upd_paint()                                      # 방금 찾은 새 버전의 빨간 점도 빠뜨리지 않게
         self._upd_open()
-        self._upd_seen = (u.state, u.dot, u.pct, self._upd_wait)
         self.root.after(250, self._upd_watch)
 
     def _upd_watch(self):
@@ -2419,9 +2505,9 @@ class App(GraphDraw):
         elif u.state == "ready" and self._upd_wait:
             self._para(f, "노래가 끝나면 다시 켤게요.", 10, fg=pal.FG).pack(fill="x", pady=(6, 0))
         elif u.state == "new":
-            for s in [x for x in (u.info.get("notes") or []) if isinstance(x, str)][:6]:
-                self._para(f, "• " + s[:90], 10, fg=pal.FG).pack(fill="x", pady=(4, 0))
             self._para(f, "설정과 기록은 그대로 남고, 끝나면 저절로 다시 켜져요.", 9).pack(fill="x", pady=(8, 0))
+        if u.info and not busy and self._upd_notes():
+            self._btn(f, "이번 업데이트 내용", self.on_upd_notes).pack(anchor="w", pady=(10, 0))
         if song and not busy:
             self._para(f, "치는 중에는 업데이트할 수 없어요.", 9, fg=pal.WARN).pack(fill="x", pady=(8, 0))
         r = tk.Frame(f, bg=pal.CARD)
@@ -2441,6 +2527,14 @@ class App(GraphDraw):
             self._btn(r, "이전 버전 v%s(으)로 돌아가기" % j["from"], self.on_upd_back).pack(side="right")
         b.place(relx=1.0, x=-14, y=56, anchor="ne", width=380)
         b.lift()
+
+    def _upd_notes(self):
+        return [x[:300] for x in (self.upd.info or {}).get("notes") or [] if isinstance(x, str) and x.strip()][:12]
+
+    def on_upd_notes(self):
+        """업데이트하기 전에 무엇이 바뀌는지 말풍선으로"""
+        t = "새 버전 v%s에서 바뀐 것" % (self.upd.info or {}).get("version", "")
+        self._help(t, "\n\n".join([t] + ["• " + x for x in self._upd_notes()]))
 
     def on_upd_history(self):
         d = getattr(self, "_hist", None)
@@ -2646,14 +2740,15 @@ class App(GraphDraw):
     def on_zero_help(self):
         self._help("영점이란?", self.ZERO_HELP)
 
-    def _help(self, title, text, go=None):
+    def _help(self, title, text, go=None, at=None, click=None):
         """설명을 누른 버튼에서 나온 말풍선으로 (탭 안에 펼치면 화면을 밀어내서). 디맥냥이의 아무 곳이나 누르면 닫힘. "# "로 시작하는 문단은 작은 제목.
-        go = (몇 번째 문단 뒤에, 글, 할 일): 누르면 말풍선을 닫고 그 일을 하는 버튼"""
+        go = (몇 번째 문단 뒤에, 글, 할 일): 누르면 말풍선을 닫고 그 일을 하는 버튼
+        at = 누른 버튼 대신 붙을 자리, click = 말풍선을 눌렀을 때 할 일"""
         was, self._pop_was = getattr(self, "_pop_was", None), None
         if was == title:                                  # 떠 있는 말풍선의 버튼을 또 누름 → 닫기만
             return
         self._help_close()
-        r, b = self.root, look.Btn.last
+        r, b = self.root, at or look.Btn.last
         top = tk.Toplevel(r)
         self._helps = {title: top}
         top.withdraw()
@@ -2674,7 +2769,7 @@ class App(GraphDraw):
                 # 누르는 처리가 다 끝난 뒤에 닫고 이동 (처리 도중에 없애면 남은 연결이 엉뚱한 것을 부름)
                 self._btn(box, go[1], lambda: self.root.after(1, lambda: (self._help_close(), go[2]())), primary=True).pack(anchor="w", padx=16, pady=(8, 4))
         tk.Frame(box, bg=pal.CARD, height=12).pack()
-        top.bind("<ButtonRelease-1>", lambda e: self._help_close())      # 말풍선을 눌러도 닫힘
+        top.bind("<ButtonRelease-1>", lambda e: self.root.after(1, click) if click else self._help_close())      # 말풍선을 눌러도 닫힘
         look.round_card(box, key)
         box.update_idletasks()
         w, h, a = box.winfo_reqwidth(), box.winfo_reqheight(), 9               # a = 꼬리 높이
@@ -2687,6 +2782,8 @@ class App(GraphDraw):
             bx, by, bw, bh = r.winfo_rootx() + r.winfo_width() // 2, r.winfo_rooty() + 60, 0, 0
         cx = bx + bw // 2
         x, y, down = cx - 28, by + bh + 2, True
+        if at:                                            # 종은 오른쪽 끝에 있어 창 안으로 당김
+            x = min(x, r.winfo_rootx() + r.winfo_width() - w - 8)
         m = look.work_area(cx, by)
         if m:                                             # 화면 밖으로 안 나가게. 아래가 모자라고 위가 더 넓으면 위로
             x = max(m[0] + 4, min(x, m[2] - w - 4))

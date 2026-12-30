@@ -14,11 +14,12 @@ from .tracker import NoteTracker, _line, _NID, med
 
 
 class _Tr:
-    __slots__ = ("ch", "p", "n", "miss", "h", "long", "last_t", "seen", "nid", "ref")
+    __slots__ = ("ch", "p", "n", "miss", "h", "long", "last_t", "seen", "nid", "ref", "y0", "t0")
 
     def __init__(self, ch, p, h, long, t, ref):
         self.ch, self.p, self.h, self.long, self.last_t, self.ref = ch, p, h, long, t, ref
         self.n, self.miss, self.seen, self.nid = 1, 0, False, next(_NID)
+        self.y0, self.t0 = 0.0, t                         # 처음 본 화면 자리와 시각. 노트 높이만큼 스스로 내려온 뒤에는 t0 = None (믿음)
 
 
 class Second:
@@ -133,7 +134,10 @@ class Second:
         # 화면은 뒤로 가지 않으므로 마지막으로 확인한 자리보다 앞이기만 하면 됨. 못 본 시간이 길수록 앞쪽도 넓게
         ts, gs = self.seen or (self.t, G0)
         lo, hi = gs - pred - 3.0, 1.2 * v * dt + 8.0 + 0.25 * v * (self.t - ts)
-        allc = [(y - k.p - pred, i, k) for i, (ch, y, *_) in enumerate(obs) for k in by.get(ch, ()) if y - k.p - pred >= lo]
+        # 처음 본 뒤로 스스로 내려온 적이 없는 것은 노트가 아님 (판정 글자 MAX 70%·80%의 초록을 사이드로 봄). 일찍 쳐서 노트가 사라진 뒤 화면에
+        # 그 글자만 남으면 스크롤이 거기 붙잡혀 도달이 100ms 넘게 늦어졌음 (2026-12-30, 4B)
+        allc = [(y - k.p - pred, i, k) for i, (ch, y, *_) in enumerate(obs) for k in by.get(ch, ())
+                if y - k.p - pred >= lo and (k.t0 is None or y - k.y0 >= 0.5 * v * (t - k.t0))]
         cand = [c for c in allc if c[0] <= hi]
         jump = False
         if not cand and allc:
@@ -188,6 +192,8 @@ class Second:
             k.p = (k.p * m + (y - G)) / (m + 1)
             k.n += 1
             k.last_t = t
+            if k.t0 is not None and y - k.y0 >= k.h:
+                k.t0 = None                               # 화면이 끊겨 시간만 지나가도 진짜 노트를 버리지 않게
             if lg and not k.long:
                 k.long, k.h = True, head(ch)
             elif not k.long and not ct:
@@ -215,6 +221,7 @@ class Second:
                     continue
             if y <= lim or obs[i] is relock:
                 self.tr.append(_Tr(ch, y - G, h, lg, t, ref))
+                self.tr[-1].y0 = y
                 if obs[i] is relock:                      # 이미 여러 화면에서 본 노트
                     self.tr[-1].n = 4
         out, keep = [], []

@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.9.2"
+VERSION = "0.9.3"
 MAX_BYTES = 40 * 1024 * 1024
 _BUSY = ("check", "down", "test")
 
@@ -352,8 +352,6 @@ class Updater:
         self.result = r
         if r:
             _drop("result.json")
-            if r.get("bad"):
-                cfg["update_skip"] = r["bad"]                  # 되돌린 버전은 빨간 점으로 다시 권하지 않음
 
     @property
     def busy(self):
@@ -361,7 +359,8 @@ class Updater:
 
     @property
     def dot(self):
-        return bool(self.info) and self.info["version"] != self.cfg.get("update_skip") and self.state != "latest"
+        """새 버전으로 실제로 바꿀 때까지 늘 켜 둠: 종을 눌러도, 업데이트가 실패해도, 이전 버전으로 되돌렸어도 (2026-12-30 사용자 요청)"""
+        return bool(self.info) and self.state != "latest"
 
     def _go(self, state, fn):
         if self.busy or self.state == "ready":

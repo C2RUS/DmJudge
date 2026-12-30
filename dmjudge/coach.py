@@ -3972,12 +3972,12 @@ def _section_lines(rep, secs=None):
 
 def brief_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
     """오답노트 첫 화면: 무엇을 · 어디서 · 이렇게 고치기만. 숫자와 표는 report_text([숫자까지 자세히 보기])에.
-    habit: 여러 곡에 쌓인 내 습관 글 (coach_habit.lines) — 이 곡 이야기보다 먼저"""
+    habit: 여러 곡에 쌓인 내 습관 글 (coach_habit.lines) — 이번 곡 이야기가 다 끝난 맨 뒤에"""
     if not rep:
         return [("h", "분석할 곡이 없어요"), ("p", "곡을 끝까지 친 뒤에 다시 눌러 주세요.")]
-    said, L = set(), list(habit or [])
+    said, L = set(), []
     if read_note(rep):
-        return L + [("h", "%s · %s" % (title, rep["mode"])), ("p", read_note(rep))]
+        return [("h", "%s · %s" % (title, rep["mode"])), ("p", read_note(rep))] + list(habit or [])
 
     def how(todo, n=2):
         """할 일을 n개까지. 위에서 이미 한 말은 건너뜀"""
@@ -4001,8 +4001,8 @@ def brief_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
     else:
         L.append(("p", head + ("\n따로 고칠 버릇은 안 보여요. 틀린 노트는 그때그때 나온 실수예요." if nout else "\n완벽해요! 고칠 게 없어요.")))
     if fixes:
-        L.append(("h", "이것부터 고치기"))
-        for i, x in enumerate(fixes[:3]):
+        L.append(("h", "이번 곡 오답"))
+        for i, x in enumerate(fixes):                         # 줄이지 않고 모두
             L.append(("t", "%d. %s" % (i + 1, x["title"])))
             if x["spans"]:
                 L.append(("k", "어디서", ", ".join(x["spans"][:3])))
@@ -4032,7 +4032,7 @@ def brief_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
     kl = key_lines(rep, cfg)
     if kl:
         L += [("h", "키 입력")] + [("p", x) for x in kl]
-    return L
+    return L + list(habit or [])
 
 
 def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
@@ -4042,7 +4042,7 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
         return [("h", "분석할 곡이 없어요"),
                 ("p", "곡을 끝까지 친 뒤(노트 30개 이상)에 다시 눌러 주세요. 기록 보기 창에서는 고른 곡을 분석해요.")]
     if read_note(rep):
-        return list(habit or []) + [("h", "%s · %s" % (title, rep["mode"])), ("p", read_note(rep))]
+        return [("h", "%s · %s" % (title, rep["mode"])), ("p", read_note(rep))] + list(habit or [])
     a = rep["all"]
     mode = rep["mode"]
     L.append(("h", "오답노트 · %s · %s · %d노트 · %s" % (title, mode, rep["n"], mmss(rep["dur"] * 1000))))
@@ -4064,7 +4064,6 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
     secs = []
     try:
         secs = loss_sections(rep)
-        L.extend(_section_lines(rep, secs))
     except Exception:
         pass
     fixes = [x for x in adv if x["kind"] == "fix"]
@@ -4082,7 +4081,7 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
             L.append(("p", "100%% 밖으로 나간 노트가 없어요.%s" % (" 아래 심화에서 더 엄한 판정 기준의 버릇을 보세요." if deeps else "")))
     if len(fixes) > 1 and outs:
         L.append(("dim", "같은 노트가 여러 오답에 겹쳐 세어질 수 있어요. 이 곡에서 100%% 밖으로 나간 노트는 모두 %d개예요." % len(outs)))
-    for i, x in enumerate(fixes[:8]):
+    for i, x in enumerate(fixes):
         L.append(("t", "오답 %d. %s" % (i + 1, x["title"])))
         wh = x["where"] + (("  —  " + ", ".join(x["spans"])) if x["spans"] else "")
         L.append(("k", "어디서", wh))
@@ -4099,8 +4098,10 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
             L.append(("k", "다음 목표", x["goal"]))
         if x["src"]:
             L.append(("src", x["title"], x["src"]))
-    if len(fixes) > 8:
-        L.append(("dim", "그 밖에 작은 오답 %d개: %s" % (len(fixes) - 8, ", ".join(x["title"] for x in fixes[8:]))))
+    try:
+        L.extend(_section_lines(rep, secs))
+    except Exception:
+        pass
     if outs:
         got = set()
         for x in fixes:
@@ -4154,7 +4155,6 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
         L.append(("h", "잘하고 있는 점"))
         for x in goods:
             L.append(("p", "✓ %s — %s" % (x["title"], x["wrong"])))
-    L += habit or []
     if trend:
         L.append(("h", "최근 기록 흐름"))
         for t, d, c in trend:
@@ -4191,7 +4191,7 @@ def report_text(rep, adv, cfg=None, trend=None, title="이 곡", habit=None):
                      "'어디서' 옆 괄호의 수는 그곳에서 놓치거나 크게 벗어난 노트 수예요. "
                      "'부족한 점'은 데이터로 확인한 게 아니라 공략·연구에서 흔한 원인이에요. 롱노트 끝(뗄 때) 판정은 재지 않아요. "
                      "게임 결과보다 디맥냥이 놓침이 많으면 놓침 관련 오답은 빼요."))
-    return L
+    return L + list(habit or [])
 
 
 def tips_text():

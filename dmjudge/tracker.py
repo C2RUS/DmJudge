@@ -1490,6 +1490,8 @@ class FastSlowText:
                     if self.seen[kind].count((x0 + bx, y0 + by)) >= 3:
                         self.box[kind], self.near[kind] = (x0 + bx, y0 + by, w, h), 1
                         self._sure()
+                elif not self.known:                         # 다시 찾으라고 했는데 아는 자리에 그대로 있음
+                    self._sure()
             self.last[kind] = (amp, t)
         return out
 

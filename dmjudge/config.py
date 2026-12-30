@@ -67,7 +67,6 @@ DEFAULTS = {
     "fade_in": 0,                # 게임 이펙터: 0 안 씀 / 1 FADE IN (켰을 때만 fade.py로 추적)
     "auto_center": False,        # 자동 중점: 인디케이터 가운데를 내가 치는 자리로 옮김 (autocenter.py)
     "update_check": True,        # 새 버전이 나왔는지 깃허브에서 확인 (켤 때와 6시간마다, 치는 중에는 안 함)
-    "update_skip": "",           # 되돌린 버전: 다시 권하지 않음
     "wide_rgb": None,            # 게임에서 바꾼 사이드·트리거 색 {"S": [r, g, b], "T": [r, g, b]} (없으면 게임 기본 색)
     "calib_ms": 0.0,             # 영점 보정값 ([게임 결과로 보정]에서 설정)
     "calib_split": {},           # 버튼별 영점 따로 쓰기 {"4B": True, ...}: 켠 버튼은 calib_btn 값, 나머지는 calib_common

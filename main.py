@@ -151,6 +151,7 @@ def main():
     cap_hb = [0.0, True]                     # 캡처 프로세스가 마지막으로 살아 있다고 알린 때, 켠 뒤 아직 한 번도 안 알렸는지
     nid_base = [-10000000]
     fs_seen = [0]                            # 이번 곡에서 읽은 게임 글자 수
+    fs_chk = [0.0]                           # 글자가 안 보이는지 마지막으로 본 때
     fs_zero = [None]                         # 글자 자리를 다시 확인한 영점 맞추기 (시작한 때)
     unread_t = [0.0]
     ses.autosave = ses.live = True
@@ -839,6 +840,13 @@ def main():
             fs_zero[0] = zr
             if zr:
                 cmd_q.put(("fsseek",))
+        if time.perf_counter() - fs_chk[0] > 1.0:
+            fs_chk[0] = time.perf_counter()
+            try:
+                if ses.text_lost(fs_chk[0] * 1000.0):      # 벗어난 노트가 이어지는데 글자가 안 보임: 글자를 옮겼을 수 있으니 자리를 다시 찾기
+                    cmd_q.put(("fsseek",))
+            except Exception:
+                log_error("글자 자리")
         if getattr(ses, "title_ask", None):
             ses.title_ask = None
             cmd_q.put(("title",))
