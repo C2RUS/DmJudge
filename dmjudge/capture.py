@@ -568,9 +568,9 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                     rec["on"] = bool(cmd[1])
                 elif cmd[0] == "rcover":
                     rs["cover"] = cmd[1]
-                elif cmd[0] == "title":            # 곡 이름을 못 읽음(알림창에 가림 등) → 1.5초 뒤 결과 화면을 다시 찍어 보냄
+                elif cmd[0] == "title":            # 곡 이름을 못 읽음(알림창에 가림 등) → 0.5초 뒤 결과 화면을 다시 찍어 보냄
                     if rs["vals"] is not None:
-                        rs["tdue"], rs["tn"] = time.perf_counter() * 1000.0 + 1500.0, 0
+                        rs["tdue"], rs["tn"] = time.perf_counter() * 1000.0 + 500.0, 0
                 elif cmd[0] == "reopen":
                     # 버려진 도달이 키 입력과 맞음(본체 판단) → 곡이 시작된 것: 다시 받는다
                     if jwatch.reopen():

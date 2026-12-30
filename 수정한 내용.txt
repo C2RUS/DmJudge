@@ -20,6 +20,8 @@
 - dmjudge/judge_line.py, tutorial.py, session.py: 확인 화면과 설정 탭에 [빨간 선 직접 옮기기] 추가 (손으로만 옮김, 기본은 처음 위치), 옮기기 전 곡은 영점 추천에서 뺌
 - main.py: 창을 닫아도 프로그램이 뒤에 남던 문제 수정
 - dmjudge/config.py: 새 버전 확인을 기본으로 끔 (업데이트하면 위에서 고친 파일이 원본으로 덮임)
+- dmjudge/session.py: 곡 시작 연출이 노트로 잡혀 첫 노트 전에 가짜 판정이 찍히던 것 수정 (버튼 수를 알아낸 뒤부터 셈)
+- dmjudge/songs.py, record.py, capture.py: 배경 빛줄기 때문에 제목의 (feat. ...)을 잘못 읽으면 이름이 늦게 뜨던 것 수정
 
 참고
 - 판정 결과창은 리듬게임 Qwilight의 결과 화면에서 영감을 받아 직접 만든 것입니다. Qwilight의 코드나 이미지는 쓰지 않았고, Qwilight 공식과 관련이 없습니다.

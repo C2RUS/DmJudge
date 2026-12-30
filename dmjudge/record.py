@@ -269,6 +269,9 @@ def _jacket(g):
     return (a - a.mean()) / (a.std() + 1e-6)
 
 
+_JACKETS = {}          # 사진 경로 → 재킷 그림. 이름을 못 읽을 때마다 사진을 전부 다시 열면 몇 초씩 걸려서 한 번 본 것은 간직함
+
+
 def by_jacket(g, d):
     """기록 폴더 d에 이름이 확실하게 저장된 사진 중 재킷이 같은 곡의 이름 (없으면 None).
     제목이 알림창 등에 가려도 재킷은 보인다. 사진 253장으로 잰 닮은 정도: 같은 곡 0.997 이상, 다른 곡 0.68 이하"""
@@ -282,12 +285,16 @@ def by_jacket(g, d):
         if len(p) != 5 or p[1] not in ("4B", "5B", "6B", "8B") or p[2] == "래더" or n.startswith("확인필요_") or p[0] in seen:
             continue
         try:
-            im = cv2.imdecode(np.fromfile(os.path.join(d, n), np.uint8), cv2.IMREAD_COLOR)
-            if im is None:
-                continue
+            f = os.path.join(d, n)
+            j = _JACKETS.get(f)
+            if j is None:
+                im = cv2.imdecode(np.fromfile(f, np.uint8), cv2.IMREAD_COLOR)
+                if im is None:
+                    continue
+                j = _JACKETS[f] = _jacket(to_1080(im))
+                time.sleep(0.02)                 # 다음 곡을 치는 중일 수 있어 천천히 (이름은 급하지 않음)
             seen.add(p[0])
-            time.sleep(0.02)                     # 다음 곡을 치는 중일 수 있어 천천히 (이름은 급하지 않음)
-            if float((a * _jacket(to_1080(im))).mean()) > 0.985:
+            if float((a * j).mean()) > 0.985:
                 return p[0]
         except Exception:
             continue
