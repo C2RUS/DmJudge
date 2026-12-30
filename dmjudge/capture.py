@@ -527,7 +527,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
     seq, skipped = 0, 0
     # 곡 끝 → 결과 화면 숫자 읽기: 노트(확실한 도달)가 100개 넘게 나온 뒤 1.5초 넘게 끊기면 0.4초마다 전체 화면 확인
     from .record import difficulty_open
-    from .gamewin import game_box, game_in_front, grab_game, mine_over_game
+    from .gamewin import game_box, game_in_front, mine_over_game
     from .result_ocr import read_button, read as read_result, read_mission, read_open, read_center, read_ladder, read_judge_badge, to_1080
     rs = {"n": 0, "last": None, "next": 0.0, "prev": None, "jtry": 0, "jwait": False, "cover": None,
           "m100": None, "told": False, "g": 0, "r": 0, "vals": None, "tdue": None, "tn": 0,
@@ -771,30 +771,20 @@ def _run(q, stop_evt, cfg, cmd_q=None):
             rs["n"], rs["jtry"] = 0, 0
             rs["m100"], rs["told"] = None, False
             return
-        full, own = take_full(), False
+        full = take_full()
         cn, cm, co, cc = cover_areas()
         if (cn or co) and not rs["told"] and now - rs["last"] > 10000.0:
             rs["told"] = True                     # 10초가 지나도 못 읽음: 창이 왼쪽 숫자 자리에 있다고 알림
             q.put(("rhid", now, "왼쪽"))
         if full is None and now >= rs["next"] and not grabber.full_req:
             if not game_in_front():               # 다른 창을 보는 중 (인터넷 글의 결과 사진을 읽지 않게)
-                rs["next"] = now + 400.0
-                try:
-                    full = grab_game()            # 덮은 창은 빼고 게임 창만 찍음 (알트탭한 동안에도 결과를 읽게)
-                except Exception:
-                    log_error("가려진 게임 창 찍기")
-                if full is None:
-                    rs["prev"] = None
-                    return
-                own = True
-            else:
-                ask_full()
-                rs["next"] = now + 400.0
+                rs["next"], rs["prev"] = now + 400.0, None
+                return
+            ask_full()
+            rs["next"] = now + 400.0
         if full is None:
             return
-        if own:
-            cn = cm = co = cc = False             # 게임 창만 찍은 그림: 분석기 창도 안 찍힘
-        elif not game_in_front():                 # 찍는 사이에 다른 창으로 넘어감
+        if not game_in_front():                   # 찍는 사이에 다른 창으로 넘어감
             rs["prev"] = None
             return
         kind = "result"
@@ -831,7 +821,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 log_error("버튼 글자 읽기")
         if mid is not None:
             if mid == rs["midp"]:
-                rs["mid"] = (mid, full, None if own else cover_now())
+                rs["mid"] = (mid, full, cover_now())
             elif rs["mid"] is not None and rs["mid"][0] != mid:
                 rs["mid"] = None                  # 아직 올라가는 중이던 값: 새 값이 두 번 나올 때까지 모르는 것으로
             rs["midp"], rs["mids"] = mid, now
@@ -872,7 +862,7 @@ def _run(q, stop_evt, cfg, cmd_q=None):
                 vals == rs["prev"] and (ref is None or sum(ref) <= sum(vals))):
             if kind == "lresult":
                 rs["lad"] = (vals["round"], vals["L"])
-            done(kind, vals, full, opened, now, None if own else cover_now())
+            done(kind, vals, full, opened, now, cover_now())
         else:
             rs["mids"] = now
             rs["prev"] = vals

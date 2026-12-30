@@ -81,54 +81,6 @@ def game_in_front():
         return True
 
 
-def grab_game():
-    """다른 창이 게임을 덮고 있을 때: 게임 창만 따로 찍은 그림 (BGR). 덮은 창은 안 찍힘. 최소화·응답 없음·실패면 None
-    (알트탭해서 다른 것을 보는 동안 결과 화면이 지나가 판이 빠지던 문제, 2026-12-30)"""
-    import numpy as np
-    u, g = _api(), ctypes.WinDLL("gdi32")
-    u.GetDC.argtypes, u.GetDC.restype = [wt.HWND], wt.HDC
-    u.ReleaseDC.argtypes = [wt.HWND, wt.HDC]
-    u.PrintWindow.argtypes = [wt.HWND, wt.HDC, wt.UINT]
-    u.IsHungAppWindow.argtypes = [wt.HWND]
-    u.GetClientRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
-    g.CreateCompatibleDC.argtypes, g.CreateCompatibleDC.restype = [wt.HDC], wt.HDC
-    g.CreateCompatibleBitmap.argtypes, g.CreateCompatibleBitmap.restype = [wt.HDC, ctypes.c_int, ctypes.c_int], wt.HBITMAP
-    g.SelectObject.argtypes, g.SelectObject.restype = [wt.HDC, wt.HGDIOBJ], wt.HGDIOBJ
-    g.DeleteObject.argtypes, g.DeleteDC.argtypes = [wt.HGDIOBJ], [wt.HDC]
-    g.GetDIBits.argtypes = [wt.HDC, wt.HBITMAP, wt.UINT, wt.UINT, ctypes.c_void_p, ctypes.c_void_p, wt.UINT]
-    h = u.GetTopWindow(None)
-    for _ in range(3000):
-        if not h or (u.IsWindowVisible(h) and is_game(u, h)):
-            break
-        h = u.GetWindow(h, 2)
-    if not h or not is_game(u, h) or u.IsIconic(h) or u.IsHungAppWindow(h):
-        return None
-    c = wt.RECT()
-    u.GetClientRect(h, ctypes.byref(c))
-    w, y = c.right, c.bottom
-    if w < WIN_MIN[0] or y < WIN_MIN[1]:
-        return None
-    dc = u.GetDC(None)
-    m = g.CreateCompatibleDC(dc)
-    b = g.CreateCompatibleBitmap(dc, w, y)
-    try:
-        old = g.SelectObject(m, b)
-        ok = u.PrintWindow(h, m, 3)                # 1 = 창 테두리 빼고, 2 = 그래픽카드로 그린 화면까지
-        g.SelectObject(m, old)
-        if not ok:
-            return None
-        bi = np.zeros(11, np.int32)
-        bi[0], bi[1], bi[2], bi[3] = 40, w, -y, 1 | (32 << 16)
-        a = np.zeros((y, w, 4), np.uint8)
-        if g.GetDIBits(m, b, 0, y, a.ctypes.data, bi.ctypes.data, 0) != y or not a[..., :3].any():
-            return None                            # 그림이 비어 있음
-        return a[..., :3].copy()
-    finally:
-        g.DeleteObject(b)
-        g.DeleteDC(m)
-        u.ReleaseDC(None, dc)
-
-
 def mine_over_game():
     """분석기 창이 게임 창보다 앞에 있으면 True. 뒤에 있으면 위치가 겹쳐도 결과 화면을 가리지 않음
     (2026-12-25: '항상 위에'를 끈 창이 게임 뒤에 있는데도 가린 것으로 보고 결과를 안 읽던 문제). 모르면 True"""
