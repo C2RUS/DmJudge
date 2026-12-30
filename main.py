@@ -280,6 +280,7 @@ def main():
                     log_error("기록 저장")
             ind.close()
             obs.close()
+            dmn.close()
             key_stop.set()
             p = procs.get("key")
             if p is not None:
@@ -317,6 +318,9 @@ def main():
     obs = ObsIndicator(cfg, ses, track_latency=overlay is None)   # OBS 브라우저 소스
     app.indicator = overlay
     app.obs = obs
+    from dmjudge.dmnote import DmNote
+    dmn = DmNote(cfg, ses)               # (추가) DM Note 플러그인에 판정 값 보내기
+    root.after(1500, app.dmnote_auto)
     if not cfg.get("geometry") and "tut" not in cfg:      # 처음 켠 사람: 튜토리얼부터
         root.after(500, lambda: app.tut or app.on_tutorial())
 
@@ -333,6 +337,7 @@ def main():
                 except Exception as e:
                     err = e
             obs.update(force)
+            dmn.update()
             if err is not None:
                 raise err
 

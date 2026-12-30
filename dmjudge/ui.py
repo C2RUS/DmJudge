@@ -1154,7 +1154,97 @@ class App(GraphDraw):
                  self.on_detail).pack(anchor="w", pady=(6, 0))
 
     # ===== [설정] 안: 인디케이터
+    # (추가) DM Note(키뷰어)
+    def _build_dmnote(self, t):
+        from . import dmnote
+        o = dmnote.opts(self.cfg)
+        b = self._card(t, "DM Note 키뷰어", "게임 위에 DM Note 창을 바로 띄우면 게임이 가끔 끊겨요. DM Note 설정에서 OBS 모드를 켜고, "
+                                         "[브라우저 주소 복사] → 게임에서 Shift+Tab → 웹 브라우저에 붙여 넣고 핀으로 고정해 주세요.")
+        f = WrapFrame(b, bg=pal.CARD)
+        f.pack(fill="x", pady=(0, 4))
+        f.add(self._btn(f, "DM Note 켜기", self.on_dmnote, primary=True), 0, 6)
+        f.add(self._btn(f, "DM Note 끄기", self.on_dmnote_quit), 0, 6)
+        f.add(self._btn(f, "브라우저 주소 복사", self.on_dmnote_url), 0, 6)
+        f.add(self._btn(f, "DM Note 파일 찾기", self.on_dmnote_pick), 0, 6)
+        self.var_dmn_auto = tk.IntVar(value=1 if o["auto"] else 0)
+        self._ck(b, "디맥냥이와 DM Note 같이 켜고 끄기", self.var_dmn_auto, self.on_dmnote_opt).pack(anchor="w")
+        self.var_dmn_show = tk.IntVar(value=1 if o["show"] else 0)
+        self._ck(b, "DM Note에 판정 패널 보이기", self.var_dmn_show, self.on_dmnote_opt).pack(anchor="w")
+
+        self.var_dmn_keys = tk.IntVar(value=1 if o["keys"] else 0)
+        self._ck(b, "치는 버튼(4 · 5 · 6 · 8)에 맞춰 DM Note 탭 바꾸기", self.var_dmn_keys, self.on_dmnote_opt).pack(anchor="w")
+        self.var_dmn_black = tk.IntVar(value=1 if o["black"] else 0)
+        self._ck(b, "DM Note 배경을 불투명 검은색으로", self.var_dmn_black, self.on_dmnote_opt).pack(anchor="w")
+
+        self.var_dmn_side = tk.IntVar(value=1 if o["side"] else 0)
+        self._ck(b, "사이드를 일반 버튼과 같은 레인에 겹치기", self.var_dmn_side, self.on_dmnote_opt).pack(anchor="w")
+
+    def _dmnote_set(self, **k):
+        from . import dmnote
+        self.cfg["dmnote"] = dict(dmnote.opts(self.cfg), **k)
+        self.ctrl.save_cfg()
+
+    def on_dmnote_opt(self):
+        self._dmnote_set(auto=bool(self.var_dmn_auto.get()), show=bool(self.var_dmn_show.get()),
+                         keys=bool(self.var_dmn_keys.get()), black=bool(self.var_dmn_black.get()),
+                         side=bool(self.var_dmn_side.get()))
+
+    def on_dmnote_url(self):
+        from . import dmnote
+        url = "http://127.0.0.1:%d/view" % dmnote.PORT
+        if not dmnote.browser_url():
+            self.set_status(msg="DM Note 설정에서 [OBS 모드 활성화]를 먼저 켜 주세요.")
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(url)
+        self.set_status(msg="주소를 복사했어요. 게임에서 Shift+Tab → 웹 브라우저에 붙여 넣고 핀으로 고정하세요. 창을 줄이면 내용도 같이 작아져요.")
+
+    def on_dmnote_pick(self):
+        p = filedialog.askopenfilename(parent=self.root, title="DM NOTE.exe 고르기", filetypes=[("DM Note", "DM NOTE.exe"), ("프로그램", "*.exe")])
+        if p:
+            self._dmnote_set(exe=os.path.normpath(p))
+            self.set_status(msg="DM Note 위치를 저장했어요: %s" % os.path.normpath(p))
+
+    def on_dmnote(self):
+        from . import dmnote
+        if dmnote.running():
+            self.set_status(msg="DM Note가 이미 켜져 있어요. 창은 작업 표시줄 오른쪽 DM Note 아이콘 → Settings로 열어요." if dmnote.installed()
+                            else "DM Note에 디맥냥이 플러그인이 없어요. [DM Note 끄기] → [DM Note 켜기]를 누르면 들어가요.")
+            return
+        exe = dmnote.find_exe(self.cfg)
+        if not exe:
+            self.set_status(msg="DM Note를 못 찾았어요. [DM Note 파일 찾기]로 DM NOTE.exe를 골라 주세요.")
+            return
+        try:                                     # 켜기 전에 플러그인을 최신으로. 판정 패널은 처음 한 번만 (지우면 다시 안 만듦)
+            first = not dmnote.opts(self.cfg)["panels"]
+            dmnote.install(panels=first)
+            if first and os.path.isfile(dmnote.STORE):
+                self._dmnote_set(panels=True)
+        except Exception:
+            C.log_error("DM Note에 플러그인 넣기")
+        try:
+            dmnote.launch(exe)
+            self.set_status(msg="DM Note를 켰어요. 창이 안 보이면 작업 표시줄 오른쪽 DM Note 아이콘 → Settings를 눌러 주세요."
+                            if dmnote.browser_url() else "DM Note를 켰어요. OBS 모드가 꺼져 있어서 게임 위에 창이 뜨면 게임이 끊길 수 있어요.")
+        except OSError as e:
+            self.set_status(msg="DM Note를 켜지 못했어요: %s" % e)
+
+    def on_dmnote_quit(self):
+        from . import dmnote
+        if not dmnote.running():
+            self.set_status(msg="DM Note가 꺼져 있어요.")
+        elif dmnote.quit_app():
+            self.set_status(msg="DM Note를 껐어요.")
+        else:
+            self.set_status(msg="관리자 권한으로 켠 DM Note라 여기서 못 꺼요. DM Note 아이콘 → Quit으로 꺼 주세요.")
+
+    def dmnote_auto(self):
+        from . import dmnote
+        if dmnote.opts(self.cfg)["auto"] and (not dmnote.running() or not dmnote.installed()):
+            self.on_dmnote()
+
     def _build_ind(self, t):
+        self._build_dmnote(t)
         io = self.cfg.get("indicator", {})
         self.var_ind = tk.IntVar(value=1 if io.get("enabled", True) else 0)
         self.var_in = tk.DoubleVar(value=float(io.get("seconds", 3.0)))
@@ -2048,6 +2138,12 @@ class App(GraphDraw):
                 w.withdraw()
         except tk.TclError:
             pass
+        try:                                     # (추가) [같이 켜고 끄기]면 DM Note도 끔
+            from . import dmnote
+            if dmnote.opts(self.cfg)["auto"]:
+                dmnote.quit_app()
+        except Exception:
+            C.log_error("DM Note 끄기")
         try:
             self.ctrl.shutdown()
         finally:

@@ -1503,6 +1503,7 @@ class Session:
                 j = e + js + cb
                 sc = judge_score(j, float(self.cfg.get("window_ms", 125.0 / 3.0)))
                 val = (int((j < -fs).sum()), int((j > fs).sum()), len(j), sc)
+        self._song_j = j if val else None            # (추가) DM Note에 보낼 STD·AVG 계산용
         self._song_fs_key, self._song_fs_val = key, val
         return val
 
